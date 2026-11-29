@@ -17,6 +17,9 @@ first error, and every moved folder is appended to a JSONL undo log.
 
 Invoked by Stash with a JSON payload on stdin:
   {"server_connection": {...}, "args": {"mode": "check"|"archive", "dry_run": bool}}
+  {"server_connection": {...}, "args": {"mode": "trash", "scene_ids": "1,2", "trash_root": "...", "dry_run": bool}}
+  (trash: jav-scout's upgrade Accept, through runPluginOperation; the named
+  scenes' censored folders move to the trash root, mirrored like the archive)
 
 Everything that needs no Stash lives in censored_archiver_core.py.
 """
@@ -35,7 +38,7 @@ from stashapi.stashapp import StashInterface
 import censored_archiver_core as core
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.1.1"
+PLUGIN_VERSION = "0.2.0"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -54,6 +57,10 @@ class Config:
         # replaced when the plugin is updated from its source.
         self.log_file = core.unquote(text("logFile")) or (os.path.join(self.archive_root, LOG_NAME) if self.archive_root else "")
         self.clean_after = bool(settings.get("cleanAfter"))
+        # trash mode (jav-scout's upgrade Accept): these scenes' censored
+        # folders go to the trash root, mirrored like the archive.
+        self.scene_ids = [x.strip() for x in str(args.get("scene_ids") or "").split(",") if x.strip()]
+        self.trash_root = core.clean_dir(core.unquote(str(args.get("trash_root") or "")))
         self.mode = (args.get("mode") or "check").strip().lower()
         self.dry_run = bool(args.get("dry_run"))
 
@@ -205,13 +212,60 @@ class Run:
         if errors:
             raise SystemExit(f"{len(errors)} folder(s) would stop a real run; see above.")
 
-    def archive_folder(self, folder: str, candidates: List[dict]) -> str:
-        """Move one censored scene folder, whole. Returns moved or skipped;
-        raises ArchiveError for anything that has to stop the run."""
+    # -- trash ---------------------------------------------------------------
+
+    def trash(self) -> None:
+        """Move the censored folders of the given scenes (a replaced copy) to
+        the trash root, the same way the archive moves them. Anything that
+        can't move whole fails the task, so the caller knows."""
+        cfg = self.cfg
+        if not cfg.censored_roots:
+            raise SystemExit("Censored roots is not set (Settings > Plugins > Censored Archiver).")
+        if not cfg.trash_root or not cfg.scene_ids:
+            raise SystemExit("trash needs the scene_ids and trash_root arguments")
+        if core.nesting_problems({"censored": cfg.censored_roots, "trash": [cfg.trash_root]}):
+            raise SystemExit(f"trash root {cfg.trash_root} overlaps a censored root")
+        tag = " [dry run]" if cfg.dry_run else ""
+        log.info(f"{PLUGIN_ID} {PLUGIN_VERSION}{tag}: trash scenes {', '.join(cfg.scene_ids)} to {cfg.trash_root}")
+        if not core.covering_root(cfg.trash_root, self.library_paths()):
+            raise SystemExit(f"no Stash library covers {cfg.trash_root}; moveFiles only moves into a library")
+        if not cfg.dry_run and not os.path.isdir(cfg.trash_root):
+            raise SystemExit(f"Trash root {cfg.trash_root} is not there (is the share mounted?)")
+        folders: Dict[str, List[dict]] = {}
+        for sid in cfg.scene_ids:
+            scene = self.stash.find_scene(sid, fragment=SCENE_FRAGMENT)
+            if not scene:
+                raise SystemExit(f"no scene {sid} in Stash")
+            files = [f for f in scene.get("files") or [] if core.covering_root(f.get("path") or "", cfg.censored_roots)]
+            if not files:
+                raise SystemExit(f"scene {sid} has no file under a censored root")
+            for f in files:
+                folders.setdefault(os.path.dirname(f["path"]), []).append({
+                    "scene_id": scene["id"], "code": core.norm_code(scene.get("code")) or "none",
+                    "file_id": f["id"], "path": f["path"], "matched": ["upgrade"]})
+        moved = []
+        for folder, candidates in sorted(core.merge_nested(folders).items()):
+            try:
+                outcome = self.archive_folder(folder, candidates, cfg.trash_root, "trashed")
+            except ArchiveError as err:
+                raise SystemExit(str(err)) from err
+            if outcome != "moved":
+                raise SystemExit(f"{os.path.basename(folder)} was not moved (see the log)")
+            moved.append(folder)
+        if moved and cfg.clean_after and not cfg.dry_run:
+            job = self.stash.metadata_clean(paths=moved, dry_run=False)
+            log.info(f"Clean queued for {len(moved)} old folder(s) (job {job})")
+        log.info(f"Trash{tag}: {len(moved)} folder(s) {'would move' if cfg.dry_run else 'moved'} to {cfg.trash_root}")
+
+    def archive_folder(self, folder: str, candidates: List[dict], root: Optional[str] = None,
+                       verb: str = "archived") -> str:
+        """Move one censored scene folder, whole, under `root` (the archive root
+        by default). Returns moved or skipped; raises ArchiveError for anything
+        that has to stop the run."""
         name = os.path.basename(folder)
         codes = ", ".join(sorted({c["code"] for c in candidates}))
         matched = ", ".join(sorted({m for c in candidates for m in c["matched"]}))
-        dest, why = core.archive_destination(folder, self.cfg.censored_roots, self.cfg.archive_root)
+        dest, why = core.archive_destination(folder, self.cfg.censored_roots, root or self.cfg.archive_root)
         if dest is None:
             log.warning(f"{name} [{codes}]: skipped: {why}")
             return "skipped"
@@ -247,7 +301,7 @@ class Run:
                                f"the rest is in {folder}") from err
         self.write_log(core.log_record(folder, dest, candidates, moved_files, moved_other))
         self.verify(dest, candidates)
-        log.info(f"{name} [{codes}, in {matched}]: archived to {dest} ({len(videos)} video(s), {others} other file(s))")
+        log.info(f"{name} [{codes}, in {matched}]: {verb} to {dest} ({len(videos)} video(s), {others} other file(s))")
         return "moved"
 
     def move_folder(self, folder: str, moves: List[Tuple[str, str]], videos: Dict[str, dict],
@@ -316,6 +370,8 @@ def main() -> None:
             run.check()
         elif cfg.mode == "archive":
             run.archive()
+        elif cfg.mode == "trash":
+            run.trash()
         else:
             raise SystemExit(f"Unknown task mode {cfg.mode!r}.")
     except SystemExit as exc:

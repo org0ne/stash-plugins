@@ -57,6 +57,23 @@ inside one another.
 | Archive ... (dry run) | Logs every folder that would move, with its code, the reference library it matched and how many files go with it. Lists every problem, not just the first. |
 | Archive ... | Moves the folders. Stops at the first error. |
 
+## Trash mode (for jav-scout)
+
+jav-scout's upgrade **Accept** moves a replaced copy out of the way with this
+plugin, through Stash's `runPluginOperation` (there is no task button for it):
+
+```json
+{"mode": "trash", "scene_ids": "3058,3059", "trash_root": "/storage/pool/.pr0n/Sorted/z_trash", "dry_run": false}
+```
+
+Each named scene's folder under a censored root moves whole to the trash root,
+mirrored like the archive (`Censored/Censored VGA/X/` lands at
+`z_trash/Censored/Censored VGA/X/`), the same way as an archive move: videos
+through moveFiles, everything else by rename, an undo-log line per folder,
+nothing overwritten. Only Censored roots must be set. Unlike the archive, a
+folder that can't move whole (another scene's video in it, say) fails the run,
+so jav-scout knows. The trash root must be inside a Stash library.
+
 ## How a scene is picked
 
 - Codes compare trimmed and case-folded, otherwise exactly (`abp-984 ` =
