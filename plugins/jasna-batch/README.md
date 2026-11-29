@@ -96,6 +96,62 @@ and preset `LTX` under target root `/lib/LTX`:
   is marked Done and nothing is queued. A different preset gives a
   different stem (`_LTXhq_jasna.mp4`) in the same folder.
 - `*.bak` and `.lada_*` are not copied (*Sidecars to ignore*).
+- **Pack folders.** A video lying loose in a folder whose subfolders hold
+  videos too (a download pack such as PikPak's `My Pack`, or a library root)
+  has no folder of its own: its output folder is named after its own stem
+  (`[LTX] NITR-078/`), and only its own sidecars (`NITR-078.*`) are copied,
+  never the pack's other files or subfolders.
+- **No NFO beside the source** (a PikPak download scraped in Stash): when
+  the new scene is found, the source scene's metadata is copied to it
+  instead (title with the marker, code, date, details, director, rating,
+  URLs, studio, performers, groups, the source's tags plus the extra genres,
+  and the cover if it has a real one). Only empty fields are filled.
+
+## Cloud sources (PikPak)
+
+The PikPak drive is a Stash library at `/mnt/pikpak`: the NAS runs
+`rclone mount pikpak:` with a full VFS cache and shares it read-only over
+SMB. Every byte Stash reads there is downloaded, so:
+
+- **Stash's ffmpeg is `stash-ffmpeg-guard.sh`** (Settings > System >
+  FFmpeg path). It refuses any ffmpeg run whose input is under
+  `/mnt/pikpak/` except a live stream for the player, so covers, previews,
+  image previews, sprites, phashes and marker previews for PikPak files fail
+  at once and download nothing, whatever a Scan or Generate has switched on.
+  Every other run is passed to `/usr/bin/ffmpeg` unchanged. Refusals are
+  logged to `/srv/stash/ffmpeg-guard.log`, and Stash logs them as generator
+  errors.
+- **A scan** reads only what fingerprinting and probing need, ~110 MB a file
+  through rclone's read-ahead (44 files: 4.9 GB, 2 minutes, on 2026-11-27);
+  unchanged files are skipped by later scans. MD5 must stay off
+  (Settings > System > Calculate MD5): Stash hashes in-process, which reads
+  the whole file, and the guard cannot stop that.
+- **Ads** in the downloads are kept out by Stash's exclude patterns
+  (`^/mnt/pikpak/.*/2048/`, the recurring ad file names, `.Trash-1000/`).
+- **The job** reads the source over SMB like any other library; it is
+  downloaded once into the NAS's rclone cache (50 GB, 72 h).
+- **Archiving** skips read-only folders, so PikPak sources stay where they are.
+
+### Upgrades (a better copy replacing one in the library)
+
+jav-scout's upgrade **Accept** links a PikPak copy's scene to the scene it
+replaces with custom fields: `upgrade_of` (the replaced scene, one part of
+it), `upgrade_stem` (`1`: the parts line up) and `upgrade_timed` (`1`: that
+part's runtime matches within 3 s). For such a source the restoration:
+
+- lands in a folder named after the **replaced** copy's folder, and with
+  `upgrade_stem` its file is named after the replaced part
+  (`MILD-951-pt1_LTX_jasna.mp4`), else after the new copy's own name;
+- gets its sidecars from the replaced copy's folder: the NFO (edited as
+  usual), art and folder-level files always; subtitles and WhisperJAV
+  sidecars only with `upgrade_timed`, as they'd be out of sync otherwise;
+- gets the replaced scene's Stash metadata on top (title with the marker,
+  code, studio, performers, tags, cover...: empty fields filled, lists added to).
+
+The new copy is still what Jasna restores and what is tagged Restored.
+jav-scout watches for that tag, then trashes the replaced copy and moves the
+PikPak file to `Jasna Done/`; jasna-batch moves nothing of the replaced copy.
+A scene without `upgrade_of` is handled exactly as before.
 
 ## Install
 

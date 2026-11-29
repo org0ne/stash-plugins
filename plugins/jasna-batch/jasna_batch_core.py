@@ -400,15 +400,37 @@ class OutputPlan:
     video: str          # dest_dir/new_stem.mp4
 
 
-def plan_output(source: str, target_root: str, preset_name: str, marker: str) -> OutputPlan:
+def is_pack_dir(folder: str) -> bool:
+    """True if a subfolder of `folder` (at any depth) holds a video: the
+    folder holds several releases (a download pack's root such as PikPak's
+    "My Pack", or a library root), so a video lying loose in it has no
+    folder of its own. Stops at the first video; only lists directories."""
+    for dirpath, _dirs, names in os.walk(folder):
+        if dirpath != folder and any(is_video(n) for n in names):
+            return True
+    return False
+
+
+def plan_output(source: str, target_root: str, preset_name: str, marker: str,
+                folder_from: Optional[str] = None, stem_from: Optional[str] = None) -> OutputPlan:
     """Where a restoration of `source` goes: a folder under target_root
     named after the source's folder with the marker inserted, so every part
-    of a multi-file release lands in the same place."""
+    of a multi-file release lands in the same place. A video loose in a
+    pack folder (is_pack_dir) gets a folder named after its own stem.
+
+    An upgrade (a better copy replacing a scene in the library) is named
+    after the copy it replaces: `folder_from` is that copy's file, which
+    names the folder, and `stem_from` (when the parts line up) names the
+    file, so its sidecars carry over by stem."""
     source_dir = os.path.dirname(source)
     source_stem = os.path.splitext(os.path.basename(source))[0]
-    folder = insert_marker(os.path.basename(source_dir.rstrip("/")) or source_stem, marker)
+    naming = folder_from or source
+    naming_dir = os.path.dirname(naming)
+    naming_stem = os.path.splitext(os.path.basename(naming))[0]
+    base = naming_stem if is_pack_dir(naming_dir) else os.path.basename(naming_dir.rstrip("/"))
+    folder = insert_marker(base or naming_stem, marker)
     dest_dir = os.path.join(target_root.rstrip("/"), folder)
-    new_stem = output_stem(source_stem, preset_name)
+    new_stem = output_stem(os.path.splitext(os.path.basename(stem_from))[0] if stem_from else source_stem, preset_name)
     return OutputPlan(source, source_dir, source_stem, dest_dir, new_stem, os.path.join(dest_dir, new_stem + OUTPUT_EXT))
 
 
@@ -439,7 +461,19 @@ def stem_bound(name: str, stem: str) -> bool:
     return rest == "" or rest[0] in "._-"
 
 
-def plan_sidecars(plan: OutputPlan, ignore_patterns: Iterable[str] = ()) -> SidecarPlan:
+# Sidecars timed to their video: right only for the same cut of it. An
+# upgrade's subtitles carry over only when its runtime matches the old copy's.
+TIMED_EXTS = (".srt", ".ass", ".ssa", ".vtt", ".sub", ".idx", ".sup", ".lrc", ".smi")
+
+
+def is_timed(name: str, stem: str) -> bool:
+    rest = name[len(stem):].lower() if name.startswith(stem) else name.lower()
+    return rest.endswith(TIMED_EXTS) or "whisper" in rest
+
+
+def plan_sidecars(plan: OutputPlan, ignore_patterns: Iterable[str] = (), timed: bool = True) -> SidecarPlan:
+    """What to copy from the source's folder beside a restoration. With
+    timed=False, subtitles and their WhisperJAV sidecars are left out."""
     out = SidecarPlan()
     try:
         names = sorted(os.listdir(plan.source_dir))
@@ -450,13 +484,20 @@ def plan_sidecars(plan: OutputPlan, ignore_patterns: Iterable[str] = ()) -> Side
     other_stems = [os.path.splitext(n)[0] for n in names if is_video(n) and os.path.splitext(n)[0] != plan.source_stem]
     # Longest stems first, so CODE-1-pt10 wins over CODE-1-pt1.
     other_stems.sort(key=len, reverse=True)
+    # In a pack folder the folder-level files and subfolders belong to the
+    # pack (or to other releases), not to this video: copying the subfolders
+    # would copy every other release in it, videos and all.
+    pack = is_pack_dir(plan.source_dir)
     for name in names:
         src = os.path.join(plan.source_dir, name)
         if any(fnmatch.fnmatch(name.lower(), p.lower()) for p in patterns):
             out.skipped.append((name, "ignore pattern"))
             continue
         if os.path.isdir(src):
-            out.trees.append((src, os.path.join(plan.dest_dir, name)))
+            if pack:
+                out.skipped.append((name, "pack folder: subfolders are other releases"))
+            else:
+                out.trees.append((src, os.path.join(plan.dest_dir, name)))
             continue
         if is_video(name):
             out.skipped.append((name, "video file"))
@@ -464,6 +505,9 @@ def plan_sidecars(plan: OutputPlan, ignore_patterns: Iterable[str] = ()) -> Side
         if stem_bound(name, plan.source_stem) and (
                 not any(stem_bound(name, o) and len(o) > len(plan.source_stem) for o in other_stems)):
             new_name = plan.new_stem + name[len(plan.source_stem):]
+            if not timed and is_timed(name, plan.source_stem):
+                out.skipped.append((name, "timed to the old copy, whose runtime differs"))
+                continue
             if name.lower().endswith(".nfo") and name[len(plan.source_stem):].lower() == ".nfo":
                 out.nfo = (src, os.path.join(plan.dest_dir, plan.new_stem + ".nfo"))
             else:
@@ -472,6 +516,9 @@ def plan_sidecars(plan: OutputPlan, ignore_patterns: Iterable[str] = ()) -> Side
         bound_elsewhere = next((o for o in other_stems if stem_bound(name, o)), None)
         if bound_elsewhere:
             out.skipped.append((name, f"belongs to {bound_elsewhere}"))
+            continue
+        if pack:
+            out.skipped.append((name, "pack folder: not this video's file"))
             continue
         out.copies.append((src, os.path.join(plan.dest_dir, name)))
     return out

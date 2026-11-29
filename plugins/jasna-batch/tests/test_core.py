@@ -146,6 +146,33 @@ class Sidecars(unittest.TestCase):
         self.assertEqual(skipped["MKD-S147-pt1.mp4"], "video file")
         self.assertNotIn("MKD-S147-pt2.nfo", renamed)
 
+    def test_pack_folder(self):
+        # PikPak's "My Pack": release folders plus videos lying loose in it.
+        pack = os.path.join(self.tmp, "My Pack")
+        os.makedirs(os.path.join(pack, "ADN-808"))
+        os.makedirs(os.path.join(pack, "[FHD]STAR-728", "STAR-728"))
+        for rel in ["ADN-808/ADN-808.mp4", "[FHD]STAR-728/STAR-728/star728.mp4",
+                    "NITR-078.mp4", "NITR-078.en.srt", "NITR-078.nfo", "MUM-326.mp4", "ad.jpg"]:
+            with open(os.path.join(pack, rel), "w") as fh:
+                fh.write(rel)
+        self.assertTrue(core.is_pack_dir(pack))
+        self.assertFalse(core.is_pack_dir(os.path.join(pack, "ADN-808")))
+        self.assertFalse(core.is_pack_dir(self.src_dir))   # extrafanart/ holds no video
+        plan = core.plan_output(os.path.join(pack, "NITR-078.mp4"), os.path.join(self.tmp, "LTX"), "LTX", "[LTX]")
+        self.assertEqual(os.path.basename(plan.dest_dir), "[LTX] NITR-078")
+        side = core.plan_sidecars(plan)
+        self.assertEqual([os.path.basename(d) for _, d in side.renames], ["NITR-078_LTX_jasna.en.srt"])
+        self.assertEqual(os.path.basename(side.nfo[1]), "NITR-078_LTX_jasna.nfo")
+        self.assertEqual(side.copies, [])
+        self.assertEqual(side.trees, [])
+        skipped = dict(side.skipped)
+        self.assertIn("pack folder", skipped["ADN-808"])
+        self.assertIn("pack folder", skipped["ad.jpg"])
+        # A release folder in the pack keeps its own name.
+        inner = core.plan_output(os.path.join(pack, "ADN-808", "ADN-808.mp4"), os.path.join(self.tmp, "LTX"),
+                                 "LTX", "[LTX]")
+        self.assertEqual(os.path.basename(inner.dest_dir), "[LTX] ADN-808")
+
     def test_stem_bound(self):
         self.assertTrue(core.stem_bound("CODE-1.en.srt", "CODE-1"))
         self.assertTrue(core.stem_bound("CODE-1-whisper-command.txt", "CODE-1"))
@@ -543,3 +570,47 @@ class LutBlend(unittest.TestCase):
             self.assertEqual(result["lut"], os.path.join(d, "A.lut.cube"))
             with open(os.path.join(d, "A.lut.json")) as f:
                 self.assertEqual(json.load(f)["lut"], "A.lut.cube")
+
+
+class Upgrades(unittest.TestCase):
+    """A better copy (from PikPak) replacing a censored scene, linked by jav-scout."""
+
+    def make(self, d):
+        old = os.path.join(d, "Censored", "Censored VGA", "MILD-951 Kizuna Sakura - Orgasms (2015)")
+        new = os.path.join(d, "pikpak", "Jasna Queue", "MILD-951")
+        os.makedirs(old)
+        os.makedirs(new)
+        for n in ("MILD-951-pt1.mp4", "MILD-951-pt1.nfo", "MILD-951-pt1.en.srt", "MILD-951-pt1-whisper-command.txt",
+                  "MILD-951-pt1-poster.jpg", "MILD-951-pt2.mp4", "MILD-951-pt2.nfo", "fanart.jpg"):
+            open(os.path.join(old, n), "w").close()
+        open(os.path.join(new, "MILD-951-A.mkv"), "w").close()
+        return old, new
+
+    def test_named_after_the_replaced_copy(self):
+        with tempfile.TemporaryDirectory() as d:
+            old, new = self.make(d)
+            src, was = os.path.join(new, "MILD-951-A.mkv"), os.path.join(old, "MILD-951-pt1.mp4")
+            plan = core.plan_output(src, "/LTX", "LTX", "[LTX]", folder_from=was, stem_from=was)
+            self.assertEqual(plan.dest_dir, "/LTX/MILD-951 Kizuna Sakura - [LTX] Orgasms (2015)")
+            self.assertEqual(plan.new_stem, "MILD-951-pt1_LTX_jasna")
+            self.assertEqual(plan.source, src)                       # Jasna still reads the new copy
+            # parts that don't line up: the folder follows the old copy, the file keeps its own stem
+            plan = core.plan_output(src, "/LTX", "LTX", "[LTX]", folder_from=was)
+            self.assertEqual(plan.new_stem, "MILD-951-A_LTX_jasna")
+            # no upgrade: as before
+            self.assertEqual(core.plan_output(src, "/LTX", "LTX", "[LTX]").dest_dir, "/LTX/[LTX] MILD-951")
+
+    def test_subtitles_only_when_the_runtimes_match(self):
+        with tempfile.TemporaryDirectory() as d:
+            old, _ = self.make(d)
+            plan = core.OutputPlan(os.path.join(old, "MILD-951-pt1.mp4"), old, "MILD-951-pt1", "/LTX/X",
+                                   "MILD-951-pt1_LTX_jasna", "/LTX/X/MILD-951-pt1_LTX_jasna.mp4")
+            names = lambda side: sorted(os.path.basename(t) for _, t in side.renames + side.copies)
+            both = core.plan_sidecars(plan, timed=True)
+            self.assertIn("MILD-951-pt1_LTX_jasna.en.srt", names(both))
+            cut = core.plan_sidecars(plan, timed=False)
+            self.assertEqual(names(cut), ["MILD-951-pt1_LTX_jasna-poster.jpg", "fanart.jpg"])
+            self.assertEqual(os.path.basename(cut.nfo[1]), "MILD-951-pt1_LTX_jasna.nfo")   # the NFO always
+            skipped = dict(cut.skipped)
+            self.assertIn("MILD-951-pt1.en.srt", skipped)
+            self.assertIn("MILD-951-pt1-whisper-command.txt", skipped)

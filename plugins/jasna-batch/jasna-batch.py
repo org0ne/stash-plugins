@@ -27,6 +27,7 @@ Everything that needs no Stash lives in jasna_batch_core.py.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -42,7 +43,7 @@ from stashapi.stashapp import StashInterface
 import jasna_batch_core as core
 
 PLUGIN_ID = "jasna-batch"
-PLUGIN_VERSION = "0.9.0"
+PLUGIN_VERSION = "0.11.0"
 
 PARENT_TAG = core.TAG_PREFIX
 STATUS_TAGS = {
@@ -92,7 +93,9 @@ SCAN_GENERATORS = {"covers": "scanGenerateCovers", "previews": "scanGeneratePrev
                    "phashes": "scanGeneratePhashes", "thumbnails": "scanGenerateThumbnails",
                    "clippreviews": "scanGenerateClipPreviews"}
 PENDING_SCAN = "pending-scan"   # ingest()'s answer while the scan it queued has not run yet
-SCENE_FRAGMENT = "id title tags { id name } files { id path height }"
+SCENE_FRAGMENT = "id title tags { id name } files { id path height } custom_fields"
+METADATA_FRAGMENT = ("id title code date details director urls rating100 studio { id } performers { id } "
+                     "groups { group { id } scene_index } tags { id name } files { id path } paths { screenshot }")
 KNOWN_SETTINGS = {"bridgeUrl", "bridgeToken", "queuePageUrl", "presets", "targetRoot", "titleMarker",
                   "extraGenres", "cleanHtml", "ignorePatterns", "stopAfter", "scanGenerate", "audioCodec",
                   "restoredTag", "archiveRoot", "archiveOnRestore"}
@@ -327,6 +330,24 @@ def scene_primary_path(scene: dict) -> Optional[str]:
     return None
 
 
+class Upgrade:
+    """A scene that is a better copy of another one, linked by jav-scout's
+    upgrade Accept through custom fields on the new copy's scene:
+      upgrade_of     the scene id of the copy it replaces (one part of it)
+      upgrade_stem   "1": the parts line up, name the file after that part
+      upgrade_timed  "1": the runtimes match, its subtitles fit too
+    The restoration is named after the replaced copy, and its sidecars and
+    metadata come from there instead of from the new copy (a PikPak
+    download with neither)."""
+
+    def __init__(self, scene: dict, path: str, stem: bool, timed: bool):
+        self.scene, self.path, self.stem, self.timed = scene, path, stem, timed
+
+    @staticmethod
+    def flag(value: Any) -> bool:
+        return str(value).strip().lower() in ("1", "true", "yes")
+
+
 def scene_tag_names(scene: dict) -> List[str]:
     return [t["name"] for t in scene.get("tags") or []]
 
@@ -555,6 +576,31 @@ class Run:
         names = {n.lower() for n in scene_tag_names(scene)}
         return [p for p in self.cfg.presets if p.tag.lower() in names]
 
+    def upgrade_of(self, scene: dict) -> Optional[Upgrade]:
+        """The copy this scene replaces, if jav-scout linked one (Upgrade)."""
+        fields = scene.get("custom_fields") or {}
+        old_id = str(fields.get("upgrade_of") or "").strip()
+        if not old_id:
+            return None
+        old = self.stash.find_scene(old_id, fragment=SCENE_FRAGMENT)
+        path = scene_primary_path(old) if old else None
+        if not path:
+            log.warning(f"{scene_label(scene)}: upgrade_of {old_id}, but that scene (or its file) is gone; "
+                        f"treated as a plain source")
+            return None
+        return Upgrade(old, path, Upgrade.flag(fields.get("upgrade_stem")), Upgrade.flag(fields.get("upgrade_timed")))
+
+    def sidecar_plan(self, job: dict, scene: dict) -> core.SidecarPlan:
+        """Sidecars for a finished job: from the source's folder, or for an
+        upgrade from the replaced copy's folder (renamed onto the new stem)."""
+        plan = self.plan_for(job)
+        up = self.upgrade_of(scene)
+        if up is None:
+            return core.plan_sidecars(plan, self.cfg.ignore_patterns)
+        old = core.OutputPlan(up.path, os.path.dirname(up.path), os.path.splitext(os.path.basename(up.path))[0],
+                              plan.dest_dir, plan.new_stem, plan.video)
+        return core.plan_sidecars(old, self.cfg.ignore_patterns, timed=up.timed)
+
     def submit_scene(self, scene: dict, preset: core.Preset) -> None:
         source = scene_primary_path(scene)
         label = scene_label(scene)
@@ -571,7 +617,11 @@ class Run:
             self.counts["errors"] += 1
             self.set_status(scene, "failed", [preset.tag], why)
             return
-        plan = core.plan_output(source, self.cfg.target_root, preset.name, self.cfg.marker)
+        up = self.upgrade_of(scene)
+        plan = core.plan_output(source, self.cfg.target_root, preset.name, self.cfg.marker,
+                                folder_from=up.path if up else None, stem_from=up.path if up and up.stem else None)
+        if up:
+            log.info(f"{label}: an upgrade of scene {up.scene['id']}; named after {os.path.basename(up.path)}")
         if os.path.exists(plan.video):
             log.info(f"{label}: {plan.video} already exists; skipped (same scene, same preset)")
             self.counts["skipped"] += 1
@@ -766,9 +816,83 @@ class Run:
         self._restored_now.append(scene)
         if new_id:
             new_scene = self.stash.find_scene(new_id, fragment=SCENE_FRAGMENT)
+            up = self.upgrade_of(scene)
+            if new_scene and up:
+                # the replaced copy's Stash metadata, on top of its NFO
+                new_scene = self.copy_metadata(up.scene, new_scene) or new_scene
+            elif new_scene and core.plan_sidecars(self.plan_for(job), self.cfg.ignore_patterns).nfo is None:
+                new_scene = self.copy_metadata(scene, new_scene) or new_scene
             if new_scene:
                 self.add_preset_tag(new_scene, "output", preset, f"made by {ref}")
         self.ack(job, new_id)
+
+    def copy_metadata(self, source: dict, new_scene: dict) -> Optional[dict]:
+        """A source without an NFO (a PikPak download, scraped in Stash)
+        leaves nfoSceneParser nothing to fill the new scene from, so give
+        the new scene the source scene's metadata instead: the title with
+        the marker, code, date, details, director, rating, URLs, studio,
+        performers, groups, the source's tags (not the plugin's own) plus
+        the extra genres as tags, and the cover if the source has a real
+        one. Only fields the new scene has empty are filled; tags, performers
+        and the cover are added to. Returns the updated scene."""
+        src = self.stash.find_scene(source["id"], fragment=METADATA_FRAGMENT)
+        dst = self.stash.find_scene(new_scene["id"], fragment=METADATA_FRAGMENT)
+        if not src or not dst:
+            return None
+        update: Dict[str, Any] = {}
+        stem = os.path.splitext(os.path.basename(scene_primary_path(dst) or ""))[0]
+        if src.get("title") and (not dst.get("title") or dst["title"] == stem):
+            update["title"] = core.insert_marker(src["title"], self.cfg.marker)
+        for key in ("code", "date", "details", "director", "rating100"):
+            if src.get(key) and not dst.get(key):
+                update[key] = src[key]
+        if src.get("urls") and not dst.get("urls"):
+            update["urls"] = src["urls"]
+        if src.get("studio") and not dst.get("studio"):
+            update["studio_id"] = src["studio"]["id"]
+        if src.get("groups") and not dst.get("groups"):
+            update["groups"] = [{"group_id": g["group"]["id"], "scene_index": g.get("scene_index")}
+                                for g in src["groups"]]
+        performers = [p["id"] for p in dst.get("performers") or []]
+        added = [p["id"] for p in src.get("performers") or [] if p["id"] not in performers]
+        if added:
+            update["performer_ids"] = performers + added
+        own = (core.TAG_PREFIX.lower(), self.cfg.restored_tag.lower())
+        tags = [t["id"] for t in dst.get("tags") or []]
+        wanted = [t["id"] for t in src.get("tags") or [] if not t["name"].lower().startswith(own)]
+        wanted += [self.tags.ensure(g) for g in self.cfg.genres]
+        new_tags = [t for t in dict.fromkeys(wanted) if t and t not in tags]
+        if new_tags:
+            update["tag_ids"] = tags + new_tags
+        cover = self.real_cover(src)
+        if cover:
+            update["cover_image"] = cover
+        label = scene_label(dst)
+        fields = ", ".join(k.replace("_ids", "s").replace("_id", "").replace("_image", "") for k in update) or "nothing"
+        if self.cfg.dry_run:
+            log.info(f"[dry-run] {label}: no NFO beside the source; would copy from scene {src['id']}: {fields}")
+            return None
+        if not update:
+            return None
+        self.stash.update_scene({"id": dst["id"], **update})
+        log.info(f"{label}: no NFO beside the source; copied from scene {src['id']}: {fields}")
+        return self.stash.find_scene(dst["id"], fragment=SCENE_FRAGMENT)
+
+    def real_cover(self, scene: dict) -> Optional[str]:
+        """The scene's cover as a data URL, or None when it has none (Stash
+        then serves its SVG placeholder)."""
+        url = (scene.get("paths") or {}).get("screenshot")
+        if not url:
+            return None
+        try:
+            resp = self.stash.s.get(url, timeout=30)
+        except Exception as err:
+            log.warning(f"  could not fetch scene {scene['id']}'s cover: {err}")
+            return None
+        kind = resp.headers.get("Content-Type", "").split(";")[0].strip()
+        if resp.status_code != 200 or kind not in ("image/jpeg", "image/png", "image/webp"):
+            return None
+        return f"data:{kind};base64," + base64.b64encode(resp.content).decode()
 
     def ack(self, job: dict, new_scene_id: Optional[str] = None) -> None:
         if self.cfg.dry_run:
@@ -903,6 +1027,11 @@ class Run:
         if not os.path.isdir(folder):
             log.warning(f"{folder}: not archived: the folder is not there (is the share mounted?)")
             return "skipped"
+        if not os.access(folder, os.W_OK):
+            # A cloud mount (PikPak at /mnt/pikpak is mounted read-only): the
+            # source stays where it lives.
+            log.info(f"{folder}: not archived: the folder is read-only")
+            return "skipped"
         # Every video in the folder has to be a restored scene's file: a part
         # not restored yet keeps the whole folder where it is.
         files = self.stash_files_under(folder)
@@ -1006,7 +1135,8 @@ class Run:
 
     def describe_ingest(self, job: dict) -> None:
         plan = self.plan_for(job)
-        side = core.plan_sidecars(plan, self.cfg.ignore_patterns)
+        scene = self.stash.find_scene(job["scene_id"], fragment=SCENE_FRAGMENT) or {}
+        side = self.sidecar_plan(job, scene)
         log.info(f"[dry-run] job {job['id']}: would ingest {plan.video}")
         for s, d in side.renames + side.copies + side.trees:
             log.info(f"[dry-run]   {os.path.basename(s)} -> {os.path.relpath(d, plan.dest_dir)}")
@@ -1021,7 +1151,7 @@ class Run:
             raise IngestError(f"restored file not found at {plan.video} (is the share mounted on the Stash host?)")
         if not os.path.isdir(plan.source_dir):
             raise IngestError(f"source folder is gone: {plan.source_dir}")
-        side = core.plan_sidecars(plan, self.cfg.ignore_patterns)
+        side = self.sidecar_plan(job, scene)
         copied = 0
         for src, dst in side.renames + side.copies:
             if _same_size(src, dst):
