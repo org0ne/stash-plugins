@@ -11,7 +11,7 @@ description: >
   marks the new scene. Every tag the plugin writes starts with "Jasna-Batch".
   Several bridges (one per GPU host) share the work.
 url: https://github.com/org0ne/stash-plugins
-version: 0.12.0
+version: 0.13.0
 
 exec:
   - python
@@ -194,6 +194,38 @@ settings:
       and none has a job left). Off: folders move only when you run the
       "Archive restored sources" task.
     type: BOOLEAN
+  cloudArchive:
+    displayName: Cloud archive
+    description: >
+      Restored sources on a cloud mount move inside the cloud instead of to
+      the Archive root, so nothing is downloaded: "source folder =
+      destination folder", several separated by ";". Example:
+      /mnt/pikpak/Scraped = /mnt/pikpak/Jasna Done. A folder lands at
+      {destination}/{path inside the source}. The moves are server-side
+      (the mount's rclone RC), then the destination is scanned and Stash
+      follows each file to its new path, keeping the scene. The destination
+      must be inside a Stash library path. Empty: sources on a read-only
+      mount stay where they are.
+    type: STRING
+  rcloneMount:
+    displayName: Rclone mount
+    description: >
+      Where Stash sees the cloud remote, and its name on the rclone RC, as
+      "path = remote:". Default "/mnt/pikpak = pikpak:".
+    type: STRING
+  rcloneUrl:
+    displayName: Rclone RC URL
+    description: >
+      The RC of the rclone mount serving that remote (the NAS's
+      `rclone mount ... --rc`). Default http://192.168.11.102:5572.
+    type: STRING
+  rcloneCredentials:
+    displayName: Rclone RC credentials file
+    description: >
+      A file on the Stash host with RCLONE_RC_USER=... and RCLONE_RC_PASS=...
+      lines (chmod 600), so the password is not stored in Stash's settings.
+      Default ~/.config/jasna-batch/rclone-rc.env.
+    type: STRING
   titleMarker:
     displayName: Title marker
     description: >

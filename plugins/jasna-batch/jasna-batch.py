@@ -43,7 +43,7 @@ from stashapi.stashapp import StashInterface
 import jasna_batch_core as core
 
 PLUGIN_ID = "jasna-batch"
-PLUGIN_VERSION = "0.11.0"
+PLUGIN_VERSION = "0.13.0"
 
 PARENT_TAG = core.TAG_PREFIX
 STATUS_TAGS = {
@@ -98,7 +98,14 @@ METADATA_FRAGMENT = ("id title code date details director urls rating100 studio 
                      "groups { group { id } scene_index } tags { id name } files { id path } paths { screenshot }")
 KNOWN_SETTINGS = {"bridgeUrl", "bridgeToken", "queuePageUrl", "presets", "targetRoot", "titleMarker",
                   "extraGenres", "cleanHtml", "ignorePatterns", "stopAfter", "scanGenerate", "audioCodec",
-                  "restoredTag", "archiveRoot", "archiveOnRestore"}
+                  "restoredTag", "archiveRoot", "archiveOnRestore", "cloudArchive", "rcloneMount", "rcloneUrl",
+                  "rcloneCredentials"}
+DEFAULT_RCLONE_MOUNT = "/mnt/pikpak = pikpak:"
+DEFAULT_RCLONE_URL = "http://192.168.11.102:5572"
+DEFAULT_RCLONE_CREDS = "~/.config/jasna-batch/rclone-rc.env"
+NO_GENERATORS = {flag: False for flag in ("scanGenerateCovers", "scanGeneratePreviews", "scanGenerateImagePreviews",
+                                          "scanGenerateSprites", "scanGeneratePhashes", "scanGenerateThumbnails",
+                                          "scanGenerateClipPreviews")}
 
 
 class Config:
@@ -129,6 +136,14 @@ class Config:
         # Archive task or, with archive_on_restore, by Sync as they finish.
         self.archive_root = core.clean_dir(text("archiveRoot"))
         self.archive_on_restore = bool(settings.get("archiveOnRestore"))
+        # Restored sources on a cloud mount move inside the cloud instead,
+        # through the mount's rclone RC: "source folder = destination; ...".
+        self.cloud_archive, self.cloud_problems = core.parse_folder_map(text("cloudArchive"))
+        self.rclone_mount, problem = core.parse_rclone_mount(text("rcloneMount", DEFAULT_RCLONE_MOUNT))
+        if problem:
+            self.cloud_problems.append(f"Rclone mount: {problem}")
+        self.rclone_url = text("rcloneUrl", DEFAULT_RCLONE_URL)
+        self.rclone_creds = text("rcloneCredentials", DEFAULT_RCLONE_CREDS)
         self.marker = text("titleMarker", DEFAULT_MARKER)
         self.genres = [g.strip() for g in text("extraGenres", DEFAULT_GENRES).split(",") if g.strip()]
         self.clean_html = bool(settings.get("cleanHtml"))
@@ -384,12 +399,87 @@ class ArchiveError(Exception):
     pass
 
 
+class RcloneError(Exception):
+    pass
+
+
+class Rclone:
+    """The rclone RC of the mount Stash sees a cloud remote through (the
+    NAS's `rclone mount pikpak:` with --rc). Every call names the remote's
+    root Fs ("pikpak:") plus a path inside it, never "pikpak:<path>": a path
+    Fs is a second login whose token refresh logs the mount out (PikPak
+    rotates the refresh token)."""
+
+    def __init__(self, url: str, remote: str, creds_file: str):
+        self.url = url.rstrip("/")
+        self.remote = remote
+        creds: Dict[str, str] = {}
+        try:
+            with open(os.path.expanduser(creds_file), encoding="utf-8") as fh:
+                for line in fh:
+                    key, sep, value = line.strip().partition("=")
+                    if sep and not key.startswith("#"):
+                        creds[key.strip()] = value.strip().strip("'\"")
+        except OSError as err:
+            raise RcloneError(f"cannot read the RC credentials {creds_file}: {err}")
+        user, password = creds.get("RCLONE_RC_USER", ""), creds.get("RCLONE_RC_PASS", "")
+        if not user or not password:
+            raise RcloneError(f"{creds_file} needs RCLONE_RC_USER and RCLONE_RC_PASS")
+        self._auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+
+    def call(self, command: str, timeout: float = 60, **params: Any) -> dict:
+        req = urllib.request.Request(f"{self.url}/{command}", data=json.dumps(params).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "Authorization": self._auth})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read() or b"{}")
+        except urllib.error.HTTPError as err:
+            try:
+                message = json.loads(err.read() or b"{}").get("error") or err.reason
+            except ValueError:
+                message = err.reason
+            raise RcloneError(f"{command}: {message} (HTTP {err.code})")
+        except (urllib.error.URLError, OSError, ValueError) as err:
+            raise RcloneError(f"{command}: {err}")
+
+    def files(self, path: str) -> Optional[List[str]]:
+        """Every file under `path` (recursive), relative to it; None if the
+        folder does not exist."""
+        try:
+            listing = self.call("operations/list", timeout=120, fs=self.remote, remote=path,
+                                opt={"recurse": True, "filesOnly": True}).get("list") or []
+        except RcloneError as err:
+            if "not found" in str(err).lower():
+                return None
+            raise
+        return sorted(e["Path"][len(path) + 1:] if path else e["Path"] for e in listing)
+
+    def movefile(self, src: str, dst: str) -> None:
+        """A server-side move inside the remote (instant on PikPak); the
+        destination's folders are made as needed."""
+        self.call("operations/movefile", timeout=600, srcFs=self.remote, srcRemote=src,
+                  dstFs=self.remote, dstRemote=dst)
+
+    def rmdirs(self, path: str) -> None:
+        """Remove the empty folders under `path`, and `path` if empty."""
+        self.call("operations/rmdirs", timeout=120, fs=self.remote, remote=path, leaveRoot=False)
+
+    def refresh(self, *paths: str) -> None:
+        """Make the mount re-read these folders and every one above them now
+        (it otherwise keeps listings for an hour): the root, then one level
+        per call, top down; several folders in one call miss new ones."""
+        self.call("vfs/refresh")
+        for d in core.parent_levels(*paths):
+            self.call("vfs/refresh", dir=d)
+
+
 class Run:
     def __init__(self, stash: StashInterface, cfg: Config):
         self.stash = stash
         self.cfg = cfg
         self.bridges = [Bridge(n, cfg.bridge_token) for n in cfg.nodes]
         self.tags = Tags(stash, cfg.dry_run)
+        self._rclone: Optional[Rclone] = None
         self.counts = {"queued": 0, "skipped": 0, "errors": 0, "ingested": 0, "tagged": 0}
         # Per node, the queued+running jobs as last fetched (None = the node
         # could not be asked; the reason is in _node_errors), plus scene
@@ -776,7 +866,7 @@ class Run:
                 log.error(f"job {job.get('id')}: {err}")
                 self.counts["errors"] += 1
         log.progress(1.0)
-        if self._restored_now and self.cfg.archive_on_restore and self.cfg.archive_root:
+        if self._restored_now and self.cfg.archive_on_restore and (self.cfg.archive_root or self.cfg.cloud_archive):
             self.archive_scenes(self._restored_now, progress=False)
         c = self.counts
         log.info(f"Sync done: {c['ingested']} ingested, {c['tagged']} scene(s) re-tagged, {c['errors']} error(s)"
@@ -1004,8 +1094,8 @@ class Run:
         """Move the folder of every restored source scene into the archive
         root. Run by hand from Settings > Tasks; with archiveOnRestore, Sync
         does the same for the scenes it has just marked restored."""
-        if not self.cfg.archive_root:
-            raise SystemExit("Archive root is not set (Settings > Plugins > Jasna Batch).")
+        if not self.cfg.archive_root and not self.cfg.cloud_archive:
+            raise SystemExit("Neither Archive root nor Cloud archive is set (Settings > Plugins > Jasna Batch).")
         self.ensure_tag_tree()
         parent = self.tags.get(self.cfg.restored_tag)
         scenes = []
@@ -1038,16 +1128,29 @@ class Run:
         if progress:
             log.progress(1.0)
         self.counts["errors"] += c["errors"]
-        log.info(f"Archive done: {c['moved']} folder(s) moved to {self.cfg.archive_root}, {c['waiting']} waiting "
+        where = " and ".join(filter(None, [self.cfg.archive_root] + [d for _, d in self.cfg.cloud_archive]))
+        log.info(f"Archive done: {c['moved']} folder(s) moved to {where}, {c['waiting']} waiting "
                  f"for other videos or jobs, {c['already']} already archived, {c['skipped']} not movable, "
                  f"{c['errors']} error(s)" + (" [dry run]" if self.cfg.dry_run else ""))
 
     def archive_folder(self, folder: str, restored: set, active: List[str]) -> str:
         """Move one source folder, whole, to its place in the archive. The
-        counter it counts towards: moved, waiting, already, skipped, errors."""
+        counter it counts towards: moved, waiting, already, skipped, errors.
+        A folder under a Cloud archive source moves inside the cloud instead."""
+        name = os.path.basename(folder)
+        cloud_dest, cloud_why = core.cloud_destination(folder, self.cfg.cloud_archive)
+        if cloud_dest:
+            return self.archive_cloud_folder(folder, cloud_dest, restored, active)
+        if cloud_why:
+            if cloud_why.startswith("already"):
+                return "already"
+            log.info(f"{folder}: not archived: {cloud_why}")
+            return "skipped"
+        if not self.cfg.archive_root:
+            log.info(f"{folder}: not archived: no Archive root, and no Cloud archive entry covers it")
+            return "skipped"
         dest, why = core.archive_destination(folder, self.library_paths(), self.cfg.archive_root,
                                              self.cfg.target_root)
-        name = os.path.basename(folder)
         if dest is None:
             if core.is_under(folder, self.cfg.archive_root) or core.is_under(folder, self.cfg.target_root):
                 return "already"
@@ -1098,6 +1201,92 @@ class Run:
                       f"fix the cause and run 'Archive restored sources' to finish.")
             return "errors"
         log.info(f"{name}: archived to {dest} ({videos} video(s), {len(moves) - videos} other file(s))")
+        return "moved"
+
+    def rclone(self) -> Rclone:
+        if self._rclone is None:
+            if not self.cfg.rclone_mount:
+                raise RcloneError("Rclone mount is not set")
+            self._rclone = Rclone(self.cfg.rclone_url, self.cfg.rclone_mount[1], self.cfg.rclone_creds)
+        return self._rclone
+
+    def archive_cloud_folder(self, folder: str, dest: str, restored: set, active: List[str]) -> str:
+        """Move a restored source folder on a cloud mount (PikPak) to `dest`
+        on the same cloud, with server-side moves over the mount's rclone RC,
+        so nothing is downloaded. Stash cannot move a file on the read-only
+        mount, so the scene follows by a scan of `dest`: Stash finds the file
+        it knows under a new path (same fingerprint, old path gone) and
+        updates the path, keeping the scene's id, history and tags."""
+        name = os.path.basename(folder)
+        if not any(core.is_under(dest, lib) for lib in self.library_paths()):
+            log.error(f"{name}: not archived: {dest} is not under a Stash library path, so the scene would "
+                      f"lose its file (add it as a library, or pick a destination inside one)")
+            return "errors"
+        mount = self.cfg.rclone_mount[0]
+        try:
+            rc = self.rclone()
+            src_rel, dst_rel = core.remote_path(folder, mount), core.remote_path(dest, mount)
+            names = rc.files(src_rel)
+        except (RcloneError, ValueError) as err:
+            log.error(f"{name}: not archived: {err}")
+            return "errors"
+        if names is None:
+            log.warning(f"{folder}: not archived: the folder is not on {rc.remote} any more")
+            return "skipped"
+        files = self.stash_files_under(folder)
+        waiting = []
+        for rel in filter(core.is_video, names):
+            path = os.path.join(folder, rel)
+            if path not in files:
+                waiting.append(f"{rel} (not a scene in Stash)")
+            elif not restored & {t["id"] for t in files[path][1].get("tags") or []}:
+                waiting.append(f"{rel} (scene {files[path][1]['id']}, not restored)")
+        if waiting:
+            log.info(f"{name}: not archived yet, waiting for {', '.join(waiting)}")
+            return "waiting"
+        busy = [os.path.basename(s) for s in active if s and core.is_under(s, folder)]
+        if busy:
+            log.info(f"{name}: not archived yet, {', '.join(busy)} has a job queued or running")
+            return "waiting"
+        try:
+            there = set(rc.files(dst_rel) or [])
+        except RcloneError as err:
+            log.error(f"{name}: not archived: {err}")
+            return "errors"
+        taken = [rel for rel in names if rel in there]
+        if taken:
+            log.error(f"{name}: not archived: {dest} already has {', '.join(taken[:5])}"
+                      + (f" and {len(taken) - 5} more" if len(taken) > 5 else "") + " (nothing is overwritten)")
+            return "errors"
+        videos = sum(1 for rel in names if os.path.join(folder, rel) in files)
+        if self.cfg.dry_run:
+            log.info(f"[dry-run] {name}: would move to {dest} on {rc.remote} ({videos} video(s), "
+                     f"{len(names) - videos} other file(s)), then scan it so Stash follows")
+            return "moved"
+        moved = 0
+        failure = None
+        try:
+            for rel in names:
+                rc.movefile(f"{src_rel}/{rel}", f"{dst_rel}/{rel}")
+                moved += 1
+            rc.rmdirs(src_rel)
+        except RcloneError as err:
+            failure = err
+        if moved:
+            # Even after a failure: the files that moved need Stash to follow.
+            try:
+                rc.refresh(os.path.dirname(src_rel), dst_rel)
+                scan_job = self.stash.metadata_scan([dest], dict(NO_GENERATORS))
+            except Exception as err:
+                log.error(f"{name}: moved {moved} file(s) to {dest}, but could not refresh the mount or queue "
+                          f"the scan ({err}); scan {dest} by hand so Stash follows the files")
+                return "errors"
+        if failure:
+            log.error(f"{name}: archiving stopped: {failure}. {moved} of {len(names)} file(s) are in {dest}, "
+                      f"the rest in {folder}; fix the cause and run 'Archive restored sources' to finish.")
+            return "errors"
+        log.info(f"{name}: archived to {dest} on {rc.remote} ({videos} video(s), {len(names) - videos} other "
+                 f"file(s)); Stash job {scan_job} scans it so the scene follows")
         return "moved"
 
     def move_folder(self, folder: str, dest: str, moves: List[Tuple[str, str]],
@@ -1506,6 +1695,29 @@ class Run:
         line("Archive after restore", cfg.archive_on_restore, "archiveOnRestore",
              "Sync moves a source folder once its last video is restored" if cfg.archive_on_restore
              else "only the 'Archive restored sources' task moves folders")
+        problems += cfg.cloud_problems
+        if not cfg.cloud_archive:
+            line("Cloud archive", "not set (restored sources on a read-only mount stay where they are)",
+                 "cloudArchive")
+        else:
+            for from_dir, to_dir in cfg.cloud_archive:   # not src/dst: check() has a src() helper
+                covered = [p for p in self.library_paths() if core.is_under(to_dir, p)]
+                line("Cloud archive", f"{from_dir} -> {to_dir}", "cloudArchive",
+                     f"library {max(covered, key=len)}" if covered else "NO Stash library covers the destination")
+                if not covered:
+                    problems.append(f"no Stash library path covers {to_dir}: a moved scene would lose its file")
+                if not cfg.rclone_mount or not (core.is_under(from_dir, cfg.rclone_mount[0])
+                                                and core.is_under(to_dir, cfg.rclone_mount[0])):
+                    problems.append(f"{from_dir} -> {to_dir}: both must be under the Rclone mount")
+            if cfg.rclone_mount:
+                line("Rclone mount", f"{cfg.rclone_mount[0]} = {cfg.rclone_mount[1]}", "rcloneMount")
+            try:
+                rc = self.rclone()
+                rc.call("rc/noopauth")
+                line("Rclone RC", cfg.rclone_url, "rcloneUrl", f"logged in ({cfg.rclone_creds})")
+            except RcloneError as err:
+                line("Rclone RC", cfg.rclone_url, "rcloneUrl", f"FAILED: {err}")
+                problems.append(f"the rclone RC at {cfg.rclone_url} does not answer: {err}")
 
         log.info("Ingestion")
         # The NFO -> Stash step is not this plugin's: it is whatever parser

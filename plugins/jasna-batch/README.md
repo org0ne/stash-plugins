@@ -130,7 +130,24 @@ SMB. Every byte Stash reads there is downloaded, so:
   (`^/mnt/pikpak/.*/2048/`, the recurring ad file names, `.Trash-1000/`).
 - **The job** reads the source over SMB like any other library; it is
   downloaded once into the NAS's rclone cache (50 GB, 72 h).
-- **Archiving** skips read-only folders, so PikPak sources stay where they are.
+- **Archiving stays in the cloud.** With **Cloud archive** set to
+  `/mnt/pikpak/Scraped = /mnt/pikpak/Archive`, a restored source folder
+  moves to `/mnt/pikpak/Archive/<folder>` on PikPak instead of to the
+  Archive root, by the same rules (every video in it restored, no job left,
+  nothing overwritten). The moves are server-side `operations/movefile`
+  calls on the mount's rclone RC (instant, nothing downloaded). Then the
+  mount's listing is refreshed and the destination is scanned. Stash
+  can't move a file on the read-only mount, but the scan finds the file it
+  knows (same fingerprint, old path gone) and updates its path ("... moved
+  to ... Updating path"), so the scene keeps its id, history and tags; the
+  scan reads only the fingerprint's head and tail of each video. The
+  destination must be inside a Stash library (`/mnt/pikpak/Archive` is
+  one), or the scene would lose its file. The RC credentials are read from
+  `~/.config/jasna-batch/rclone-rc.env` (`RCLONE_RC_USER`/`RCLONE_RC_PASS`,
+  chmod 600), not from Stash's settings. Every call names the remote's root
+  (`fs="pikpak:"`) plus a path: a `pikpak:<path>` Fs would be a second
+  PikPak login, and its token refresh logs the mount out. Read-only folders
+  that no Cloud archive entry covers stay where they are.
 
 ### Upgrades (a better copy replacing one in the library)
 

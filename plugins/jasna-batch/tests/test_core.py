@@ -181,6 +181,44 @@ class Sidecars(unittest.TestCase):
         self.assertFalse(core.stem_bound("fanart.jpg", "CODE-1"))
 
 
+class CloudArchive(unittest.TestCase):
+    def test_parse_folder_map(self):
+        maps, problems = core.parse_folder_map(" /mnt/pikpak/Scraped = /mnt/pikpak/Jasna Done/ ; "
+                                               "/mnt/pikpak = /mnt/pikpak/Done; bad; /a = /a")
+        self.assertEqual(maps, [("/mnt/pikpak/Scraped", "/mnt/pikpak/Jasna Done"), ("/mnt/pikpak", "/mnt/pikpak/Done")])
+        self.assertEqual(len(problems), 2)
+        self.assertEqual(core.parse_folder_map(""), ([], []))
+
+    def test_parse_rclone_mount(self):
+        self.assertEqual(core.parse_rclone_mount("/mnt/pikpak/ = pikpak:"), (("/mnt/pikpak", "pikpak:"), None))
+        self.assertIsNotNone(core.parse_rclone_mount("/mnt/pikpak = pikpak:Scraped")[1])
+        self.assertIsNotNone(core.parse_rclone_mount("/mnt/pikpak")[1])
+        self.assertEqual(core.parse_rclone_mount(""), (None, None))
+
+    def test_destination(self):
+        maps, _ = core.parse_folder_map("/mnt/pikpak/Scraped = /mnt/pikpak/Scraped/_Restored")
+        self.assertEqual(core.cloud_destination("/mnt/pikpak/Scraped/ABP-404 Rino - Title (2015)", maps),
+                         ("/mnt/pikpak/Scraped/_Restored/ABP-404 Rino - Title (2015)", ""))
+        self.assertEqual(core.cloud_destination("/mnt/pikpak/Scraped/A/sub", maps),
+                         ("/mnt/pikpak/Scraped/_Restored/A/sub", ""))
+        dest, why = core.cloud_destination("/mnt/pikpak/Scraped/_Restored/ABP-404", maps)
+        self.assertIsNone(dest)
+        self.assertTrue(why.startswith("already"))
+        dest, why = core.cloud_destination("/mnt/pikpak/Scraped", maps)
+        self.assertIsNone(dest)
+        self.assertIn("top folder", why)
+        self.assertEqual(core.cloud_destination("/mnt/pikpak/My Pack/X", maps), (None, ""))
+        self.assertEqual(core.cloud_destination("/mnt/pikpak/ScrapedX/A", maps), (None, ""))
+
+    def test_remote_path_and_levels(self):
+        self.assertEqual(core.remote_path("/mnt/pikpak/Jasna Done/A b", "/mnt/pikpak"), "Jasna Done/A b")
+        self.assertEqual(core.remote_path("/mnt/pikpak", "/mnt/pikpak/"), "")
+        with self.assertRaises(ValueError):
+            core.remote_path("/mnt/pikpakx/A", "/mnt/pikpak")
+        self.assertEqual(core.parent_levels("Scraped", "Jasna Done/A/b"),
+                         ["Scraped", "Jasna Done", "Jasna Done/A", "Jasna Done/A/b"])
+
+
 class Archive(unittest.TestCase):
     LIBS = ["/lib/Sorted/Censored", "//lib/Sorted/Uncensored/", "/lib/Sorted/Archived", "/lib/Sorted/LTX"]
 

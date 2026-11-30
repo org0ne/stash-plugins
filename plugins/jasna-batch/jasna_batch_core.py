@@ -565,6 +565,79 @@ def archive_destination(folder: str, libraries: Iterable[str], archive_root: str
     return os.path.join(clean_dir(archive_root), os.path.basename(library), rel), ""
 
 
+def parse_folder_map(text: str) -> Tuple[List[Tuple[str, str]], List[str]]:
+    """'/mnt/pikpak/Scraped = /mnt/pikpak/Jasna Done; ...' -> [(source root,
+    destination root)], longest source first, plus problems. A destination
+    inside its own source is fine (folders already there are left alone)."""
+    out: List[Tuple[str, str]] = []
+    problems: List[str] = []
+    for entry in (e.strip() for e in (text or "").split(";")):
+        if not entry:
+            continue
+        src, sep, dst = entry.partition("=")
+        src, dst = clean_dir(src), clean_dir(dst)
+        if not sep or not src or not dst:
+            problems.append(f"{entry!r}: expected 'source folder = destination folder'")
+        elif src == dst:
+            problems.append(f"{entry!r}: the destination is the source")
+        else:
+            out.append((src, dst))
+    out.sort(key=lambda m: len(m[0]), reverse=True)
+    return out, problems
+
+
+def parse_rclone_mount(text: str) -> Tuple[Optional[Tuple[str, str]], Optional[str]]:
+    """'/mnt/pikpak = pikpak:' -> (('/mnt/pikpak', 'pikpak:'), None): where
+    Stash sees the remote, and the remote's name on the rclone RC."""
+    if not (text or "").strip():
+        return None, None
+    path, sep, remote = text.partition("=")
+    path, remote = clean_dir(path), remote.strip()
+    if not sep or not path or not remote.endswith(":") or ":" in remote[:-1]:
+        return None, f"{text!r}: expected '/mount/path = remote:'"
+    return (path, remote), None
+
+
+def cloud_destination(folder: str, maps: List[Tuple[str, str]]) -> Tuple[Optional[str], str]:
+    """Where a restored source folder on a cloud mount goes: under the
+    mapped destination, at its path inside the mapped source
+    (.../Scraped/ABP-404 x/ -> .../Jasna Done/ABP-404 x/). (None, why) for a
+    folder that stays: already under a destination, or a source's top
+    folder; (None, "") when no mapping covers it."""
+    for src, dst in maps:
+        if is_under(folder, dst):
+            return None, f"already under {dst}"
+    for src, dst in maps:
+        if is_under(folder, src):
+            folder = clean_dir(folder)
+            if folder == src:
+                return None, f"the top folder {src}; only a scene's own folder is moved"
+            return os.path.join(dst, folder[len(src) + 1:]), ""
+    return None, ""
+
+
+def remote_path(path: str, mount: str) -> str:
+    """The path on the remote for a path under its mount ('' = the root)."""
+    path, mount = clean_dir(path), clean_dir(mount)
+    if not is_under(path, mount):
+        raise ValueError(f"{path} is not under the rclone mount {mount}")
+    return path[len(mount):].lstrip("/")
+
+
+def parent_levels(*paths: str) -> List[str]:
+    """Every folder from the top down to each path, shallowest first, for
+    rclone's vfs/refresh: it only re-reads a folder it already knows, so a
+    new one is found one level per call from the root."""
+    levels: List[str] = []
+    for path in paths:
+        parts = [p for p in path.strip("/").split("/") if p]
+        for i in range(1, len(parts) + 1):
+            d = "/".join(parts[:i])
+            if d not in levels:
+                levels.append(d)
+    return sorted(levels, key=lambda d: d.count("/"))
+
+
 def plan_archive(folder: str, dest: str) -> Tuple[List[Tuple[str, str]], List[str]]:
     """Every file under `folder` with its place under `dest`, and the ones
     whose place is taken (nothing is overwritten). `dest` may exist: a run
