@@ -1,0 +1,7054 @@
+[
+ {
+  "name": "IPPA",
+  "kind": "stamp",
+  "templates": [
+   {
+    "fp": "IPPA_33868_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.068,
+     "aspect": 1.68,
+     "w": 52,
+     "h": 31
+    },
+    "src": "REAL-719.mp4"
+   },
+   {
+    "fp": "IPPA_34587_0.npy",
+    "box": {
+     "cx": 0.927,
+     "cy": 0.081,
+     "aspect": 1.72,
+     "w": 62,
+     "h": 36
+    },
+    "src": "KSBJ-142.mp4"
+   },
+   {
+    "fp": "IPPA_36564_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.089,
+     "aspect": 1.69,
+     "w": 44,
+     "h": 26
+    },
+    "src": "JUQ-250_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_34509_0.npy",
+    "box": {
+     "cx": 0.945,
+     "cy": 0.06,
+     "aspect": 1.67,
+     "w": 55,
+     "h": 33
+    },
+    "src": "BOBB-350.mp4"
+   },
+   {
+    "fp": "IPPA_35128_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.088,
+     "aspect": 1.63,
+     "w": 44,
+     "h": 27
+    },
+    "src": "JUR-875.mp4"
+   },
+   {
+    "fp": "IPPA_35037_0.npy",
+    "box": {
+     "cx": 0.915,
+     "cy": 0.107,
+     "aspect": 1.15,
+     "w": 45,
+     "h": 39
+    },
+    "src": "IPZZ-950.mp4"
+   },
+   {
+    "fp": "IPPA_36502_1.npy",
+    "box": {
+     "cx": 0.915,
+     "cy": 0.107,
+     "aspect": 1.15,
+     "w": 45,
+     "h": 39
+    },
+    "src": "IPX-906_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_11468_0.npy",
+    "box": {
+     "cx": 0.915,
+     "cy": 0.107,
+     "aspect": 1.15,
+     "w": 45,
+     "h": 39
+    },
+    "src": "IPX-529.mp4"
+   },
+   {
+    "fp": "IPPA_36403_1.npy",
+    "box": {
+     "cx": 0.914,
+     "cy": 0.107,
+     "aspect": 1.18,
+     "w": 46,
+     "h": 39
+    },
+    "src": "IPX-831_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_34417_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.106,
+     "aspect": 1.15,
+     "w": 46,
+     "h": 40
+    },
+    "src": "IPZZ-944.mp4"
+   },
+   {
+    "fp": "IPPA_34337_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.115,
+     "aspect": 0.96,
+     "w": 45,
+     "h": 47
+    },
+    "src": "SSIS-042.mp4"
+   },
+   {
+    "fp": "IPPA_11701_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.118,
+     "aspect": 0.94,
+     "w": 44,
+     "h": 47
+    },
+    "src": "SSNI-866.mp4"
+   },
+   {
+    "fp": "IPPA_4488_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.119,
+     "aspect": 0.94,
+     "w": 45,
+     "h": 48
+    },
+    "src": "SSIS-221.mp4"
+   },
+   {
+    "fp": "IPPA_36440_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.118,
+     "aspect": 0.96,
+     "w": 45,
+     "h": 47
+    },
+    "src": "SSIS-698_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_4471_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.118,
+     "aspect": 0.96,
+     "w": 45,
+     "h": 47
+    },
+    "src": "SSIS-142.mp4"
+   },
+   {
+    "fp": "IPPA_34693_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.85,
+     "w": 45,
+     "h": 53
+    },
+    "src": "SNOS-397.mp4"
+   },
+   {
+    "fp": "IPPA_36531_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.118,
+     "aspect": 0.94,
+     "w": 44,
+     "h": 47
+    },
+    "src": "SSIS-803_LTX_jasna.mp4"
+   },
+   {
+    "fp": "IPPA_30566_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.119,
+     "aspect": 0.94,
+     "w": 45,
+     "h": 48
+    },
+    "src": "SSIS-918.mp4"
+   },
+   {
+    "fp": "IPPA_35442_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.126,
+     "aspect": 0.85,
+     "w": 45,
+     "h": 53
+    },
+    "src": "MIDA-846.mp4"
+   },
+   {
+    "fp": "IPPA_34681_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.126,
+     "aspect": 0.83,
+     "w": 44,
+     "h": 53
+    },
+    "src": "MIKR-074.mp4"
+   },
+   {
+    "fp": "IPPA_34744_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.128,
+     "aspect": 0.83,
+     "w": 45,
+     "h": 54
+    },
+    "src": "MIDA-596.mp4"
+   },
+   {
+    "fp": "IPPA_2818_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.128,
+     "aspect": 0.8,
+     "w": 43,
+     "h": 54
+    },
+    "src": "MIAA-551.mp4"
+   },
+   {
+    "fp": "IPPA_33972_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.128,
+     "aspect": 0.83,
+     "w": 45,
+     "h": 54
+    },
+    "src": "MIDA-583.mp4"
+   },
+   {
+    "fp": "IPPA_36778_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.128,
+     "aspect": 0.83,
+     "w": 45,
+     "h": 54
+    },
+    "src": "MNGS-091.mp4"
+   },
+   {
+    "fp": "IPPA_35484_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.126,
+     "aspect": 0.85,
+     "w": 45,
+     "h": 53
+    },
+    "src": "MIDA-651_LTX_jasna.mp4"
+   },
+   {
+    "fp": "IPPA_34189_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.128,
+     "aspect": 0.83,
+     "w": 45,
+     "h": 54
+    },
+    "src": "MIDV-217.mp4"
+   },
+   {
+    "fp": "IPPA_2453_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.106,
+     "aspect": 1.16,
+     "w": 44,
+     "h": 38
+    },
+    "src": "KAWD-994.mp4"
+   },
+   {
+    "fp": "IPPA_33712_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.106,
+     "aspect": 1.16,
+     "w": 44,
+     "h": 38
+    },
+    "src": "CAWD-583.mp4"
+   },
+   {
+    "fp": "IPPA_34259_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.107,
+     "aspect": 1.15,
+     "w": 45,
+     "h": 39
+    },
+    "src": "WAAA-313.mp4"
+   },
+   {
+    "fp": "IPPA_35209_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.106,
+     "aspect": 1.16,
+     "w": 44,
+     "h": 38
+    },
+    "src": "PPPE-455.mp4"
+   },
+   {
+    "fp": "IPPA_1350_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.101,
+     "aspect": 1.29,
+     "w": 45,
+     "h": 35
+    },
+    "src": "EBOD-913.mp4"
+   },
+   {
+    "fp": "IPPA_34376_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.108,
+     "aspect": 1.12,
+     "w": 45,
+     "h": 40
+    },
+    "src": "WAAA-681.mp4"
+   },
+   {
+    "fp": "IPPA_34841_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.107,
+     "aspect": 1.15,
+     "w": 45,
+     "h": 39
+    },
+    "src": "ATID-698.mp4"
+   },
+   {
+    "fp": "IPPA_5025_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.107,
+     "aspect": 1.18,
+     "w": 46,
+     "h": 39
+    },
+    "src": "WAAA-058.mp4"
+   },
+   {
+    "fp": "IPPA_504_0.npy",
+    "box": {
+     "cx": 0.951,
+     "cy": 0.093,
+     "aspect": 1.8,
+     "w": 63,
+     "h": 35
+    },
+    "src": "ABW-034.mp4"
+   },
+   {
+    "fp": "IPPA_35514_0.npy",
+    "box": {
+     "cx": 0.952,
+     "cy": 0.092,
+     "aspect": 1.82,
+     "w": 62,
+     "h": 34
+    },
+    "src": "ABP-914_LTX_jasna.mp4"
+   },
+   {
+    "fp": "IPPA_424_3.npy",
+    "box": {
+     "cx": 0.952,
+     "cy": 0.091,
+     "aspect": 1.77,
+     "w": 62,
+     "h": 35
+    },
+    "src": "ABP-907.mp4"
+   },
+   {
+    "fp": "IPPA_2460_0.npy",
+    "box": {
+     "cx": 0.952,
+     "cy": 0.093,
+     "aspect": 1.77,
+     "w": 62,
+     "h": 35
+    },
+    "src": "KBI-043.mp4"
+   },
+   {
+    "fp": "IPPA_1117_0.npy",
+    "box": {
+     "cx": 0.951,
+     "cy": 0.093,
+     "aspect": 1.8,
+     "w": 63,
+     "h": 35
+    },
+    "src": "DIC-076.mp4"
+   },
+   {
+    "fp": "IPPA_11313_0.npy",
+    "box": {
+     "cx": 0.952,
+     "cy": 0.093,
+     "aspect": 1.88,
+     "w": 62,
+     "h": 33
+    },
+    "src": "ABP-892.mp4"
+   },
+   {
+    "fp": "IPPA_1168_0.npy",
+    "box": {
+     "cx": 0.952,
+     "cy": 0.093,
+     "aspect": 1.88,
+     "w": 62,
+     "h": 33
+    },
+    "src": "DTT-032.mp4"
+   },
+   {
+    "fp": "IPPA_1167_0.npy",
+    "box": {
+     "cx": 0.952,
+     "cy": 0.094,
+     "aspect": 1.82,
+     "w": 62,
+     "h": 34
+    },
+    "src": "DTT-031.mp4"
+   },
+   {
+    "fp": "IPPA_4715_0.npy",
+    "box": {
+     "cx": 0.896,
+     "cy": 0.068,
+     "aspect": 3.95,
+     "w": 75,
+     "h": 19
+    },
+    "src": "STARS-579.mp4"
+   },
+   {
+    "fp": "IPPA_15235_0.npy",
+    "box": {
+     "cx": 0.896,
+     "cy": 0.069,
+     "aspect": 4.17,
+     "w": 75,
+     "h": 18
+    },
+    "src": "STARS-386.mp4"
+   },
+   {
+    "fp": "IPPA_5347_0.npy",
+    "box": {
+     "cx": 0.896,
+     "cy": 0.069,
+     "aspect": 4.17,
+     "w": 75,
+     "h": 18
+    },
+    "src": "STARS-244.mp4"
+   },
+   {
+    "fp": "IPPA_34253_0.npy",
+    "box": {
+     "cx": 0.896,
+     "cy": 0.069,
+     "aspect": 4.17,
+     "w": 75,
+     "h": 18
+    },
+    "src": "STARS-751.mp4"
+   },
+   {
+    "fp": "IPPA_14678_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.071,
+     "aspect": 4.24,
+     "w": 72,
+     "h": 17
+    },
+    "src": "STARS-174.mp4"
+   },
+   {
+    "fp": "IPPA_15231_0.npy",
+    "box": {
+     "cx": 0.896,
+     "cy": 0.069,
+     "aspect": 4.17,
+     "w": 75,
+     "h": 18
+    },
+    "src": "STARS-853.mp4"
+   },
+   {
+    "fp": "IPPA_34036_0.npy",
+    "box": {
+     "cx": 0.895,
+     "cy": 0.069,
+     "aspect": 4.22,
+     "w": 76,
+     "h": 18
+    },
+    "src": "START-256.mp4"
+   },
+   {
+    "fp": "IPPA_35658_1.npy",
+    "box": {
+     "cx": 0.897,
+     "cy": 0.069,
+     "aspect": 4.11,
+     "w": 74,
+     "h": 18
+    },
+    "src": "STARS-734_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_36250_0.npy",
+    "box": {
+     "cx": 0.092,
+     "cy": 0.093,
+     "aspect": 2.0,
+     "w": 66,
+     "h": 33
+    },
+    "src": "KTRA-091.mp4"
+   },
+   {
+    "fp": "IPPA_982_0.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.089,
+     "aspect": 1.69,
+     "w": 44,
+     "h": 26
+    },
+    "src": "CLUB-616.mp4"
+   },
+   {
+    "fp": "IPPA_36226_0.npy",
+    "box": {
+     "cx": 0.091,
+     "cy": 0.094,
+     "aspect": 1.97,
+     "w": 67,
+     "h": 34
+    },
+    "src": "KTRA-071.mp4"
+   },
+   {
+    "fp": "IPPA_36271_0.npy",
+    "box": {
+     "cx": 0.092,
+     "cy": 0.093,
+     "aspect": 2.0,
+     "w": 66,
+     "h": 33
+    },
+    "src": "KTRA-363.mp4"
+   },
+   {
+    "fp": "IPPA_36185_0.npy",
+    "box": {
+     "cx": 0.091,
+     "cy": 0.093,
+     "aspect": 2.03,
+     "w": 67,
+     "h": 33
+    },
+    "src": "KTRA-050.mp4"
+   },
+   {
+    "fp": "IPPA_36259_0.npy",
+    "box": {
+     "cx": 0.091,
+     "cy": 0.094,
+     "aspect": 1.97,
+     "w": 67,
+     "h": 34
+    },
+    "src": "KTRA-122.mp4"
+   },
+   {
+    "fp": "IPPA_2611_0.npy",
+    "box": {
+     "cx": 0.091,
+     "cy": 0.093,
+     "aspect": 2.03,
+     "w": 67,
+     "h": 33
+    },
+    "src": "KTRA-394.mp4"
+   },
+   {
+    "fp": "IPPA_15377_0.npy",
+    "box": {
+     "cx": 0.091,
+     "cy": 0.093,
+     "aspect": 2.03,
+     "w": 67,
+     "h": 33
+    },
+    "src": "KTRA-537.mp4"
+   },
+   {
+    "fp": "IPPA_1339_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.1,
+     "aspect": 1.29,
+     "w": 44,
+     "h": 34
+    },
+    "src": "EBOD-854.mp4"
+   },
+   {
+    "fp": "IPPA_1323_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.101,
+     "aspect": 1.26,
+     "w": 44,
+     "h": 35
+    },
+    "src": "EBOD-760.mp4"
+   },
+   {
+    "fp": "IPPA_36393_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.094,
+     "aspect": 1.29,
+     "w": 44,
+     "h": 34
+    },
+    "src": "EBWH-391_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_1332_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.1,
+     "aspect": 1.29,
+     "w": 44,
+     "h": 34
+    },
+    "src": "EBOD-812.mp4"
+   },
+   {
+    "fp": "IPPA_1351_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.1,
+     "aspect": 1.29,
+     "w": 44,
+     "h": 34
+    },
+    "src": "EBOD-914.mp4"
+   },
+   {
+    "fp": "IPPA_1349_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.101,
+     "aspect": 1.29,
+     "w": 45,
+     "h": 35
+    },
+    "src": "EBOD-912.mp4"
+   },
+   {
+    "fp": "IPPA_2368_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.094,
+     "aspect": 1.5,
+     "w": 45,
+     "h": 30
+    },
+    "src": "JUL-395.mp4"
+   },
+   {
+    "fp": "IPPA_36484_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.094,
+     "aspect": 1.29,
+     "w": 44,
+     "h": 34
+    },
+    "src": "EBWH-383_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_34691_0.npy",
+    "box": {
+     "cx": 0.918,
+     "cy": 0.124,
+     "aspect": 0.8,
+     "w": 41,
+     "h": 51
+    },
+    "src": "SNOS-382.mp4"
+   },
+   {
+    "fp": "IPPA_35628_0.npy",
+    "box": {
+     "cx": 0.917,
+     "cy": 0.125,
+     "aspect": 0.85,
+     "w": 44,
+     "h": 52
+    },
+    "src": "SNOS-484.mp4"
+   },
+   {
+    "fp": "IPPA_36580_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.85,
+     "w": 45,
+     "h": 53
+    },
+    "src": "SNOS-422_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_36517_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.125,
+     "aspect": 0.87,
+     "w": 45,
+     "h": 52
+    },
+    "src": "SNOS-049_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_34652_0.npy",
+    "box": {
+     "cx": 0.917,
+     "cy": 0.126,
+     "aspect": 0.86,
+     "w": 42,
+     "h": 49
+    },
+    "src": "SNOS-152.mp4"
+   },
+   {
+    "fp": "IPPA_34433_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.84,
+     "w": 43,
+     "h": 51
+    },
+    "src": "SNOS-310.mp4"
+   },
+   {
+    "fp": "IPPA_34306_0.npy",
+    "box": {
+     "cx": 0.919,
+     "cy": 0.128,
+     "aspect": 0.83,
+     "w": 40,
+     "h": 48
+    },
+    "src": "SNOS-290.mp4"
+   },
+   {
+    "fp": "IPPA_34308_0.npy",
+    "box": {
+     "cx": 0.917,
+     "cy": 0.125,
+     "aspect": 0.85,
+     "w": 44,
+     "h": 52
+    },
+    "src": "SNOS-317.mp4"
+   },
+   {
+    "fp": "IPPA_34272_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.88,
+     "w": 45,
+     "h": 51
+    },
+    "src": "DSOD-035.mp4"
+   },
+   {
+    "fp": "IPPA_35149_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.125,
+     "aspect": 0.87,
+     "w": 45,
+     "h": 52
+    },
+    "src": "RKI-766.mp4"
+   },
+   {
+    "fp": "IPPA_36710_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.88,
+     "w": 45,
+     "h": 51
+    },
+    "src": "DASD-426_LTX_jasna.mp4"
+   },
+   {
+    "fp": "IPPA_36555_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.88,
+     "w": 45,
+     "h": 51
+    },
+    "src": "DSOD-130_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_35595_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.125,
+     "aspect": 0.87,
+     "w": 45,
+     "h": 52
+    },
+    "src": "DSOD-106.mp4"
+   },
+   {
+    "fp": "IPPA_34629_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.88,
+     "w": 45,
+     "h": 51
+    },
+    "src": "DASS-861.mp4"
+   },
+   {
+    "fp": "IPPA_35119_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.124,
+     "aspect": 0.88,
+     "w": 45,
+     "h": 51
+    },
+    "src": "DSOD-099.mp4"
+   },
+   {
+    "fp": "IPPA_35146_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.125,
+     "aspect": 0.87,
+     "w": 45,
+     "h": 52
+    },
+    "src": "DSOD-097.mp4"
+   },
+   {
+    "fp": "IPPA_36370_0.npy",
+    "box": {
+     "cx": 0.956,
+     "cy": 0.051,
+     "aspect": 2.12,
+     "w": 36,
+     "h": 17
+    },
+    "src": "PIYO-222.mp4"
+   },
+   {
+    "fp": "IPPA_36373_0.npy",
+    "box": {
+     "cx": 0.956,
+     "cy": 0.051,
+     "aspect": 2.12,
+     "w": 36,
+     "h": 17
+    },
+    "src": "PIYO-225.mp4"
+   },
+   {
+    "fp": "IPPA_36377_0.npy",
+    "box": {
+     "cx": 0.956,
+     "cy": 0.052,
+     "aspect": 2.12,
+     "w": 36,
+     "h": 17
+    },
+    "src": "PIYO-013.mp4"
+   },
+   {
+    "fp": "IPPA_33862_0.npy",
+    "box": {
+     "cx": 0.941,
+     "cy": 0.069,
+     "aspect": 2.1,
+     "w": 42,
+     "h": 20
+    },
+    "src": "MURIKURI-014.mp4"
+   },
+   {
+    "fp": "IPPA_36342_0.npy",
+    "box": {
+     "cx": 0.956,
+     "cy": 0.05,
+     "aspect": 2.0,
+     "w": 36,
+     "h": 18
+    },
+    "src": "PIYO-083.mp4"
+   },
+   {
+    "fp": "IPPA_36347_0.npy",
+    "box": {
+     "cx": 0.956,
+     "cy": 0.05,
+     "aspect": 2.0,
+     "w": 36,
+     "h": 18
+    },
+    "src": "PIYO-096.mp4"
+   },
+   {
+    "fp": "IPPA_36330_0.npy",
+    "box": {
+     "cx": 0.956,
+     "cy": 0.05,
+     "aspect": 2.0,
+     "w": 36,
+     "h": 18
+    },
+    "src": "PIYO-024.wmv"
+   },
+   {
+    "fp": "IPPA_4423_1.npy",
+    "box": {
+     "cx": 0.942,
+     "cy": 0.044,
+     "aspect": 2.9,
+     "w": 58,
+     "h": 20
+    },
+    "src": "SQTE-320.mp4"
+   },
+   {
+    "fp": "IPPA_2648_0.npy",
+    "box": {
+     "cx": 0.938,
+     "cy": 0.056,
+     "aspect": 2.9,
+     "w": 58,
+     "h": 20
+    },
+    "src": "LOL-207.mp4"
+   },
+   {
+    "fp": "IPPA_3345_0.npy",
+    "box": {
+     "cx": 0.927,
+     "cy": 0.06,
+     "aspect": 2.86,
+     "w": 60,
+     "h": 21
+    },
+    "src": "NACR-426.mp4"
+   },
+   {
+    "fp": "IPPA_2016_2.npy",
+    "box": {
+     "cx": 0.934,
+     "cy": 0.053,
+     "aspect": 2.77,
+     "w": 61,
+     "h": 22
+    },
+    "src": "IENE-946.mp4"
+   },
+   {
+    "fp": "IPPA_815_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.083,
+     "aspect": 2.86,
+     "w": 63,
+     "h": 22
+    },
+    "src": "BHG-038.mp4"
+   },
+   {
+    "fp": "IPPA_4730_0.npy",
+    "box": {
+     "cx": 0.938,
+     "cy": 0.056,
+     "aspect": 2.95,
+     "w": 59,
+     "h": 20
+    },
+    "src": "SUJI-146.mp4"
+   },
+   {
+    "fp": "IPPA_2335_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.117,
+     "aspect": 0.98,
+     "w": 45,
+     "h": 46
+    },
+    "src": "JUFE-311.mp4"
+   },
+   {
+    "fp": "IPPA_2319_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.115,
+     "aspect": 0.96,
+     "w": 45,
+     "h": 47
+    },
+    "src": "JUFE-256.mp4"
+   },
+   {
+    "fp": "IPPA_34556_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.115,
+     "aspect": 0.96,
+     "w": 45,
+     "h": 47
+    },
+    "src": "JUFE-630.mp4"
+   },
+   {
+    "fp": "IPPA_35407_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.114,
+     "aspect": 0.96,
+     "w": 44,
+     "h": 46
+    },
+    "src": "FPRE-248.mp4"
+   },
+   {
+    "fp": "IPPA_36428_1.npy",
+    "box": {
+     "cx": 0.914,
+     "cy": 0.104,
+     "aspect": 1.23,
+     "w": 48,
+     "h": 39
+    },
+    "src": "PRED-483_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_35210_0.npy",
+    "box": {
+     "cx": 0.913,
+     "cy": 0.101,
+     "aspect": 1.34,
+     "w": 47,
+     "h": 35
+    },
+    "src": "PRED-900.mp4"
+   },
+   {
+    "fp": "IPPA_33753_0.npy",
+    "box": {
+     "cx": 0.914,
+     "cy": 0.1,
+     "aspect": 1.41,
+     "w": 48,
+     "h": 34
+    },
+    "src": "PRED-361.mp4"
+   },
+   {
+    "fp": "IPPA_35211_0.npy",
+    "box": {
+     "cx": 0.913,
+     "cy": 0.101,
+     "aspect": 1.34,
+     "w": 47,
+     "h": 35
+    },
+    "src": "PRPM-001.mp4"
+   },
+   {
+    "fp": "IPPA_3221_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.111,
+     "aspect": 1.07,
+     "w": 45,
+     "h": 42
+    },
+    "src": "MUDR-163.mp4"
+   },
+   {
+    "fp": "IPPA_3226_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.11,
+     "aspect": 1.05,
+     "w": 45,
+     "h": 43
+    },
+    "src": "MUDR-192.mp4"
+   },
+   {
+    "fp": "IPPA_36489_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.11,
+     "aspect": 1.07,
+     "w": 44,
+     "h": 41
+    },
+    "src": "MUKC-133_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_34108_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.111,
+     "aspect": 1.07,
+     "w": 45,
+     "h": 42
+    },
+    "src": "MUKA-010.mp4"
+   },
+   {
+    "fp": "IPPA_35092_0.npy",
+    "box": {
+     "cx": 0.947,
+     "cy": 0.067,
+     "aspect": 1.89,
+     "w": 68,
+     "h": 36
+    },
+    "src": "SQTE-721.mp4"
+   },
+   {
+    "fp": "IPPA_1961_0.npy",
+    "box": {
+     "cx": 0.962,
+     "cy": 0.047,
+     "aspect": 1.88,
+     "w": 49,
+     "h": 26
+    },
+    "src": "HUNTB-339.mp4"
+   },
+   {
+    "fp": "IPPA_35492_0.npy",
+    "box": {
+     "cx": 0.947,
+     "cy": 0.067,
+     "aspect": 1.89,
+     "w": 68,
+     "h": 36
+    },
+    "src": "SQTE-731_LTX_jasna.mp4"
+   },
+   {
+    "fp": "IPPA_33891_0.npy",
+    "box": {
+     "cx": 0.077,
+     "cy": 0.89,
+     "aspect": 2.95,
+     "w": 62,
+     "h": 21
+    },
+    "src": "T28-585.mp4"
+   },
+   {
+    "fp": "IPPA_33892_0.npy",
+    "box": {
+     "cx": 0.077,
+     "cy": 0.89,
+     "aspect": 2.78,
+     "w": 64,
+     "h": 23
+    },
+    "src": "T28-578.mp4"
+   },
+   {
+    "fp": "IPPA_33893_0.npy",
+    "box": {
+     "cx": 0.077,
+     "cy": 0.89,
+     "aspect": 2.78,
+     "w": 64,
+     "h": 23
+    },
+    "src": "T28-588.mp4"
+   },
+   {
+    "fp": "IPPA_9082_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.119,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "HMN-298.mp4"
+   },
+   {
+    "fp": "IPPA_35017_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.121,
+     "aspect": 0.92,
+     "w": 45,
+     "h": 49
+    },
+    "src": "HMN-876.mp4"
+   },
+   {
+    "fp": "IPPA_34530_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.121,
+     "aspect": 0.92,
+     "w": 45,
+     "h": 49
+    },
+    "src": "HMN-910.mp4"
+   },
+   {
+    "fp": "IPPA_11441_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.119,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "HND-862.mp4"
+   },
+   {
+    "fp": "IPPA_34165_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.121,
+     "aspect": 0.92,
+     "w": 45,
+     "h": 49
+    },
+    "src": "HMN-567.mp4"
+   },
+   {
+    "fp": "IPPA_1865_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.119,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "HMN-186.mp4"
+   },
+   {
+    "fp": "IPPA_35008_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.119,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "HMN-733.mp4"
+   },
+   {
+    "fp": "IPPA_36462_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.119,
+     "aspect": 0.94,
+     "w": 45,
+     "h": 48
+    },
+    "src": "HND-883.mp4"
+   },
+   {
+    "fp": "IPPA_34527_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.086,
+     "aspect": 2.52,
+     "w": 101,
+     "h": 40
+    },
+    "src": "FIT-008.mp4"
+   },
+   {
+    "fp": "IPPA_541_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.086,
+     "aspect": 2.52,
+     "w": 101,
+     "h": 40
+    },
+    "src": "ABW-209.mp4"
+   },
+   {
+    "fp": "IPPA_521_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.088,
+     "aspect": 2.46,
+     "w": 101,
+     "h": 41
+    },
+    "src": "ABW-110.mp4"
+   },
+   {
+    "fp": "IPPA_34839_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.088,
+     "aspect": 2.46,
+     "w": 101,
+     "h": 41
+    },
+    "src": "ABF-388.mp4"
+   },
+   {
+    "fp": "IPPA_537_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.086,
+     "aspect": 2.4,
+     "w": 101,
+     "h": 42
+    },
+    "src": "ABW-170.mp4"
+   },
+   {
+    "fp": "IPPA_14431_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.085,
+     "aspect": 2.46,
+     "w": 101,
+     "h": 41
+    },
+    "src": "ABW-337.mp4"
+   },
+   {
+    "fp": "IPPA_531_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.088,
+     "aspect": 2.46,
+     "w": 101,
+     "h": 41
+    },
+    "src": "ABW-153.mp4"
+   },
+   {
+    "fp": "IPPA_34838_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.086,
+     "aspect": 2.5,
+     "w": 100,
+     "h": 40
+    },
+    "src": "ABF-387.mp4"
+   },
+   {
+    "fp": "IPPA_35229_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.122,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "CJOD-535.mp4"
+   },
+   {
+    "fp": "IPPA_11365_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.122,
+     "aspect": 0.88,
+     "w": 44,
+     "h": 50
+    },
+    "src": "CJOD-194.mp4"
+   },
+   {
+    "fp": "IPPA_34750_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.122,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "CJOD-393.mp4"
+   },
+   {
+    "fp": "IPPA_34267_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.122,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "CJOD-527.mp4"
+   },
+   {
+    "fp": "IPPA_34795_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.122,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "NTRH-006.mp4"
+   },
+   {
+    "fp": "IPPA_974_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.122,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "CJOD-295.mp4"
+   },
+   {
+    "fp": "IPPA_36648_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.122,
+     "aspect": 0.9,
+     "w": 45,
+     "h": 50
+    },
+    "src": "NTRH-006_supjav_lada.mp4"
+   },
+   {
+    "fp": "IPPA_35631_0.npy",
+    "box": {
+     "cx": 0.856,
+     "cy": 0.071,
+     "aspect": 8.0,
+     "w": 136,
+     "h": 17
+    },
+    "src": "START-652.mp4"
+   },
+   {
+    "fp": "IPPA_34042_0.npy",
+    "box": {
+     "cx": 0.856,
+     "cy": 0.069,
+     "aspect": 7.56,
+     "w": 136,
+     "h": 18
+    },
+    "src": "START-404.mp4"
+   },
+   {
+    "fp": "IPPA_36527_0.npy",
+    "box": {
+     "cx": 0.856,
+     "cy": 0.069,
+     "aspect": 7.56,
+     "w": 136,
+     "h": 18
+    },
+    "src": "START-667_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_34595_0.npy",
+    "box": {
+     "cx": 0.856,
+     "cy": 0.069,
+     "aspect": 7.56,
+     "w": 136,
+     "h": 18
+    },
+    "src": "START-637.mp4"
+   },
+   {
+    "fp": "IPPA_36442_0.npy",
+    "box": {
+     "cx": 0.856,
+     "cy": 0.069,
+     "aspect": 7.56,
+     "w": 136,
+     "h": 18
+    },
+    "src": "START-315_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "IPPA_725_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.133,
+     "aspect": 0.76,
+     "w": 44,
+     "h": 58
+    },
+    "src": "BBAN-355.mp4"
+   },
+   {
+    "fp": "IPPA_729_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.132,
+     "aspect": 0.79,
+     "w": 45,
+     "h": 57
+    },
+    "src": "BBAN-402.mp4"
+   },
+   {
+    "fp": "IPPA_34717_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.125,
+     "aspect": 0.87,
+     "w": 45,
+     "h": 52
+    },
+    "src": "ROYD-349.mp4"
+   },
+   {
+    "fp": "IPPA_34301_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.125,
+     "aspect": 0.87,
+     "w": 45,
+     "h": 52
+    },
+    "src": "ROYD-339.mp4"
+   },
+   {
+    "fp": "IPPA_34711_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.128,
+     "aspect": 0.8,
+     "w": 45,
+     "h": 56
+    },
+    "src": "NPJS-140.mp4"
+   },
+   {
+    "fp": "IPPA_2788_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.128,
+     "aspect": 0.8,
+     "w": 45,
+     "h": 56
+    },
+    "src": "MEYD-773.mp4"
+   },
+   {
+    "fp": "IPPA_11647_0.npy",
+    "box": {
+     "cx": 0.11,
+     "cy": 0.069,
+     "aspect": 5.06,
+     "w": 91,
+     "h": 18
+    },
+    "src": "SDMF-014.mp4"
+   },
+   {
+    "fp": "IPPA_4162_0.npy",
+    "box": {
+     "cx": 0.11,
+     "cy": 0.069,
+     "aspect": 5.06,
+     "w": 91,
+     "h": 18
+    },
+    "src": "SDNM-239.mp4"
+   },
+   {
+    "fp": "IPPA_4163_0.npy",
+    "box": {
+     "cx": 0.883,
+     "cy": 0.069,
+     "aspect": 5.0,
+     "w": 90,
+     "h": 18
+    },
+    "src": "SDNM-250.mp4"
+   },
+   {
+    "fp": "IPPA_35429_0.npy",
+    "box": {
+     "cx": 0.884,
+     "cy": 0.069,
+     "aspect": 5.06,
+     "w": 91,
+     "h": 18
+    },
+    "src": "SDAB-360.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Heyzo",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Heyzo_9034_0.npy",
+    "box": {
+     "cx": 0.871,
+     "cy": 0.917,
+     "aspect": 3.96,
+     "w": 103,
+     "h": 26
+    },
+    "src": "heyzo_hd_0442_full.mp4"
+   },
+   {
+    "fp": "Heyzo_8841_0.npy",
+    "box": {
+     "cx": 0.871,
+     "cy": 0.917,
+     "aspect": 3.96,
+     "w": 103,
+     "h": 26
+    },
+    "src": "heyzo_hd_0842_full.mp4"
+   },
+   {
+    "fp": "Heyzo_8943_0.npy",
+    "box": {
+     "cx": 0.871,
+     "cy": 0.917,
+     "aspect": 3.96,
+     "w": 103,
+     "h": 26
+    },
+    "src": "heyzo_hd_0310_full.mp4"
+   },
+   {
+    "fp": "Heyzo_8981_0.npy",
+    "box": {
+     "cx": 0.871,
+     "cy": 0.917,
+     "aspect": 3.96,
+     "w": 103,
+     "h": 26
+    },
+    "src": "heyzo_0366.mp4"
+   },
+   {
+    "fp": "Heyzo_9046_0.npy",
+    "box": {
+     "cx": 0.871,
+     "cy": 0.917,
+     "aspect": 3.96,
+     "w": 103,
+     "h": 26
+    },
+    "src": "heyzo_hd_0465_full.MP4"
+   }
+  ]
+ },
+ {
+  "name": "avdvd.tv / city9x",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "avdvd.tv _ city9x_3905_0.npy",
+    "box": {
+     "cx": 0.858,
+     "cy": 0.939,
+     "aspect": 3.06,
+     "w": 52,
+     "h": 17
+    },
+    "src": "RBD-234.avi"
+   },
+   {
+    "fp": "avdvd.tv _ city9x_11124_0.npy",
+    "box": {
+     "cx": 0.845,
+     "cy": 0.94,
+     "aspect": 3.83,
+     "w": 69,
+     "h": 18
+    },
+    "src": "SSKJ-020.avi"
+   },
+   {
+    "fp": "avdvd.tv _ city9x_2272_0.npy",
+    "box": {
+     "cx": 0.866,
+     "cy": 0.945,
+     "aspect": 3.15,
+     "w": 41,
+     "h": 13
+    },
+    "src": "JUC-480.avi"
+   },
+   {
+    "fp": "avdvd.tv _ city9x_11136_0.npy",
+    "box": {
+     "cx": 0.826,
+     "cy": 0.928,
+     "aspect": 3.96,
+     "w": 91,
+     "h": 23
+    },
+    "src": "SSKP-006.avi"
+   },
+   {
+    "fp": "avdvd.tv _ city9x_2914_0.npy",
+    "box": {
+     "cx": 0.847,
+     "cy": 0.932,
+     "aspect": 3.3,
+     "w": 66,
+     "h": 20
+    },
+    "src": "MIDD-673.avi"
+   }
+  ]
+ },
+ {
+  "name": "hotavxxx HAV",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "hotavxxx HAV_11076_0.npy",
+    "box": {
+     "cx": 0.903,
+     "cy": 0.857,
+     "aspect": 1.18,
+     "w": 86,
+     "h": 73
+    },
+    "src": "SMDV-10.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10325_0.npy",
+    "box": {
+     "cx": 0.893,
+     "cy": 0.828,
+     "aspect": 1.19,
+     "w": 87,
+     "h": 73
+    },
+    "src": "PT-95.MP4"
+   },
+   {
+    "fp": "hotavxxx HAV_11030_0.npy",
+    "box": {
+     "cx": 0.893,
+     "cy": 0.828,
+     "aspect": 1.19,
+     "w": 87,
+     "h": 73
+    },
+    "src": "SMD-38.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10004_0.npy",
+    "box": {
+     "cx": 0.903,
+     "cy": 0.857,
+     "aspect": 1.18,
+     "w": 86,
+     "h": 73
+    },
+    "src": "MKD-S33.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_9313_0.npy",
+    "box": {
+     "cx": 0.894,
+     "cy": 0.832,
+     "aspect": 1.21,
+     "w": 88,
+     "h": 73
+    },
+    "src": "CWP-60.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10622_0.npy",
+    "box": {
+     "cx": 0.892,
+     "cy": 0.857,
+     "aspect": 1.37,
+     "w": 100,
+     "h": 73
+    },
+    "src": "RHJ-248.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10615_0.npy",
+    "box": {
+     "cx": 0.892,
+     "cy": 0.857,
+     "aspect": 1.37,
+     "w": 100,
+     "h": 73
+    },
+    "src": "RHJ-241.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10614_0.npy",
+    "box": {
+     "cx": 0.892,
+     "cy": 0.849,
+     "aspect": 1.32,
+     "w": 100,
+     "h": 76
+    },
+    "src": "RHJ-240.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10630_0.npy",
+    "box": {
+     "cx": 0.892,
+     "cy": 0.857,
+     "aspect": 1.37,
+     "w": 100,
+     "h": 73
+    },
+    "src": "RHJ-261.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_4039_0.npy",
+    "box": {
+     "cx": 0.876,
+     "cy": 0.872,
+     "aspect": 6.07,
+     "w": 85,
+     "h": 14
+    },
+    "src": "SAMA-466.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_9305_0.npy",
+    "box": {
+     "cx": 0.833,
+     "cy": 0.818,
+     "aspect": 5.25,
+     "w": 84,
+     "h": 16
+    },
+    "src": "CWP-48.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_3094_0.npy",
+    "box": {
+     "cx": 0.875,
+     "cy": 0.872,
+     "aspect": 5.86,
+     "w": 82,
+     "h": 14
+    },
+    "src": "MIRD-094.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_9134_0.npy",
+    "box": {
+     "cx": 0.834,
+     "cy": 0.895,
+     "aspect": 1.79,
+     "w": 86,
+     "h": 48
+    },
+    "src": "BT-116.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10255_0.npy",
+    "box": {
+     "cx": 0.835,
+     "cy": 0.895,
+     "aspect": 1.77,
+     "w": 85,
+     "h": 48
+    },
+    "src": "PT-122.avi"
+   },
+   {
+    "fp": "hotavxxx HAV_10257_0.npy",
+    "box": {
+     "cx": 0.834,
+     "cy": 0.895,
+     "aspect": 1.79,
+     "w": 86,
+     "h": 48
+    },
+    "src": "PT-124.avi"
+   }
+  ]
+ },
+ {
+  "name": "D2Pass DRP",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "D2Pass DRP_11821_1.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.926,
+     "aspect": 2.14,
+     "w": 45,
+     "h": 21
+    },
+    "src": "021111_01-10mu-whole2_hd.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_8769_1.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.924,
+     "aspect": 2.14,
+     "w": 45,
+     "h": 21
+    },
+    "src": "heyzo_hd_0227_full.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_8972_1.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.924,
+     "aspect": 2.14,
+     "w": 45,
+     "h": 21
+    },
+    "src": "heyzo_hd_0353_full.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_8698_1.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.924,
+     "aspect": 2.1,
+     "w": 44,
+     "h": 21
+    },
+    "src": "heyzo_hd_0032_full.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_9049_1.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.924,
+     "aspect": 2.1,
+     "w": 44,
+     "h": 21
+    },
+    "src": "HEYZO_HD_0474_FULL.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_11931_1.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.926,
+     "aspect": 2.14,
+     "w": 45,
+     "h": 21
+    },
+    "src": "060712_01-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_8514_1.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.924,
+     "aspect": 2.14,
+     "w": 45,
+     "h": 21
+    },
+    "src": "heyzo_hd_1079_full.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_13684_1.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.925,
+     "aspect": 2.05,
+     "w": 41,
+     "h": 20
+    },
+    "src": "071211_412-paco-whole.wmv"
+   },
+   {
+    "fp": "D2Pass DRP_11057_0.npy",
+    "box": {
+     "cx": 0.13,
+     "cy": 0.861,
+     "aspect": 1.25,
+     "w": 35,
+     "h": 28
+    },
+    "src": "SMD-76.avi"
+   },
+   {
+    "fp": "D2Pass DRP_9316_1.npy",
+    "box": {
+     "cx": 0.129,
+     "cy": 0.857,
+     "aspect": 1.3,
+     "w": 35,
+     "h": 27
+    },
+    "src": "CWP-64.avi"
+   },
+   {
+    "fp": "D2Pass DRP_7081_1.npy",
+    "box": {
+     "cx": 0.127,
+     "cy": 0.861,
+     "aspect": 1.25,
+     "w": 35,
+     "h": 28
+    },
+    "src": "112112_476-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "D2Pass DRP_10981_1.npy",
+    "box": {
+     "cx": 0.129,
+     "cy": 0.86,
+     "aspect": 1.22,
+     "w": 33,
+     "h": 27
+    },
+    "src": "SMBD-27.avi"
+   },
+   {
+    "fp": "D2Pass DRP_10980_1.npy",
+    "box": {
+     "cx": 0.129,
+     "cy": 0.86,
+     "aspect": 1.3,
+     "w": 35,
+     "h": 27
+    },
+    "src": "SMBD-19.H264.avi"
+   },
+   {
+    "fp": "D2Pass DRP_11041_1.npy",
+    "box": {
+     "cx": 0.129,
+     "cy": 0.858,
+     "aspect": 1.25,
+     "w": 35,
+     "h": 28
+    },
+    "src": "SMD-50.avi"
+   },
+   {
+    "fp": "D2Pass DRP_11042_1.npy",
+    "box": {
+     "cx": 0.128,
+     "cy": 0.858,
+     "aspect": 1.21,
+     "w": 34,
+     "h": 28
+    },
+    "src": "SMD-55.avi"
+   },
+   {
+    "fp": "D2Pass DRP_11035_1.npy",
+    "box": {
+     "cx": 0.129,
+     "cy": 0.858,
+     "aspect": 1.25,
+     "w": 35,
+     "h": 28
+    },
+    "src": "SMD-44.avi"
+   },
+   {
+    "fp": "D2Pass DRP_11078_0.npy",
+    "box": {
+     "cx": 0.137,
+     "cy": 0.869,
+     "aspect": 1.46,
+     "w": 35,
+     "h": 24
+    },
+    "src": "SMDV-14.avi"
+   },
+   {
+    "fp": "D2Pass DRP_11110_4.npy",
+    "box": {
+     "cx": 0.126,
+     "cy": 0.869,
+     "aspect": 1.46,
+     "w": 35,
+     "h": 24
+    },
+    "src": "SSDV-119.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_11086_1.npy",
+    "box": {
+     "cx": 0.137,
+     "cy": 0.869,
+     "aspect": 1.46,
+     "w": 35,
+     "h": 24
+    },
+    "src": "SMDV-24.avi"
+   },
+   {
+    "fp": "D2Pass DRP_10979_0.npy",
+    "box": {
+     "cx": 0.125,
+     "cy": 0.869,
+     "aspect": 1.42,
+     "w": 34,
+     "h": 24
+    },
+    "src": "SMBD-145.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_11072_1.npy",
+    "box": {
+     "cx": 0.104,
+     "cy": 0.897,
+     "aspect": 1.42,
+     "w": 37,
+     "h": 26
+    },
+    "src": "SMDV-06.avi"
+   },
+   {
+    "fp": "D2Pass DRP_10037_3.npy",
+    "box": {
+     "cx": 0.125,
+     "cy": 0.866,
+     "aspect": 1.31,
+     "w": 34,
+     "h": 26
+    },
+    "src": "MMDV-40.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_10039_4.npy",
+    "box": {
+     "cx": 0.125,
+     "cy": 0.866,
+     "aspect": 1.31,
+     "w": 34,
+     "h": 26
+    },
+    "src": "MMDV-89.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_13717_1.npy",
+    "box": {
+     "cx": 0.041,
+     "cy": 0.951,
+     "aspect": 1.84,
+     "w": 35,
+     "h": 19
+    },
+    "src": "091809_925-paco-whole.wmv"
+   },
+   {
+    "fp": "D2Pass DRP_9517_1.npy",
+    "box": {
+     "cx": 0.073,
+     "cy": 0.902,
+     "aspect": 1.22,
+     "w": 28,
+     "h": 23
+    },
+    "src": "DSAM-38.avi"
+   },
+   {
+    "fp": "D2Pass DRP_10292_0.npy",
+    "box": {
+     "cx": 0.078,
+     "cy": 0.917,
+     "aspect": 1.78,
+     "w": 32,
+     "h": 18
+    },
+    "src": "PT-53.wmv"
+   },
+   {
+    "fp": "D2Pass DRP_11784_1.npy",
+    "box": {
+     "cx": 0.078,
+     "cy": 0.926,
+     "aspect": 1.81,
+     "w": 38,
+     "h": 21
+    },
+    "src": "011212_01-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_9463_1.npy",
+    "box": {
+     "cx": 0.073,
+     "cy": 0.902,
+     "aspect": 1.22,
+     "w": 28,
+     "h": 23
+    },
+    "src": "DRC-074.avi"
+   },
+   {
+    "fp": "D2Pass DRP_10551_0.npy",
+    "box": {
+     "cx": 0.884,
+     "cy": 0.905,
+     "aspect": 2.45,
+     "w": 76,
+     "h": 31
+    },
+    "src": "RHJ-169.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_7210_0.npy",
+    "box": {
+     "cx": 0.917,
+     "cy": 0.925,
+     "aspect": 2.0,
+     "w": 44,
+     "h": 22
+    },
+    "src": "012920-001-carib.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_8477_1.npy",
+    "box": {
+     "cx": 0.917,
+     "cy": 0.925,
+     "aspect": 2.0,
+     "w": 44,
+     "h": 22
+    },
+    "src": "carib-110320-001.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_15438_1.npy",
+    "box": {
+     "cx": 0.917,
+     "cy": 0.925,
+     "aspect": 2.2,
+     "w": 44,
+     "h": 20
+    },
+    "src": "Carib-060123-003-pt3.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_7260_0.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.076,
+     "aspect": 2.1,
+     "w": 44,
+     "h": 21
+    },
+    "src": "082419-992-carib-1080p.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_7210_1.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.076,
+     "aspect": 2.1,
+     "w": 44,
+     "h": 21
+    },
+    "src": "012920-001-carib.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_8477_0.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.076,
+     "aspect": 2.1,
+     "w": 44,
+     "h": 21
+    },
+    "src": "carib-110320-001.mp4"
+   },
+   {
+    "fp": "D2Pass DRP_15438_0.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.076,
+     "aspect": 2.1,
+     "w": 44,
+     "h": 21
+    },
+    "src": "Carib-060123-003-pt3.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Caribbeancom",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Caribbeancom_7831_0.npy",
+    "box": {
+     "cx": 0.84,
+     "cy": 0.912,
+     "aspect": 4.93,
+     "w": 143,
+     "h": 29
+    },
+    "src": "062211-731-carib-whole_hd1.wmv"
+   },
+   {
+    "fp": "Caribbeancom_7385_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.911,
+     "aspect": 4.83,
+     "w": 145,
+     "h": 30
+    },
+    "src": "012911-604-carib-whole_hd2.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8340_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.911,
+     "aspect": 4.83,
+     "w": 145,
+     "h": 30
+    },
+    "src": "122212-216-carib-whole_hd1.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8006_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.911,
+     "aspect": 4.83,
+     "w": 145,
+     "h": 30
+    },
+    "src": "082212-109-carib-whole_hd1.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8419_0.npy",
+    "box": {
+     "cx": 0.833,
+     "cy": 0.911,
+     "aspect": 4.6,
+     "w": 138,
+     "h": 30
+    },
+    "src": "090310-471-carib-whole_hd1.wmv"
+   },
+   {
+    "fp": "Caribbeancom_12371_0.npy",
+    "box": {
+     "cx": 0.881,
+     "cy": 0.939,
+     "aspect": 5.07,
+     "w": 152,
+     "h": 30
+    },
+    "src": "050909_525-caribpr-whole2_hd.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8235_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.911,
+     "aspect": 4.83,
+     "w": 145,
+     "h": 30
+    },
+    "src": "110912-001-carib-whole_hd2.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8164_0.npy",
+    "box": {
+     "cx": 0.837,
+     "cy": 0.911,
+     "aspect": 4.77,
+     "w": 143,
+     "h": 30
+    },
+    "src": "102011-004-carib-whole_hd1.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8439_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.933,
+     "aspect": 4.62,
+     "w": 157,
+     "h": 34
+    },
+    "src": "Caribbeancom-100808-878.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8433_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.933,
+     "aspect": 4.62,
+     "w": 157,
+     "h": 34
+    },
+    "src": "Caribbeancom-092008-863.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8450_0.npy",
+    "box": {
+     "cx": 0.847,
+     "cy": 0.933,
+     "aspect": 4.65,
+     "w": 158,
+     "h": 34
+    },
+    "src": "Caribbeancom-102108-889.avi"
+   },
+   {
+    "fp": "Caribbeancom_8398_0.npy",
+    "box": {
+     "cx": 0.847,
+     "cy": 0.933,
+     "aspect": 4.65,
+     "w": 158,
+     "h": 34
+    },
+    "src": "Caribbeancom-071008-800.avi"
+   },
+   {
+    "fp": "Caribbeancom_7893_0.npy",
+    "box": {
+     "cx": 0.162,
+     "cy": 0.912,
+     "aspect": 4.93,
+     "w": 143,
+     "h": 29
+    },
+    "src": "071211-749-carib-whole_hd1.wmv"
+   },
+   {
+    "fp": "Caribbeancom_8395_0.npy",
+    "box": {
+     "cx": 0.166,
+     "cy": 0.911,
+     "aspect": 4.87,
+     "w": 146,
+     "h": 30
+    },
+    "src": "Caribbeancom-062410-409.wmv"
+   },
+   {
+    "fp": "Caribbeancom_10985_0.npy",
+    "box": {
+     "cx": 0.129,
+     "cy": 0.936,
+     "aspect": 4.83,
+     "w": 145,
+     "h": 30
+    },
+    "src": "SMD-02.wmv"
+   }
+  ]
+ },
+ {
+  "name": "1pondo",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "1pondo_6835_0.npy",
+    "box": {
+     "cx": 0.881,
+     "cy": 0.919,
+     "aspect": 3.67,
+     "w": 88,
+     "h": 24
+    },
+    "src": "090911_172-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "1pondo_5516_0.npy",
+    "box": {
+     "cx": 0.881,
+     "cy": 0.919,
+     "aspect": 3.67,
+     "w": 88,
+     "h": 24
+    },
+    "src": "010113_504-1pon-pt2.avi"
+   },
+   {
+    "fp": "1pondo_13978_0.npy",
+    "box": {
+     "cx": 0.882,
+     "cy": 0.919,
+     "aspect": 3.71,
+     "w": 89,
+     "h": 24
+    },
+    "src": "030811_044-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "1pondo_7049_0.npy",
+    "box": {
+     "cx": 0.913,
+     "cy": 0.951,
+     "aspect": 3.56,
+     "w": 89,
+     "h": 25
+    },
+    "src": "1pondo-111007_227.avi"
+   },
+   {
+    "fp": "1pondo_7110_0.npy",
+    "box": {
+     "cx": 0.88,
+     "cy": 0.921,
+     "aspect": 3.65,
+     "w": 84,
+     "h": 23
+    },
+    "src": "120311_229-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "1pondo_6963_0.npy",
+    "box": {
+     "cx": 0.881,
+     "cy": 0.919,
+     "aspect": 3.67,
+     "w": 88,
+     "h": 24
+    },
+    "src": "101712_451-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "1pondo_6562_0.npy",
+    "box": {
+     "cx": 0.881,
+     "cy": 0.919,
+     "aspect": 3.67,
+     "w": 88,
+     "h": 24
+    },
+    "src": "061011_112-1pon-str_hd.mp4"
+   },
+   {
+    "fp": "1pondo_6255_0.npy",
+    "box": {
+     "cx": 0.879,
+     "cy": 0.921,
+     "aspect": 3.7,
+     "w": 85,
+     "h": 23
+    },
+    "src": "021412_276-1pon-pt1.avi"
+   },
+   {
+    "fp": "1pondo_7081_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.919,
+     "aspect": 2.67,
+     "w": 64,
+     "h": 24
+    },
+    "src": "112112_476-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "1pondo_7063_0.npy",
+    "box": {
+     "cx": 0.906,
+     "cy": 0.919,
+     "aspect": 2.55,
+     "w": 56,
+     "h": 22
+    },
+    "src": "111512_001-1pon-whole1_hd.mp4"
+   },
+   {
+    "fp": "1pondo_5518_0.npy",
+    "box": {
+     "cx": 0.899,
+     "cy": 0.919,
+     "aspect": 2.71,
+     "w": 65,
+     "h": 24
+    },
+    "src": "011013_511-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "1pondo_6930_0.npy",
+    "box": {
+     "cx": 0.109,
+     "cy": 0.926,
+     "aspect": 3.26,
+     "w": 114,
+     "h": 35
+    },
+    "src": "100809_686-1pon-whole1.avi"
+   },
+   {
+    "fp": "1pondo_7184_0.npy",
+    "box": {
+     "cx": 0.145,
+     "cy": 0.919,
+     "aspect": 3.71,
+     "w": 89,
+     "h": 24
+    },
+    "src": "122810_996-1pon-hd_str_high.mp4"
+   },
+   {
+    "fp": "1pondo_7050_1.npy",
+    "box": {
+     "cx": 0.082,
+     "cy": 0.95,
+     "aspect": 3.62,
+     "w": 87,
+     "h": 24
+    },
+    "src": "111009_709-1pon-whole1.avi"
+   },
+   {
+    "fp": "1pondo_6568_0.npy",
+    "box": {
+     "cx": 0.909,
+     "cy": 0.949,
+     "aspect": 3.52,
+     "w": 81,
+     "h": 23
+    },
+    "src": "1Pondo-061408_362.avi"
+   },
+   {
+    "fp": "1pondo_6766_0.npy",
+    "box": {
+     "cx": 0.877,
+     "cy": 0.921,
+     "aspect": 3.48,
+     "w": 80,
+     "h": 23
+    },
+    "src": "081612_407-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "1pondo_6419_0.npy",
+    "box": {
+     "cx": 0.876,
+     "cy": 0.919,
+     "aspect": 3.38,
+     "w": 81,
+     "h": 24
+    },
+    "src": "041412_317-1pon-whole1_hd.avi"
+   }
+  ]
+ },
+ {
+  "name": "H4610",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "H4610_13292_0.npy",
+    "box": {
+     "cx": 0.849,
+     "cy": 0.906,
+     "aspect": 3.39,
+     "w": 149,
+     "h": 44
+    },
+    "src": "H4610-ori901.wmv"
+   },
+   {
+    "fp": "H4610_13203_0.npy",
+    "box": {
+     "cx": 0.849,
+     "cy": 0.906,
+     "aspect": 3.39,
+     "w": 149,
+     "h": 44
+    },
+    "src": "H4610-ori1138a.wmv"
+   },
+   {
+    "fp": "H4610_13340_0.npy",
+    "box": {
+     "cx": 0.85,
+     "cy": 0.906,
+     "aspect": 3.26,
+     "w": 150,
+     "h": 46
+    },
+    "src": "H4610-pla0013.avi"
+   },
+   {
+    "fp": "H4610_13367_0.npy",
+    "box": {
+     "cx": 0.849,
+     "cy": 0.906,
+     "aspect": 3.24,
+     "w": 149,
+     "h": 46
+    },
+    "src": "H4610-pla0063_hd2.wmv"
+   },
+   {
+    "fp": "H4610_13246_0.npy",
+    "box": {
+     "cx": 0.85,
+     "cy": 0.906,
+     "aspect": 3.33,
+     "w": 150,
+     "h": 45
+    },
+    "src": "h4610-ori686.wmv"
+   },
+   {
+    "fp": "H4610_13352_0.npy",
+    "box": {
+     "cx": 0.85,
+     "cy": 0.906,
+     "aspect": 3.26,
+     "w": 150,
+     "h": 46
+    },
+    "src": "H4610-pla0039.wmv"
+   },
+   {
+    "fp": "H4610_13314_0.npy",
+    "box": {
+     "cx": 0.849,
+     "cy": 0.906,
+     "aspect": 3.39,
+     "w": 149,
+     "h": 44
+    },
+    "src": "H4610-ori944.wmv"
+   },
+   {
+    "fp": "H4610_13291_0.npy",
+    "box": {
+     "cx": 0.849,
+     "cy": 0.906,
+     "aspect": 3.39,
+     "w": 149,
+     "h": 44
+    },
+    "src": "h4610-ori892.wmv"
+   }
+  ]
+ },
+ {
+  "name": "Gachinco",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Gachinco_13009_0.npy",
+    "box": {
+     "cx": 0.852,
+     "cy": 0.933,
+     "aspect": 4.15,
+     "w": 166,
+     "h": 40
+    },
+    "src": "gachip045.wmv"
+   },
+   {
+    "fp": "Gachinco_12997_0.npy",
+    "box": {
+     "cx": 0.865,
+     "cy": 0.933,
+     "aspect": 4.32,
+     "w": 173,
+     "h": 40
+    },
+    "src": "gachig143.wmv"
+   },
+   {
+    "fp": "Gachinco_12946_0.npy",
+    "box": {
+     "cx": 0.852,
+     "cy": 0.932,
+     "aspect": 4.05,
+     "w": 166,
+     "h": 41
+    },
+    "src": "gachi617.wmv"
+   },
+   {
+    "fp": "Gachinco_13007_0.npy",
+    "box": {
+     "cx": 0.801,
+     "cy": 0.932,
+     "aspect": 3.62,
+     "w": 235,
+     "h": 65
+    },
+    "src": "gachip035.avi"
+   },
+   {
+    "fp": "Gachinco_12999_0.npy",
+    "box": {
+     "cx": 0.852,
+     "cy": 0.932,
+     "aspect": 4.05,
+     "w": 166,
+     "h": 41
+    },
+    "src": "gachig145_1.wmv"
+   },
+   {
+    "fp": "Gachinco_12849_0.npy",
+    "box": {
+     "cx": 0.852,
+     "cy": 0.933,
+     "aspect": 4.15,
+     "w": 166,
+     "h": 40
+    },
+    "src": "gachi384.wmv"
+   },
+   {
+    "fp": "Gachinco_12900_0.npy",
+    "box": {
+     "cx": 0.852,
+     "cy": 0.933,
+     "aspect": 4.15,
+     "w": 166,
+     "h": 40
+    },
+    "src": "gachi519.wmv"
+   },
+   {
+    "fp": "Gachinco_12804_0.npy",
+    "box": {
+     "cx": 0.801,
+     "cy": 0.928,
+     "aspect": 3.41,
+     "w": 235,
+     "h": 69
+    },
+    "src": "gachi136.wmv"
+   }
+  ]
+ },
+ {
+  "name": "10musume",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "10musume_11821_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.919,
+     "aspect": 3.21,
+     "w": 77,
+     "h": 24
+    },
+    "src": "021111_01-10mu-whole2_hd.mp4"
+   },
+   {
+    "fp": "10musume_11931_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.919,
+     "aspect": 3.21,
+     "w": 77,
+     "h": 24
+    },
+    "src": "060712_01-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "10musume_11799_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.919,
+     "aspect": 3.21,
+     "w": 77,
+     "h": 24
+    },
+    "src": "012512_02-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "10musume_12130_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.921,
+     "aspect": 3.08,
+     "w": 77,
+     "h": 25
+    },
+    "src": "113011_01-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "10musume_12095_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.921,
+     "aspect": 3.08,
+     "w": 77,
+     "h": 25
+    },
+    "src": "102512_01-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "10musume_12062_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.919,
+     "aspect": 2.96,
+     "w": 77,
+     "h": 26
+    },
+    "src": "092711_01-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "10musume_11834_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.919,
+     "aspect": 3.21,
+     "w": 77,
+     "h": 24
+    },
+    "src": "022211_01-10mu-whole1_hd.mp4"
+   },
+   {
+    "fp": "10musume_11948_0.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.919,
+     "aspect": 3.21,
+     "w": 77,
+     "h": 24
+    },
+    "src": "062112_01-10mu-whole1_hd.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Pacopacomama",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Pacopacomama_13684_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.924,
+     "aspect": 6.29,
+     "w": 132,
+     "h": 21
+    },
+    "src": "071211_412-paco-whole.wmv"
+   },
+   {
+    "fp": "Pacopacomama_13718_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.925,
+     "aspect": 6.6,
+     "w": 132,
+     "h": 20
+    },
+    "src": "091912_742-paco-whole.wmv"
+   },
+   {
+    "fp": "Pacopacomama_13717_0.npy",
+    "box": {
+     "cx": 0.883,
+     "cy": 0.946,
+     "aspect": 6.29,
+     "w": 132,
+     "h": 21
+    },
+    "src": "091809_925-paco-whole.wmv"
+   },
+   {
+    "fp": "Pacopacomama_13650_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.924,
+     "aspect": 6.29,
+     "w": 132,
+     "h": 21
+    },
+    "src": "031612_605-paco-whole.wmv"
+   },
+   {
+    "fp": "Pacopacomama_13752_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.924,
+     "aspect": 6.29,
+     "w": 132,
+     "h": 21
+    },
+    "src": "100611_476-paco-whole.wmv"
+   },
+   {
+    "fp": "Pacopacomama_13693_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.924,
+     "aspect": 6.29,
+     "w": 132,
+     "h": 21
+    },
+    "src": "080312_707-paco-whole.wmv"
+   },
+   {
+    "fp": "Pacopacomama_13680_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.925,
+     "aspect": 6.6,
+     "w": 132,
+     "h": 20
+    },
+    "src": "062912_680-paco-whole.wmv"
+   },
+   {
+    "fp": "Pacopacomama_13719_0.npy",
+    "box": {
+     "cx": 0.848,
+     "cy": 0.924,
+     "aspect": 6.29,
+     "w": 132,
+     "h": 21
+    },
+    "src": "092712_746-paco-whole.wmv"
+   }
+  ]
+ },
+ {
+  "name": "Casino ad (vip2209)",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Casino ad (vip2209)_921_1.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.964,
+     "aspect": 4.15,
+     "w": 108,
+     "h": 26
+    },
+    "src": "CAWD-336.mp4"
+   },
+   {
+    "fp": "Casino ad (vip2209)_30888_0.npy",
+    "box": {
+     "cx": 0.085,
+     "cy": 0.964,
+     "aspect": 4.19,
+     "w": 109,
+     "h": 26
+    },
+    "src": "CJOD-205.mp4"
+   },
+   {
+    "fp": "Casino ad (vip2209)_5130_1.npy",
+    "box": {
+     "cx": 0.085,
+     "cy": 0.964,
+     "aspect": 4.19,
+     "w": 109,
+     "h": 26
+    },
+    "src": "XRW-759.mp4"
+   },
+   {
+    "fp": "Casino ad (vip2209)_9673_0.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.961,
+     "aspect": 5.11,
+     "w": 143,
+     "h": 28
+    },
+    "src": "HEY-183.mp4"
+   },
+   {
+    "fp": "Casino ad (vip2209)_424_0.npy",
+    "box": {
+     "cx": 0.085,
+     "cy": 0.964,
+     "aspect": 4.19,
+     "w": 109,
+     "h": 26
+    },
+    "src": "ABP-907.mp4"
+   },
+   {
+    "fp": "Casino ad (vip2209)_30905_1.npy",
+    "box": {
+     "cx": 0.084,
+     "cy": 0.964,
+     "aspect": 4.15,
+     "w": 108,
+     "h": 26
+    },
+    "src": "JUFE-288.mp4"
+   },
+   {
+    "fp": "Casino ad (vip2209)_4878_1.npy",
+    "box": {
+     "cx": 0.086,
+     "cy": 0.964,
+     "aspect": 4.23,
+     "w": 110,
+     "h": 26
+    },
+    "src": "TUNA-011.mp4"
+   },
+   {
+    "fp": "Casino ad (vip2209)_1752_1.npy",
+    "box": {
+     "cx": 0.086,
+     "cy": 0.964,
+     "aspect": 4.23,
+     "w": 110,
+     "h": 26
+    },
+    "src": "GNAX-044.mp4"
+   }
+  ]
+ },
+ {
+  "name": "1000giri",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "1000giri_12541_0.npy",
+    "box": {
+     "cx": 0.834,
+     "cy": 0.95,
+     "aspect": 11.69,
+     "w": 187,
+     "h": 16
+    },
+    "src": "1000giri-121126aina.wmv"
+   },
+   {
+    "fp": "1000giri_12503_0.npy",
+    "box": {
+     "cx": 0.866,
+     "cy": 0.961,
+     "aspect": 12.21,
+     "w": 171,
+     "h": 14
+    },
+    "src": "1000giri-110401misaki.wmv"
+   },
+   {
+    "fp": "1000giri_12543_0.npy",
+    "box": {
+     "cx": 0.834,
+     "cy": 0.951,
+     "aspect": 12.33,
+     "w": 185,
+     "h": 15
+    },
+    "src": "121210mina.wmv"
+   },
+   {
+    "fp": "1000giri_12492_0.npy",
+    "box": {
+     "cx": 0.866,
+     "cy": 0.961,
+     "aspect": 12.21,
+     "w": 171,
+     "h": 14
+    },
+    "src": "1000giri-100524limu.wmv"
+   },
+   {
+    "fp": "1000giri_12482_0.npy",
+    "box": {
+     "cx": 0.867,
+     "cy": 0.961,
+     "aspect": 12.14,
+     "w": 170,
+     "h": 14
+    },
+    "src": "090821reina.wmv"
+   },
+   {
+    "fp": "1000giri_12490_0.npy",
+    "box": {
+     "cx": 0.866,
+     "cy": 0.961,
+     "aspect": 12.21,
+     "w": 171,
+     "h": 14
+    },
+    "src": "1000-100423misaki.wmv"
+   },
+   {
+    "fp": "1000giri_12499_0.npy",
+    "box": {
+     "cx": 0.866,
+     "cy": 0.961,
+     "aspect": 12.21,
+     "w": 171,
+     "h": 14
+    },
+    "src": "101229limu.wmv"
+   },
+   {
+    "fp": "1000giri_12540_0.npy",
+    "box": {
+     "cx": 0.834,
+     "cy": 0.95,
+     "aspect": 11.69,
+     "w": 187,
+     "h": 16
+    },
+    "src": "1000giri-121123rio_nanako.wmv"
+   }
+  ]
+ },
+ {
+  "name": "Muramura",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Muramura_13546_0.npy",
+    "box": {
+     "cx": 0.843,
+     "cy": 0.915,
+     "aspect": 4.79,
+     "w": 139,
+     "h": 29
+    },
+    "src": "081811_490-mura-whole1_hd.wmv"
+   },
+   {
+    "fp": "Muramura_13565_0.npy",
+    "box": {
+     "cx": 0.843,
+     "cy": 0.915,
+     "aspect": 5.15,
+     "w": 139,
+     "h": 27
+    },
+    "src": "092112_737-mura-whole1_hd.wmv"
+   },
+   {
+    "fp": "Muramura_13501_0.npy",
+    "box": {
+     "cx": 0.844,
+     "cy": 0.915,
+     "aspect": 4.83,
+     "w": 140,
+     "h": 29
+    },
+    "src": "042112_640-mura-whole1_hd.wmv"
+   },
+   {
+    "fp": "Muramura_13495_0.npy",
+    "box": {
+     "cx": 0.843,
+     "cy": 0.915,
+     "aspect": 5.15,
+     "w": 139,
+     "h": 27
+    },
+    "src": "040712_632-mura-whole1_hd.wmv"
+   },
+   {
+    "fp": "Muramura_13544_0.npy",
+    "box": {
+     "cx": 0.843,
+     "cy": 0.917,
+     "aspect": 4.96,
+     "w": 139,
+     "h": 28
+    },
+    "src": "081612_716-mura-whole1_hd.wmv"
+   },
+   {
+    "fp": "Muramura_13470_0.npy",
+    "box": {
+     "cx": 0.843,
+     "cy": 0.915,
+     "aspect": 4.79,
+     "w": 139,
+     "h": 29
+    },
+    "src": "020412_596-mura-whole1_hd.wmv"
+   },
+   {
+    "fp": "Muramura_13494_0.npy",
+    "box": {
+     "cx": 0.843,
+     "cy": 0.915,
+     "aspect": 5.15,
+     "w": 139,
+     "h": 27
+    },
+    "src": "040612_631-mura-whole1_hd.wmv"
+   },
+   {
+    "fp": "Muramura_13567_0.npy",
+    "box": {
+     "cx": 0.844,
+     "cy": 0.915,
+     "aspect": 4.83,
+     "w": 140,
+     "h": 29
+    },
+    "src": "092211_513-mura-whole2_hd.wmv"
+   }
+  ]
+ },
+ {
+  "name": "Casino ad (22366)",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Casino ad (22366)_30893_0.npy",
+    "box": {
+     "cx": 0.135,
+     "cy": 0.858,
+     "aspect": 1.64,
+     "w": 115,
+     "h": 70
+    },
+    "src": "DVAJ-101.avi"
+   },
+   {
+    "fp": "Casino ad (22366)_10026_0.npy",
+    "box": {
+     "cx": 0.111,
+     "cy": 0.864,
+     "aspect": 1.67,
+     "w": 120,
+     "h": 72
+    },
+    "src": "MKD-S90.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_657_0.npy",
+    "box": {
+     "cx": 0.132,
+     "cy": 0.858,
+     "aspect": 1.61,
+     "w": 113,
+     "h": 70
+    },
+    "src": "ATID-271.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_3017_0.npy",
+    "box": {
+     "cx": 0.134,
+     "cy": 0.856,
+     "aspect": 1.62,
+     "w": 115,
+     "h": 71
+    },
+    "src": "MIGD-698.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_6695_0.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.914,
+     "aspect": 2.18,
+     "w": 83,
+     "h": 38
+    },
+    "src": "072415_121-1pon-1080p.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_403_0.npy",
+    "box": {
+     "cx": 0.134,
+     "cy": 0.858,
+     "aspect": 1.63,
+     "w": 114,
+     "h": 70
+    },
+    "src": "ABP-449.avi"
+   },
+   {
+    "fp": "Casino ad (22366)_649_0.npy",
+    "box": {
+     "cx": 0.109,
+     "cy": 0.864,
+     "aspect": 1.59,
+     "w": 118,
+     "h": 74
+    },
+    "src": "ATFB-250.avi"
+   },
+   {
+    "fp": "Casino ad (22366)_34196_0.npy",
+    "box": {
+     "cx": 0.138,
+     "cy": 0.858,
+     "aspect": 1.63,
+     "w": 114,
+     "h": 70
+    },
+    "src": "MDS-845.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_8877_0.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.914,
+     "aspect": 2.18,
+     "w": 83,
+     "h": 38
+    },
+    "src": "heyzo_hd_0901_full.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_5411_0.npy",
+    "box": {
+     "cx": 0.092,
+     "cy": 0.901,
+     "aspect": 2.09,
+     "w": 98,
+     "h": 47
+    },
+    "src": "SMBD-116.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9905_0.npy",
+    "box": {
+     "cx": 0.105,
+     "cy": 0.881,
+     "aspect": 2.11,
+     "w": 114,
+     "h": 54
+    },
+    "src": "LL-006.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_10667_0.npy",
+    "box": {
+     "cx": 0.104,
+     "cy": 0.881,
+     "aspect": 2.13,
+     "w": 115,
+     "h": 54
+    },
+    "src": "RHJ-364.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_10445_0.npy",
+    "box": {
+     "cx": 0.094,
+     "cy": 0.904,
+     "aspect": 2.18,
+     "w": 98,
+     "h": 45
+    },
+    "src": "RED-191.avi"
+   },
+   {
+    "fp": "Casino ad (22366)_9957_0.npy",
+    "box": {
+     "cx": 0.092,
+     "cy": 0.899,
+     "aspect": 2.0,
+     "w": 98,
+     "h": 49
+    },
+    "src": "MKBD-S89.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9904_0.npy",
+    "box": {
+     "cx": 0.1,
+     "cy": 0.893,
+     "aspect": 2.12,
+     "w": 108,
+     "h": 51
+    },
+    "src": "LL-004.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9668_0.npy",
+    "box": {
+     "cx": 0.104,
+     "cy": 0.881,
+     "aspect": 2.21,
+     "w": 115,
+     "h": 52
+    },
+    "src": "HEY-048.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9477_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.858,
+     "aspect": 1.67,
+     "w": 117,
+     "h": 70
+    },
+    "src": "sbme.me_DRC-121.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9538_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.855,
+     "aspect": 1.67,
+     "w": 117,
+     "h": 70
+    },
+    "src": "dioguitar23.net_DSAM-83.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_10944_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.855,
+     "aspect": 1.67,
+     "w": 117,
+     "h": 70
+    },
+    "src": "dioguitar23.net_SKY-325.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_30951_0.npy",
+    "box": {
+     "cx": 0.859,
+     "cy": 0.858,
+     "aspect": 1.67,
+     "w": 117,
+     "h": 70
+    },
+    "src": "STAR-634.avi"
+   },
+   {
+    "fp": "Casino ad (22366)_2307_0.npy",
+    "box": {
+     "cx": 0.861,
+     "cy": 0.858,
+     "aspect": 1.69,
+     "w": 118,
+     "h": 70
+    },
+    "src": "JUFD-499.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_391_0.npy",
+    "box": {
+     "cx": 0.862,
+     "cy": 0.858,
+     "aspect": 1.67,
+     "w": 117,
+     "h": 70
+    },
+    "src": "ABP-352.avi"
+   },
+   {
+    "fp": "Casino ad (22366)_35702_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.858,
+     "aspect": 1.67,
+     "w": 117,
+     "h": 70
+    },
+    "src": "WANZ-420.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9671_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.855,
+     "aspect": 1.67,
+     "w": 117,
+     "h": 70
+    },
+    "src": "dioguitar23.net_HEY-056.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9534_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.857,
+     "aspect": 1.65,
+     "w": 117,
+     "h": 71
+    },
+    "src": "DSAM-79.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_10674_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.857,
+     "aspect": 1.65,
+     "w": 117,
+     "h": 71
+    },
+    "src": "RHJ-388.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_9473_0.npy",
+    "box": {
+     "cx": 0.862,
+     "cy": 0.861,
+     "aspect": 1.64,
+     "w": 115,
+     "h": 70
+    },
+    "src": "DRC-115.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_4651_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.862,
+     "aspect": 1.65,
+     "w": 117,
+     "h": 71
+    },
+    "src": "STAR-611.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_11585_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.862,
+     "aspect": 1.62,
+     "w": 115,
+     "h": 71
+    },
+    "src": "MXGS-788.mp4"
+   },
+   {
+    "fp": "Casino ad (22366)_934_0.npy",
+    "box": {
+     "cx": 0.862,
+     "cy": 0.861,
+     "aspect": 1.62,
+     "w": 117,
+     "h": 72
+    },
+    "src": "CEAD-060.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Rotating pirate URL",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Rotating pirate URL_5411_1.npy",
+    "box": {
+     "cx": 0.888,
+     "cy": 0.946,
+     "aspect": 5.92,
+     "w": 77,
+     "h": 13
+    },
+    "src": "SMBD-116.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_9905_1.npy",
+    "box": {
+     "cx": 0.858,
+     "cy": 0.929,
+     "aspect": 5.29,
+     "w": 90,
+     "h": 17
+    },
+    "src": "LL-006.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_10443_0.npy",
+    "box": {
+     "cx": 0.846,
+     "cy": 0.942,
+     "aspect": 4.47,
+     "w": 67,
+     "h": 15
+    },
+    "src": "RED-178.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_3017_1.npy",
+    "box": {
+     "cx": 0.889,
+     "cy": 0.932,
+     "aspect": 3.88,
+     "w": 66,
+     "h": 17
+    },
+    "src": "MIGD-698.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_403_1.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.933,
+     "aspect": 4.0,
+     "w": 64,
+     "h": 16
+    },
+    "src": "ABP-449.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_649_1.npy",
+    "box": {
+     "cx": 0.872,
+     "cy": 0.939,
+     "aspect": 5.44,
+     "w": 98,
+     "h": 18
+    },
+    "src": "ATFB-250.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10249_0.npy",
+    "box": {
+     "cx": 0.851,
+     "cy": 0.939,
+     "aspect": 3.59,
+     "w": 61,
+     "h": 17
+    },
+    "src": "PT-116.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_9342_1.npy",
+    "box": {
+     "cx": 0.886,
+     "cy": 0.944,
+     "aspect": 5.57,
+     "w": 78,
+     "h": 14
+    },
+    "src": "CWPBD-117.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_9477_1.npy",
+    "box": {
+     "cx": 0.088,
+     "cy": 0.932,
+     "aspect": 3.82,
+     "w": 65,
+     "h": 17
+    },
+    "src": "sbme.me_DRC-121.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_9538_1.npy",
+    "box": {
+     "cx": 0.088,
+     "cy": 0.927,
+     "aspect": 3.61,
+     "w": 65,
+     "h": 18
+    },
+    "src": "dioguitar23.net_DSAM-83.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_9534_1.npy",
+    "box": {
+     "cx": 0.079,
+     "cy": 0.932,
+     "aspect": 2.68,
+     "w": 51,
+     "h": 19
+    },
+    "src": "DSAM-79.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_10944_1.npy",
+    "box": {
+     "cx": 0.097,
+     "cy": 0.93,
+     "aspect": 4.75,
+     "w": 76,
+     "h": 16
+    },
+    "src": "dioguitar23.net_SKY-325.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_30951_1.npy",
+    "box": {
+     "cx": 0.103,
+     "cy": 0.934,
+     "aspect": 5.6,
+     "w": 84,
+     "h": 15
+    },
+    "src": "STAR-634.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_2307_1.npy",
+    "box": {
+     "cx": 0.096,
+     "cy": 0.934,
+     "aspect": 5.13,
+     "w": 77,
+     "h": 15
+    },
+    "src": "JUFD-499.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_11585_1.npy",
+    "box": {
+     "cx": 0.079,
+     "cy": 0.94,
+     "aspect": 2.83,
+     "w": 51,
+     "h": 18
+    },
+    "src": "MXGS-788.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_934_1.npy",
+    "box": {
+     "cx": 0.081,
+     "cy": 0.938,
+     "aspect": 2.67,
+     "w": 48,
+     "h": 18
+    },
+    "src": "CEAD-060.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_9436_0.npy",
+    "box": {
+     "cx": 0.833,
+     "cy": 0.818,
+     "aspect": 5.25,
+     "w": 84,
+     "h": 16
+    },
+    "src": "DRC-034.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10068_0.npy",
+    "box": {
+     "cx": 0.845,
+     "cy": 0.821,
+     "aspect": 3.83,
+     "w": 69,
+     "h": 18
+    },
+    "src": "MUD-27.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_9301_0.npy",
+    "box": {
+     "cx": 0.845,
+     "cy": 0.821,
+     "aspect": 3.78,
+     "w": 68,
+     "h": 18
+    },
+    "src": "CWP-43.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10869_0.npy",
+    "box": {
+     "cx": 0.845,
+     "cy": 0.82,
+     "aspect": 4.06,
+     "w": 69,
+     "h": 17
+    },
+    "src": "SKY-200.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_9490_0.npy",
+    "box": {
+     "cx": 0.859,
+     "cy": 0.818,
+     "aspect": 3.31,
+     "w": 53,
+     "h": 16
+    },
+    "src": "DSAM-08.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_11107_0.npy",
+    "box": {
+     "cx": 0.807,
+     "cy": 0.798,
+     "aspect": 4.03,
+     "w": 121,
+     "h": 30
+    },
+    "src": "SOE-626.wmv"
+   },
+   {
+    "fp": "Rotating pirate URL_10647_0.npy",
+    "box": {
+     "cx": 0.869,
+     "cy": 0.906,
+     "aspect": 2.35,
+     "w": 94,
+     "h": 40
+    },
+    "src": "RHJ-293.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10635_0.npy",
+    "box": {
+     "cx": 0.855,
+     "cy": 0.905,
+     "aspect": 2.73,
+     "w": 112,
+     "h": 41
+    },
+    "src": "RHJ-267.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10544_0.npy",
+    "box": {
+     "cx": 0.866,
+     "cy": 0.909,
+     "aspect": 2.42,
+     "w": 97,
+     "h": 40
+    },
+    "src": "RHJ-160.H264.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10659_1.npy",
+    "box": {
+     "cx": 0.867,
+     "cy": 0.911,
+     "aspect": 2.09,
+     "w": 90,
+     "h": 43
+    },
+    "src": "RHJ-311.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10266_1.npy",
+    "box": {
+     "cx": 0.849,
+     "cy": 0.895,
+     "aspect": 1.4,
+     "w": 67,
+     "h": 48
+    },
+    "src": "PT-143.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10267_1.npy",
+    "box": {
+     "cx": 0.869,
+     "cy": 0.885,
+     "aspect": 1.38,
+     "w": 76,
+     "h": 55
+    },
+    "src": "PT-145.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_9138_1.npy",
+    "box": {
+     "cx": 0.85,
+     "cy": 0.895,
+     "aspect": 1.38,
+     "w": 66,
+     "h": 48
+    },
+    "src": "BT-128.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_10539_0.npy",
+    "box": {
+     "cx": 0.845,
+     "cy": 0.889,
+     "aspect": 1.28,
+     "w": 69,
+     "h": 54
+    },
+    "src": "RHJ-154.avi"
+   },
+   {
+    "fp": "Rotating pirate URL_36843_0.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.029,
+     "aspect": 7.92,
+     "w": 103,
+     "h": 13
+    },
+    "src": "MKMP-067.mp4"
+   },
+   {
+    "fp": "Rotating pirate URL_36842_0.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.029,
+     "aspect": 7.92,
+     "w": 103,
+     "h": 13
+    },
+    "src": "MKMP-050.mp4"
+   }
+  ]
+ },
+ {
+  "name": "xxx-av.com",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "xxx-av.com_14245_0.npy",
+    "box": {
+     "cx": 0.179,
+     "cy": 0.054,
+     "aspect": 11.59,
+     "w": 197,
+     "h": 17
+    },
+    "src": "xss0032_04_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_12640_0.npy",
+    "box": {
+     "cx": 0.198,
+     "cy": 0.035,
+     "aspect": 7.8,
+     "w": 195,
+     "h": 25
+    },
+    "src": "7297-01H.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14244_0.npy",
+    "box": {
+     "cx": 0.179,
+     "cy": 0.053,
+     "aspect": 12.31,
+     "w": 197,
+     "h": 16
+    },
+    "src": "xss0032_03_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14265_1.npy",
+    "box": {
+     "cx": 0.179,
+     "cy": 0.053,
+     "aspect": 12.31,
+     "w": 197,
+     "h": 16
+    },
+    "src": "xss0033_01_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_12630_0.npy",
+    "box": {
+     "cx": 0.197,
+     "cy": 0.035,
+     "aspect": 7.84,
+     "w": 196,
+     "h": 25
+    },
+    "src": "akiba-7262.wmv"
+   },
+   {
+    "fp": "xxx-av.com_12636_0.npy",
+    "box": {
+     "cx": 0.195,
+     "cy": 0.033,
+     "aspect": 8.17,
+     "w": 196,
+     "h": 24
+    },
+    "src": "7281-01H.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14246_0.npy",
+    "box": {
+     "cx": 0.178,
+     "cy": 0.054,
+     "aspect": 11.65,
+     "w": 198,
+     "h": 17
+    },
+    "src": "xss0029_02_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14266_0.npy",
+    "box": {
+     "cx": 0.179,
+     "cy": 0.053,
+     "aspect": 12.31,
+     "w": 197,
+     "h": 16
+    },
+    "src": "xss0033_02_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14245_1.npy",
+    "box": {
+     "cx": 0.929,
+     "cy": 0.947,
+     "aspect": 3.79,
+     "w": 91,
+     "h": 24
+    },
+    "src": "xss0032_04_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14244_1.npy",
+    "box": {
+     "cx": 0.929,
+     "cy": 0.947,
+     "aspect": 3.79,
+     "w": 91,
+     "h": 24
+    },
+    "src": "xss0032_03_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14265_0.npy",
+    "box": {
+     "cx": 0.93,
+     "cy": 0.947,
+     "aspect": 3.75,
+     "w": 90,
+     "h": 24
+    },
+    "src": "xss0033_01_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14246_1.npy",
+    "box": {
+     "cx": 0.929,
+     "cy": 0.947,
+     "aspect": 3.79,
+     "w": 91,
+     "h": 24
+    },
+    "src": "xss0029_02_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14266_1.npy",
+    "box": {
+     "cx": 0.929,
+     "cy": 0.947,
+     "aspect": 3.79,
+     "w": 91,
+     "h": 24
+    },
+    "src": "xss0033_02_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14295_0.npy",
+    "box": {
+     "cx": 0.929,
+     "cy": 0.947,
+     "aspect": 3.79,
+     "w": 91,
+     "h": 24
+    },
+    "src": "3xplanet_xsk0028_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14282_1.npy",
+    "box": {
+     "cx": 0.929,
+     "cy": 0.947,
+     "aspect": 3.79,
+     "w": 91,
+     "h": 24
+    },
+    "src": "xsh0180_02_00.wmv"
+   },
+   {
+    "fp": "xxx-av.com_14264_0.npy",
+    "box": {
+     "cx": 0.929,
+     "cy": 0.947,
+     "aspect": 3.79,
+     "w": 91,
+     "h": 24
+    },
+    "src": "xss0050_02_00.wmv"
+   }
+  ]
+ },
+ {
+  "name": "Tokyo-Hot",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Tokyo-Hot_13813_0.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.144,
+     "aspect": 1.86,
+     "w": 78,
+     "h": 42
+    },
+    "src": "k0620_yukari_harada_do.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13876_1.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.144,
+     "aspect": 1.86,
+     "w": 78,
+     "h": 42
+    },
+    "src": "k0794_arisa_na.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13837_1.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.144,
+     "aspect": 1.86,
+     "w": 78,
+     "h": 42
+    },
+    "src": "k0674_rie_kikuno_nb.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13830_0.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.144,
+     "aspect": 1.86,
+     "w": 78,
+     "h": 42
+    },
+    "src": "k0656_momoka_ohashi_tv.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13798_1.npy",
+    "box": {
+     "cx": 0.113,
+     "cy": 0.144,
+     "aspect": 1.83,
+     "w": 77,
+     "h": 42
+    },
+    "src": "ex0008_natsumi_ando_ls.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13896_1.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.144,
+     "aspect": 1.86,
+     "w": 78,
+     "h": 42
+    },
+    "src": "k0882_ayano_shinozuka_ks.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13931_0.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.144,
+     "aspect": 1.86,
+     "w": 78,
+     "h": 42
+    },
+    "src": "Tokyo-Hot-n0576.avi"
+   },
+   {
+    "fp": "Tokyo-Hot_13842_1.npy",
+    "box": {
+     "cx": 0.112,
+     "cy": 0.144,
+     "aspect": 1.86,
+     "w": 78,
+     "h": 42
+    },
+    "src": "k0695_aoi_yuki_fn.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13813_1.npy",
+    "box": {
+     "cx": 0.775,
+     "cy": 0.95,
+     "aspect": 20.2,
+     "w": 202,
+     "h": 10
+    },
+    "src": "k0620_yukari_harada_do.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13876_0.npy",
+    "box": {
+     "cx": 0.78,
+     "cy": 0.953,
+     "aspect": 17.5,
+     "w": 210,
+     "h": 12
+    },
+    "src": "k0794_arisa_na.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13837_0.npy",
+    "box": {
+     "cx": 0.78,
+     "cy": 0.953,
+     "aspect": 17.42,
+     "w": 209,
+     "h": 12
+    },
+    "src": "k0674_rie_kikuno_nb.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13830_1.npy",
+    "box": {
+     "cx": 0.78,
+     "cy": 0.953,
+     "aspect": 17.42,
+     "w": 209,
+     "h": 12
+    },
+    "src": "k0656_momoka_ohashi_tv.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13798_0.npy",
+    "box": {
+     "cx": 0.795,
+     "cy": 0.951,
+     "aspect": 20.64,
+     "w": 227,
+     "h": 11
+    },
+    "src": "ex0008_natsumi_ando_ls.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13896_0.npy",
+    "box": {
+     "cx": 0.795,
+     "cy": 0.951,
+     "aspect": 20.64,
+     "w": 227,
+     "h": 11
+    },
+    "src": "k0882_ayano_shinozuka_ks.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13931_1.npy",
+    "box": {
+     "cx": 0.775,
+     "cy": 0.95,
+     "aspect": 20.2,
+     "w": 202,
+     "h": 10
+    },
+    "src": "Tokyo-Hot-n0576.avi"
+   },
+   {
+    "fp": "Tokyo-Hot_13842_0.npy",
+    "box": {
+     "cx": 0.78,
+     "cy": 0.953,
+     "aspect": 17.42,
+     "w": 209,
+     "h": 12
+    },
+    "src": "k0695_aoi_yuki_fn.wmv"
+   }
+  ]
+ },
+ {
+  "name": "C0930",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "C0930_12748_0.npy",
+    "box": {
+     "cx": 0.869,
+     "cy": 0.908,
+     "aspect": 2.81,
+     "w": 146,
+     "h": 52
+    },
+    "src": "C0930-hitozuma0753.wmv"
+   },
+   {
+    "fp": "C0930_12741_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.908,
+     "aspect": 2.79,
+     "w": 145,
+     "h": 52
+    },
+    "src": "C0930-hitozuma0687_hd2.wmv"
+   },
+   {
+    "fp": "C0930_12685_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.908,
+     "aspect": 2.79,
+     "w": 145,
+     "h": 52
+    },
+    "src": "c0930-558.wmv"
+   },
+   {
+    "fp": "C0930_12771_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.908,
+     "aspect": 2.79,
+     "w": 145,
+     "h": 52
+    },
+    "src": "c0930-pla0055hd2.wmv"
+   },
+   {
+    "fp": "C0930_12718_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.907,
+     "aspect": 2.84,
+     "w": 145,
+     "h": 51
+    },
+    "src": "c0930-621.wmv"
+   },
+   {
+    "fp": "C0930_12698_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.908,
+     "aspect": 2.79,
+     "w": 145,
+     "h": 52
+    },
+    "src": "hitozuma0365full.wmv"
+   },
+   {
+    "fp": "C0930_12682_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.908,
+     "aspect": 2.79,
+     "w": 145,
+     "h": 52
+    },
+    "src": "C0930-gol0105_hd2.wmv"
+   },
+   {
+    "fp": "C0930_12710_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.908,
+     "aspect": 2.79,
+     "w": 145,
+     "h": 52
+    },
+    "src": "C0930-hitozuma0510.wmv"
+   }
+  ]
+ },
+ {
+  "name": "FALENO",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "FALENO_1606_0.npy",
+    "box": {
+     "cx": 0.944,
+     "cy": 0.033,
+     "aspect": 5.14,
+     "w": 72,
+     "h": 14
+    },
+    "src": "FSDSS-217.mp4"
+   },
+   {
+    "fp": "FALENO_1627_0.npy",
+    "box": {
+     "cx": 0.944,
+     "cy": 0.033,
+     "aspect": 5.14,
+     "w": 72,
+     "h": 14
+    },
+    "src": "FSDSS-373.mp4"
+   },
+   {
+    "fp": "FALENO_1587_0.npy",
+    "box": {
+     "cx": 0.943,
+     "cy": 0.033,
+     "aspect": 5.21,
+     "w": 73,
+     "h": 14
+    },
+    "src": "FSDSS-110.mp4"
+   },
+   {
+    "fp": "FALENO_1593_0.npy",
+    "box": {
+     "cx": 0.944,
+     "cy": 0.035,
+     "aspect": 5.54,
+     "w": 72,
+     "h": 13
+    },
+    "src": "FSDSS-157.mp4"
+   },
+   {
+    "fp": "FALENO_1594_0.npy",
+    "box": {
+     "cx": 0.944,
+     "cy": 0.035,
+     "aspect": 5.54,
+     "w": 72,
+     "h": 13
+    },
+    "src": "FSDSS-160.mp4"
+   },
+   {
+    "fp": "FALENO_1631_0.npy",
+    "box": {
+     "cx": 0.944,
+     "cy": 0.035,
+     "aspect": 5.54,
+     "w": 72,
+     "h": 13
+    },
+    "src": "FSDSS-388.mp4"
+   },
+   {
+    "fp": "FALENO_1618_0.npy",
+    "box": {
+     "cx": 0.944,
+     "cy": 0.033,
+     "aspect": 5.14,
+     "w": 72,
+     "h": 14
+    },
+    "src": "FSDSS-291.mp4"
+   },
+   {
+    "fp": "FALENO_1592_0.npy",
+    "box": {
+     "cx": 0.944,
+     "cy": 0.033,
+     "aspect": 5.14,
+     "w": 72,
+     "h": 14
+    },
+    "src": "FSDSS-147.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Free video app ad",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Free video app ad_921_0.npy",
+    "box": {
+     "cx": 0.887,
+     "cy": 0.962,
+     "aspect": 4.56,
+     "w": 123,
+     "h": 27
+    },
+    "src": "CAWD-336.mp4"
+   },
+   {
+    "fp": "Free video app ad_30905_0.npy",
+    "box": {
+     "cx": 0.883,
+     "cy": 0.964,
+     "aspect": 4.46,
+     "w": 116,
+     "h": 26
+    },
+    "src": "JUFE-288.mp4"
+   },
+   {
+    "fp": "Free video app ad_4878_0.npy",
+    "box": {
+     "cx": 0.882,
+     "cy": 0.964,
+     "aspect": 4.5,
+     "w": 117,
+     "h": 26
+    },
+    "src": "TUNA-011.mp4"
+   },
+   {
+    "fp": "Free video app ad_1752_0.npy",
+    "box": {
+     "cx": 0.882,
+     "cy": 0.964,
+     "aspect": 4.5,
+     "w": 117,
+     "h": 26
+    },
+    "src": "GNAX-044.mp4"
+   },
+   {
+    "fp": "Free video app ad_2591_0.npy",
+    "box": {
+     "cx": 0.882,
+     "cy": 0.962,
+     "aspect": 4.33,
+     "w": 117,
+     "h": 27
+    },
+    "src": "KTRA-296E.mp4"
+   },
+   {
+    "fp": "Free video app ad_5066_1.npy",
+    "box": {
+     "cx": 0.925,
+     "cy": 0.948,
+     "aspect": 3.81,
+     "w": 80,
+     "h": 21
+    },
+    "src": "WANZ-483.avi"
+   },
+   {
+    "fp": "Free video app ad_523_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.962,
+     "aspect": 3.78,
+     "w": 102,
+     "h": 27
+    },
+    "src": "ABW-123.mp4"
+   },
+   {
+    "fp": "Free video app ad_30967_0.npy",
+    "box": {
+     "cx": 0.882,
+     "cy": 0.962,
+     "aspect": 4.33,
+     "w": 117,
+     "h": 27
+    },
+    "src": "WAAA-062.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Casino ad (55399)",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Casino ad (55399)_9929_0.npy",
+    "box": {
+     "cx": 0.195,
+     "cy": 0.888,
+     "aspect": 2.16,
+     "w": 119,
+     "h": 55
+    },
+    "src": "MCDV-07.avi"
+   },
+   {
+    "fp": "Casino ad (55399)_10265_0.npy",
+    "box": {
+     "cx": 0.193,
+     "cy": 0.884,
+     "aspect": 2.2,
+     "w": 119,
+     "h": 54
+    },
+    "src": "PT-140.mp4"
+   },
+   {
+    "fp": "Casino ad (55399)_10662_0.npy",
+    "box": {
+     "cx": 0.193,
+     "cy": 0.885,
+     "aspect": 2.16,
+     "w": 119,
+     "h": 55
+    },
+    "src": "RHJ-323.avi"
+   },
+   {
+    "fp": "Casino ad (55399)_10021_0.npy",
+    "box": {
+     "cx": 0.195,
+     "cy": 0.888,
+     "aspect": 2.16,
+     "w": 119,
+     "h": 55
+    },
+    "src": "MKD-S64.avi"
+   },
+   {
+    "fp": "Casino ad (55399)_2409_0.npy",
+    "box": {
+     "cx": 0.173,
+     "cy": 0.903,
+     "aspect": 2.14,
+     "w": 94,
+     "h": 44
+    },
+    "src": "JUX-197.avi"
+   },
+   {
+    "fp": "Casino ad (55399)_3488_0.npy",
+    "box": {
+     "cx": 0.188,
+     "cy": 0.889,
+     "aspect": 2.17,
+     "w": 113,
+     "h": 52
+    },
+    "src": "OKAD-493.mp4"
+   },
+   {
+    "fp": "Casino ad (55399)_3056_0.npy",
+    "box": {
+     "cx": 0.188,
+     "cy": 0.889,
+     "aspect": 2.17,
+     "w": 113,
+     "h": 52
+    },
+    "src": "MILD-889.avi"
+   },
+   {
+    "fp": "Casino ad (55399)_3627_0.npy",
+    "box": {
+     "cx": 0.191,
+     "cy": 0.888,
+     "aspect": 2.17,
+     "w": 115,
+     "h": 53
+    },
+    "src": "ONEZ-015.avi"
+   }
+  ]
+ },
+ {
+  "name": "H0930",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "H0930_13418_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.914,
+     "aspect": 3.82,
+     "w": 168,
+     "h": 44
+    },
+    "src": "h0930-orimrs861.wmv"
+   },
+   {
+    "fp": "H0930_13057_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.915,
+     "aspect": 3.91,
+     "w": 168,
+     "h": 43
+    },
+    "src": "gol113-whole.wmv"
+   },
+   {
+    "fp": "H0930_13395_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.914,
+     "aspect": 3.84,
+     "w": 169,
+     "h": 44
+    },
+    "src": "whole_hd1.wmv"
+   },
+   {
+    "fp": "H0930_13409_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.914,
+     "aspect": 3.8,
+     "w": 167,
+     "h": 44
+    },
+    "src": "H0930-orijuku928_hd1.wmv"
+   },
+   {
+    "fp": "H0930_13437_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.914,
+     "aspect": 3.84,
+     "w": 169,
+     "h": 44
+    },
+    "src": "h0930-pla0056hd2.wmv"
+   },
+   {
+    "fp": "H0930_13400_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.915,
+     "aspect": 3.76,
+     "w": 169,
+     "h": 45
+    },
+    "src": "h0930-ori985_hd3.wmv"
+   },
+   {
+    "fp": "H0930_13061_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.915,
+     "aspect": 3.76,
+     "w": 169,
+     "h": 45
+    },
+    "src": "h0930-gol126hd2.wmv"
+   },
+   {
+    "fp": "H0930_13384_0.npy",
+    "box": {
+     "cx": 0.838,
+     "cy": 0.915,
+     "aspect": 3.91,
+     "w": 168,
+     "h": 43
+    },
+    "src": "h0930-ori1032-fhd1.wmv"
+   }
+  ]
+ },
+ {
+  "name": "Live chat ad",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Live chat ad_921_3.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.024,
+     "aspect": 6.0,
+     "w": 102,
+     "h": 17
+    },
+    "src": "CAWD-336.mp4"
+   },
+   {
+    "fp": "Live chat ad_4878_3.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.022,
+     "aspect": 6.62,
+     "w": 106,
+     "h": 16
+    },
+    "src": "TUNA-011.mp4"
+   },
+   {
+    "fp": "Live chat ad_1752_3.npy",
+    "box": {
+     "cx": 0.083,
+     "cy": 0.024,
+     "aspect": 6.24,
+     "w": 106,
+     "h": 17
+    },
+    "src": "GNAX-044.mp4"
+   },
+   {
+    "fp": "Live chat ad_11110_2.npy",
+    "box": {
+     "cx": 0.106,
+     "cy": 0.025,
+     "aspect": 7.56,
+     "w": 136,
+     "h": 18
+    },
+    "src": "SSDV-119.mp4"
+   },
+   {
+    "fp": "Live chat ad_30952_2.npy",
+    "box": {
+     "cx": 0.081,
+     "cy": 0.024,
+     "aspect": 6.12,
+     "w": 104,
+     "h": 17
+    },
+    "src": "STARS-197.mp4"
+   },
+   {
+    "fp": "Live chat ad_523_3.npy",
+    "box": {
+     "cx": 0.063,
+     "cy": 0.022,
+     "aspect": 5.06,
+     "w": 81,
+     "h": 16
+    },
+    "src": "ABW-123.mp4"
+   },
+   {
+    "fp": "Live chat ad_30967_3.npy",
+    "box": {
+     "cx": 0.081,
+     "cy": 0.025,
+     "aspect": 5.78,
+     "w": 104,
+     "h": 18
+    },
+    "src": "WAAA-062.mp4"
+   },
+   {
+    "fp": "Live chat ad_10096_3.npy",
+    "box": {
+     "cx": 0.081,
+     "cy": 0.025,
+     "aspect": 5.78,
+     "w": 104,
+     "h": 18
+    },
+    "src": "MXX-100.mp4"
+   },
+   {
+    "fp": "Live chat ad_30888_2.npy",
+    "box": {
+     "cx": 0.909,
+     "cy": 0.976,
+     "aspect": 5.82,
+     "w": 99,
+     "h": 17
+    },
+    "src": "CJOD-205.mp4"
+   },
+   {
+    "fp": "Live chat ad_5130_2.npy",
+    "box": {
+     "cx": 0.909,
+     "cy": 0.976,
+     "aspect": 5.82,
+     "w": 99,
+     "h": 17
+    },
+    "src": "XRW-759.mp4"
+   },
+   {
+    "fp": "Live chat ad_424_2.npy",
+    "box": {
+     "cx": 0.909,
+     "cy": 0.976,
+     "aspect": 5.82,
+     "w": 99,
+     "h": 17
+    },
+    "src": "ABP-907.mp4"
+   },
+   {
+    "fp": "Live chat ad_1166_2.npy",
+    "box": {
+     "cx": 0.909,
+     "cy": 0.976,
+     "aspect": 5.82,
+     "w": 99,
+     "h": 17
+    },
+    "src": "DTT-027.mp4"
+   }
+  ]
+ },
+ {
+  "name": "98Tang.com",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "98Tang.com_36440_1.npy",
+    "box": {
+     "cx": 0.09,
+     "cy": 0.049,
+     "aspect": 5.24,
+     "w": 89,
+     "h": 17
+    },
+    "src": "SSIS-698_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "98Tang.com_36428_0.npy",
+    "box": {
+     "cx": 0.1,
+     "cy": 0.049,
+     "aspect": 5.37,
+     "w": 102,
+     "h": 19
+    },
+    "src": "PRED-483_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "98Tang.com_35512_0.npy",
+    "box": {
+     "cx": 0.099,
+     "cy": 0.049,
+     "aspect": 5.32,
+     "w": 101,
+     "h": 19
+    },
+    "src": "SSNI-865_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "98Tang.com_35662_1.npy",
+    "box": {
+     "cx": 0.099,
+     "cy": 0.049,
+     "aspect": 5.32,
+     "w": 101,
+     "h": 19
+    },
+    "src": "ABF-017_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "98Tang.com_35367_0.npy",
+    "box": {
+     "cx": 0.099,
+     "cy": 0.049,
+     "aspect": 5.32,
+     "w": 101,
+     "h": 19
+    },
+    "src": "SSNI-392_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "98Tang.com_35502_0.npy",
+    "box": {
+     "cx": 0.1,
+     "cy": 0.05,
+     "aspect": 5.67,
+     "w": 102,
+     "h": 18
+    },
+    "src": "MIDA-844_ltx_jasna-dl.mp4"
+   },
+   {
+    "fp": "98Tang.com_36552_0.npy",
+    "box": {
+     "cx": 0.1,
+     "cy": 0.049,
+     "aspect": 5.37,
+     "w": 102,
+     "h": 19
+    },
+    "src": "AVOP-125_ltx_jasna-dl.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Jav365",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Jav365_3660_0.npy",
+    "box": {
+     "cx": 0.087,
+     "cy": 0.967,
+     "aspect": 6.64,
+     "w": 93,
+     "h": 14
+    },
+    "src": "OYC-008.mp4"
+   },
+   {
+    "fp": "Jav365_3379_0.npy",
+    "box": {
+     "cx": 0.087,
+     "cy": 0.967,
+     "aspect": 6.64,
+     "w": 93,
+     "h": 14
+    },
+    "src": "NHDTA-672.mp4"
+   },
+   {
+    "fp": "Jav365_3060_0.npy",
+    "box": {
+     "cx": 0.074,
+     "cy": 0.961,
+     "aspect": 6.42,
+     "w": 77,
+     "h": 12
+    },
+    "src": "MILD-955.mp4"
+   },
+   {
+    "fp": "Jav365_4415_0.npy",
+    "box": {
+     "cx": 0.087,
+     "cy": 0.967,
+     "aspect": 6.64,
+     "w": 93,
+     "h": 14
+    },
+    "src": "SON-507.mp4"
+   },
+   {
+    "fp": "Jav365_1814_0.npy",
+    "box": {
+     "cx": 0.082,
+     "cy": 0.952,
+     "aspect": 5.8,
+     "w": 87,
+     "h": 15
+    },
+    "src": "HBAD-269.mp4"
+   },
+   {
+    "fp": "Jav365_5321_0.npy",
+    "box": {
+     "cx": 0.087,
+     "cy": 0.967,
+     "aspect": 6.64,
+     "w": 93,
+     "h": 14
+    },
+    "src": "JUX-486.mp4"
+   },
+   {
+    "fp": "Jav365_2884_0.npy",
+    "box": {
+     "cx": 0.088,
+     "cy": 0.967,
+     "aspect": 6.71,
+     "w": 94,
+     "h": 14
+    },
+    "src": "MIAD-836.mp4"
+   }
+  ]
+ },
+ {
+  "name": "JavPOP",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "JavPOP_34704_1.npy",
+    "box": {
+     "cx": 0.087,
+     "cy": 0.95,
+     "aspect": 7.75,
+     "w": 93,
+     "h": 12
+    },
+    "src": "LOVE-239.mp4"
+   },
+   {
+    "fp": "JavPOP_36226_1.npy",
+    "box": {
+     "cx": 0.082,
+     "cy": 0.953,
+     "aspect": 7.25,
+     "w": 87,
+     "h": 12
+    },
+    "src": "KTRA-071.mp4"
+   },
+   {
+    "fp": "JavPOP_34469_0.npy",
+    "box": {
+     "cx": 0.098,
+     "cy": 0.948,
+     "aspect": 7.36,
+     "w": 103,
+     "h": 14
+    },
+    "src": "YRH-051.mp4"
+   },
+   {
+    "fp": "JavPOP_36230_1.npy",
+    "box": {
+     "cx": 0.082,
+     "cy": 0.953,
+     "aspect": 7.25,
+     "w": 87,
+     "h": 12
+    },
+    "src": "MUM-315.mp4"
+   },
+   {
+    "fp": "JavPOP_34925_2.npy",
+    "box": {
+     "cx": 0.082,
+     "cy": 0.953,
+     "aspect": 7.25,
+     "w": 87,
+     "h": 12
+    },
+    "src": "BGN-048.mp4"
+   },
+   {
+    "fp": "JavPOP_34197_2.npy",
+    "box": {
+     "cx": 0.082,
+     "cy": 0.953,
+     "aspect": 7.25,
+     "w": 87,
+     "h": 12
+    },
+    "src": "MIDE-580.mp4"
+   }
+  ]
+ },
+ {
+  "name": "hjd2048",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "hjd2048_11527_1.npy",
+    "box": {
+     "cx": 0.928,
+     "cy": 0.083,
+     "aspect": 2.29,
+     "w": 64,
+     "h": 28
+    },
+    "src": "MEYD-422.mp4"
+   },
+   {
+    "fp": "hjd2048_34774_1.npy",
+    "box": {
+     "cx": 0.928,
+     "cy": 0.082,
+     "aspect": 2.37,
+     "w": 64,
+     "h": 27
+    },
+    "src": "MIDE-587.mp4"
+   },
+   {
+    "fp": "hjd2048_34181_1.npy",
+    "box": {
+     "cx": 0.928,
+     "cy": 0.082,
+     "aspect": 2.37,
+     "w": 64,
+     "h": 27
+    },
+    "src": "MIDE-564.mp4"
+   },
+   {
+    "fp": "hjd2048_34745_0.npy",
+    "box": {
+     "cx": 0.912,
+     "cy": 0.082,
+     "aspect": 2.37,
+     "w": 64,
+     "h": 27
+    },
+    "src": "MIDE-530.mp4"
+   },
+   {
+    "fp": "hjd2048_34197_1.npy",
+    "box": {
+     "cx": 0.928,
+     "cy": 0.082,
+     "aspect": 2.37,
+     "w": 64,
+     "h": 27
+    },
+    "src": "MIDE-580.mp4"
+   },
+   {
+    "fp": "hjd2048_36477_1.npy",
+    "box": {
+     "cx": 0.927,
+     "cy": 0.082,
+     "aspect": 2.33,
+     "w": 63,
+     "h": 27
+    },
+    "src": "SSNI-309.mp4"
+   }
+  ]
+ },
+ {
+  "name": "ThzBT",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "ThzBT_35834_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.954,
+     "aspect": 2.48,
+     "w": 82,
+     "h": 33
+    },
+    "src": "AVOP-290.mp4"
+   },
+   {
+    "fp": "ThzBT_36703_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.953,
+     "aspect": 2.41,
+     "w": 82,
+     "h": 34
+    },
+    "src": "STAR-715_LTX_jasna.mp4"
+   },
+   {
+    "fp": "ThzBT_36230_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.953,
+     "aspect": 2.41,
+     "w": 82,
+     "h": 34
+    },
+    "src": "MUM-315.mp4"
+   },
+   {
+    "fp": "ThzBT_36026_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.953,
+     "aspect": 2.41,
+     "w": 82,
+     "h": 34
+    },
+    "src": "MUM-256.mp4"
+   },
+   {
+    "fp": "ThzBT_36105_0.npy",
+    "box": {
+     "cx": 0.935,
+     "cy": 0.953,
+     "aspect": 2.44,
+     "w": 83,
+     "h": 34
+    },
+    "src": "MUM-296.mp4"
+   },
+   {
+    "fp": "ThzBT_34925_0.npy",
+    "box": {
+     "cx": 0.934,
+     "cy": 0.944,
+     "aspect": 2.43,
+     "w": 68,
+     "h": 28
+    },
+    "src": "BGN-048.mp4"
+   },
+   {
+    "fp": "ThzBT_35696_0.npy",
+    "box": {
+     "cx": 0.934,
+     "cy": 0.944,
+     "aspect": 2.43,
+     "w": 68,
+     "h": 28
+    },
+    "src": "WANZ-711.mp4"
+   },
+   {
+    "fp": "ThzBT_35695_0.npy",
+    "box": {
+     "cx": 0.934,
+     "cy": 0.944,
+     "aspect": 2.43,
+     "w": 68,
+     "h": 28
+    },
+    "src": "WANZ-676.mp4"
+   },
+   {
+    "fp": "ThzBT_5643_0.npy",
+    "box": {
+     "cx": 0.105,
+     "cy": 0.892,
+     "aspect": 2.22,
+     "w": 71,
+     "h": 32
+    },
+    "src": "DV-1329-pt1.mp4"
+   },
+   {
+    "fp": "ThzBT_5644_0.npy",
+    "box": {
+     "cx": 0.105,
+     "cy": 0.892,
+     "aspect": 2.22,
+     "w": 71,
+     "h": 32
+    },
+    "src": "DV-1329-pt2.mp4"
+   },
+   {
+    "fp": "ThzBT_34179_0.npy",
+    "box": {
+     "cx": 0.94,
+     "cy": 0.944,
+     "aspect": 2.75,
+     "w": 77,
+     "h": 28
+    },
+    "src": "MIDE-498.mp4"
+   }
+  ]
+ },
+ {
+  "name": "tondalove.com",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "tondalove.com_30888_1.npy",
+    "box": {
+     "cx": 0.479,
+     "cy": 0.024,
+     "aspect": 8.65,
+     "w": 147,
+     "h": 17
+    },
+    "src": "CJOD-205.mp4"
+   },
+   {
+    "fp": "tondalove.com_5130_0.npy",
+    "box": {
+     "cx": 0.469,
+     "cy": 0.024,
+     "aspect": 9.41,
+     "w": 160,
+     "h": 17
+    },
+    "src": "XRW-759.mp4"
+   },
+   {
+    "fp": "tondalove.com_424_1.npy",
+    "box": {
+     "cx": 0.479,
+     "cy": 0.024,
+     "aspect": 8.65,
+     "w": 147,
+     "h": 17
+    },
+    "src": "ABP-907.mp4"
+   },
+   {
+    "fp": "tondalove.com_1166_1.npy",
+    "box": {
+     "cx": 0.464,
+     "cy": 0.024,
+     "aspect": 10.0,
+     "w": 170,
+     "h": 17
+    },
+    "src": "DTT-027.mp4"
+   },
+   {
+    "fp": "tondalove.com_10037_1.npy",
+    "box": {
+     "cx": 0.526,
+     "cy": 0.025,
+     "aspect": 11.5,
+     "w": 207,
+     "h": 18
+    },
+    "src": "MMDV-40.mp4"
+   }
+  ]
+ },
+ {
+  "name": "99bb.com",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "99bb.com_12598_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.044,
+     "aspect": 4.68,
+     "w": 131,
+     "h": 28
+    },
+    "src": "a4360.avi"
+   },
+   {
+    "fp": "99bb.com_14213_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.043,
+     "aspect": 4.52,
+     "w": 131,
+     "h": 29
+    },
+    "src": "XVN-28804.avi"
+   },
+   {
+    "fp": "99bb.com_12589_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.043,
+     "aspect": 4.52,
+     "w": 131,
+     "h": 29
+    },
+    "src": "99bb-a10199.avi"
+   },
+   {
+    "fp": "99bb.com_9797_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.043,
+     "aspect": 4.52,
+     "w": 131,
+     "h": 29
+    },
+    "src": "UC Iori - Kamikaze Premium 2.avi"
+   },
+   {
+    "fp": "99bb.com_12585_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.043,
+     "aspect": 4.52,
+     "w": 131,
+     "h": 29
+    },
+    "src": "2012-a12541db.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Casino ad (554400)",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Casino ad (554400)_11527_0.npy",
+    "box": {
+     "cx": 0.07,
+     "cy": 0.057,
+     "aspect": 2.2,
+     "w": 90,
+     "h": 41
+    },
+    "src": "MEYD-422.mp4"
+   },
+   {
+    "fp": "Casino ad (554400)_34774_0.npy",
+    "box": {
+     "cx": 0.07,
+     "cy": 0.062,
+     "aspect": 2.43,
+     "w": 90,
+     "h": 37
+    },
+    "src": "MIDE-587.mp4"
+   },
+   {
+    "fp": "Casino ad (554400)_34181_0.npy",
+    "box": {
+     "cx": 0.07,
+     "cy": 0.062,
+     "aspect": 2.43,
+     "w": 90,
+     "h": 37
+    },
+    "src": "MIDE-564.mp4"
+   },
+   {
+    "fp": "Casino ad (554400)_34197_0.npy",
+    "box": {
+     "cx": 0.07,
+     "cy": 0.062,
+     "aspect": 2.43,
+     "w": 90,
+     "h": 37
+    },
+    "src": "MIDE-580.mp4"
+   },
+   {
+    "fp": "Casino ad (554400)_36477_0.npy",
+    "box": {
+     "cx": 0.07,
+     "cy": 0.062,
+     "aspect": 2.41,
+     "w": 89,
+     "h": 37
+    },
+    "src": "SSNI-309.mp4"
+   }
+  ]
+ },
+ {
+  "name": "miyoub AV ad",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "miyoub AV ad_9673_3.npy",
+    "box": {
+     "cx": 0.918,
+     "cy": 0.025,
+     "aspect": 5.83,
+     "w": 105,
+     "h": 18
+    },
+    "src": "HEY-183.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_2591_3.npy",
+    "box": {
+     "cx": 0.911,
+     "cy": 0.025,
+     "aspect": 5.22,
+     "w": 94,
+     "h": 18
+    },
+    "src": "KTRA-296E.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_30952_3.npy",
+    "box": {
+     "cx": 0.891,
+     "cy": 0.025,
+     "aspect": 3.83,
+     "w": 69,
+     "h": 18
+    },
+    "src": "STARS-197.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_10096_2.npy",
+    "box": {
+     "cx": 0.911,
+     "cy": 0.025,
+     "aspect": 5.22,
+     "w": 94,
+     "h": 18
+    },
+    "src": "MXX-100.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_10039_3.npy",
+    "box": {
+     "cx": 0.919,
+     "cy": 0.025,
+     "aspect": 5.78,
+     "w": 104,
+     "h": 18
+    },
+    "src": "MMDV-89.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_2201_2.npy",
+    "box": {
+     "cx": 0.911,
+     "cy": 0.08,
+     "aspect": 1.65,
+     "w": 94,
+     "h": 57
+    },
+    "src": "IPX-651.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_4437_2.npy",
+    "box": {
+     "cx": 0.911,
+     "cy": 0.089,
+     "aspect": 1.41,
+     "w": 90,
+     "h": 64
+    },
+    "src": "SSIS-003.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_4202_2.npy",
+    "box": {
+     "cx": 0.911,
+     "cy": 0.071,
+     "aspect": 1.84,
+     "w": 94,
+     "h": 51
+    },
+    "src": "SHKD-933.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_30953_3.npy",
+    "box": {
+     "cx": 0.897,
+     "cy": 0.046,
+     "aspect": 2.24,
+     "w": 74,
+     "h": 33
+    },
+    "src": "STARS-283.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_2491_3.npy",
+    "box": {
+     "cx": 0.911,
+     "cy": 0.046,
+     "aspect": 2.85,
+     "w": 94,
+     "h": 33
+    },
+    "src": "KIRE-032.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_510_2.npy",
+    "box": {
+     "cx": 0.92,
+     "cy": 0.07,
+     "aspect": 2.06,
+     "w": 103,
+     "h": 50
+    },
+    "src": "ABW-078.mp4"
+   },
+   {
+    "fp": "miyoub AV ad_499_3.npy",
+    "box": {
+     "cx": 0.919,
+     "cy": 0.07,
+     "aspect": 2.08,
+     "w": 104,
+     "h": 50
+    },
+    "src": "ABW-018.mp4"
+   }
+  ]
+ },
+ {
+  "name": "hdd600.com",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "hdd600.com_14445_0.npy",
+    "box": {
+     "cx": 0.906,
+     "cy": 0.09,
+     "aspect": 2.97,
+     "w": 98,
+     "h": 33
+    },
+    "src": "STARS-733.mp4"
+   },
+   {
+    "fp": "hdd600.com_1137_0.npy",
+    "box": {
+     "cx": 0.923,
+     "cy": 0.057,
+     "aspect": 3.63,
+     "w": 98,
+     "h": 27
+    },
+    "src": "DLDSS-152.mp4"
+   },
+   {
+    "fp": "hdd600.com_1637_0.npy",
+    "box": {
+     "cx": 0.923,
+     "cy": 0.056,
+     "aspect": 3.5,
+     "w": 98,
+     "h": 28
+    },
+    "src": "FSDSS-433.mp4"
+   },
+   {
+    "fp": "hdd600.com_1647_0.npy",
+    "box": {
+     "cx": 0.923,
+     "cy": 0.054,
+     "aspect": 3.38,
+     "w": 98,
+     "h": 29
+    },
+    "src": "FSDSS-515.mp4"
+   },
+   {
+    "fp": "hdd600.com_1641_0.npy",
+    "box": {
+     "cx": 0.923,
+     "cy": 0.056,
+     "aspect": 3.5,
+     "w": 98,
+     "h": 28
+    },
+    "src": "FSDSS-474.mp4"
+   },
+   {
+    "fp": "hdd600.com_4700_0.npy",
+    "box": {
+     "cx": 0.88,
+     "cy": 0.093,
+     "aspect": 2.74,
+     "w": 96,
+     "h": 35
+    },
+    "src": "STARS-456.mp4"
+   },
+   {
+    "fp": "hdd600.com_4714_0.npy",
+    "box": {
+     "cx": 0.887,
+     "cy": 0.094,
+     "aspect": 2.69,
+     "w": 97,
+     "h": 36
+    },
+    "src": "STARS-552.mp4"
+   },
+   {
+    "fp": "hdd600.com_4709_0.npy",
+    "box": {
+     "cx": 0.88,
+     "cy": 0.093,
+     "aspect": 2.71,
+     "w": 95,
+     "h": 35
+    },
+    "src": "STARS-502.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Glory Quest",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Glory Quest_1782_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.072,
+     "aspect": 1.44,
+     "w": 52,
+     "h": 36
+    },
+    "src": "GVH-314.mp4"
+   },
+   {
+    "fp": "Glory Quest_17168_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.072,
+     "aspect": 1.44,
+     "w": 52,
+     "h": 36
+    },
+    "src": "GVH-598.mp4"
+   },
+   {
+    "fp": "Glory Quest_1776_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.072,
+     "aspect": 1.44,
+     "w": 52,
+     "h": 36
+    },
+    "src": "GVG-893.mp4"
+   },
+   {
+    "fp": "Glory Quest_1775_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.072,
+     "aspect": 1.44,
+     "w": 52,
+     "h": 36
+    },
+    "src": "GVG-803.mp4"
+   },
+   {
+    "fp": "Glory Quest_1777_0.npy",
+    "box": {
+     "cx": 0.936,
+     "cy": 0.072,
+     "aspect": 1.44,
+     "w": 52,
+     "h": 36
+    },
+    "src": "GVH-081.mp4"
+   }
+  ]
+ },
+ {
+  "name": "nanairo.co",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "nanairo.co_34593_1.npy",
+    "box": {
+     "cx": 0.073,
+     "cy": 0.035,
+     "aspect": 7.23,
+     "w": 94,
+     "h": 13
+    },
+    "src": "SQTE-718.mp4"
+   },
+   {
+    "fp": "nanairo.co_35092_1.npy",
+    "box": {
+     "cx": 0.073,
+     "cy": 0.035,
+     "aspect": 7.23,
+     "w": 94,
+     "h": 13
+    },
+    "src": "SQTE-721.mp4"
+   },
+   {
+    "fp": "nanairo.co_4423_0.npy",
+    "box": {
+     "cx": 0.073,
+     "cy": 0.038,
+     "aspect": 7.23,
+     "w": 94,
+     "h": 13
+    },
+    "src": "SQTE-320.mp4"
+   },
+   {
+    "fp": "nanairo.co_35492_1.npy",
+    "box": {
+     "cx": 0.073,
+     "cy": 0.035,
+     "aspect": 7.23,
+     "w": 94,
+     "h": 13
+    },
+    "src": "SQTE-731_LTX_jasna.mp4"
+   }
+  ]
+ },
+ {
+  "name": "S-Model",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "S-Model_10987_0.npy",
+    "box": {
+     "cx": 0.873,
+     "cy": 0.9,
+     "aspect": 2.13,
+     "w": 64,
+     "h": 30
+    },
+    "src": "SMD-04.avi"
+   },
+   {
+    "fp": "S-Model_7184_1.npy",
+    "box": {
+     "cx": 0.876,
+     "cy": 0.901,
+     "aspect": 2.24,
+     "w": 65,
+     "h": 29
+    },
+    "src": "122810_996-1pon-hd_str_high.mp4"
+   },
+   {
+    "fp": "S-Model_14038_0.npy",
+    "box": {
+     "cx": 0.873,
+     "cy": 0.9,
+     "aspect": 2.13,
+     "w": 64,
+     "h": 30
+    },
+    "src": "SMD-07.avi"
+   }
+  ]
+ },
+ {
+  "name": "X-City",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "X-City_30790_0.npy",
+    "box": {
+     "cx": 0.918,
+     "cy": 0.96,
+     "aspect": 2.76,
+     "w": 105,
+     "h": 38
+    },
+    "src": "SAK-8433.avi"
+   },
+   {
+    "fp": "X-City_30821_0.npy",
+    "box": {
+     "cx": 0.952,
+     "cy": 0.968,
+     "aspect": 2.0,
+     "w": 62,
+     "h": 31
+    },
+    "src": "SFNA-010.avi"
+   },
+   {
+    "fp": "X-City_4020_0.npy",
+    "box": {
+     "cx": 0.918,
+     "cy": 0.96,
+     "aspect": 2.76,
+     "w": 105,
+     "h": 38
+    },
+    "src": "SAK-8463.avi"
+   }
+  ]
+ },
+ {
+  "name": "Pirate ticker",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Pirate ticker_4186_0.npy",
+    "box": {
+     "cx": 0.769,
+     "cy": 0.946,
+     "aspect": 11.89,
+     "w": 226,
+     "h": 19
+    },
+    "src": "SERO-0273.avi"
+   },
+   {
+    "fp": "Pirate ticker_4191_0.npy",
+    "box": {
+     "cx": 0.774,
+     "cy": 0.946,
+     "aspect": 10.9,
+     "w": 229,
+     "h": 21
+    },
+    "src": "SGA-013.mp4"
+   },
+   {
+    "fp": "Pirate ticker_383_0.npy",
+    "box": {
+     "cx": 0.768,
+     "cy": 0.946,
+     "aspect": 11.42,
+     "w": 217,
+     "h": 19
+    },
+    "src": "ABP-299.avi"
+   },
+   {
+    "fp": "Pirate ticker_4186_1.npy",
+    "box": {
+     "cx": 0.178,
+     "cy": 0.946,
+     "aspect": 8.53,
+     "w": 162,
+     "h": 19
+    },
+    "src": "SERO-0273.avi"
+   },
+   {
+    "fp": "Pirate ticker_4191_1.npy",
+    "box": {
+     "cx": 0.155,
+     "cy": 0.946,
+     "aspect": 7.53,
+     "w": 143,
+     "h": 19
+    },
+    "src": "SGA-013.mp4"
+   },
+   {
+    "fp": "Pirate ticker_383_1.npy",
+    "box": {
+     "cx": 0.187,
+     "cy": 0.946,
+     "aspect": 8.47,
+     "w": 161,
+     "h": 19
+    },
+    "src": "ABP-299.avi"
+   },
+   {
+    "fp": "Pirate ticker_36058_1.npy",
+    "box": {
+     "cx": 0.185,
+     "cy": 0.027,
+     "aspect": 7.84,
+     "w": 149,
+     "h": 19
+    },
+    "src": "MUM-237.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36049_0.npy",
+    "box": {
+     "cx": 0.299,
+     "cy": 0.029,
+     "aspect": 14.9,
+     "w": 313,
+     "h": 21
+    },
+    "src": "MUM-223.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36052_1.npy",
+    "box": {
+     "cx": 0.231,
+     "cy": 0.027,
+     "aspect": 11.26,
+     "w": 214,
+     "h": 19
+    },
+    "src": "MUM-228.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36059_1.npy",
+    "box": {
+     "cx": 0.238,
+     "cy": 0.027,
+     "aspect": 11.53,
+     "w": 219,
+     "h": 19
+    },
+    "src": "MUM-238.avi"
+   },
+   {
+    "fp": "Pirate ticker_36060_0.npy",
+    "box": {
+     "cx": 0.29,
+     "cy": 0.029,
+     "aspect": 13.95,
+     "w": 293,
+     "h": 21
+    },
+    "src": "MUM-242.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36051_1.npy",
+    "box": {
+     "cx": 0.231,
+     "cy": 0.027,
+     "aspect": 11.16,
+     "w": 212,
+     "h": 19
+    },
+    "src": "MUM-227.avi"
+   },
+   {
+    "fp": "Pirate ticker_36048_0.npy",
+    "box": {
+     "cx": 0.299,
+     "cy": 0.029,
+     "aspect": 14.9,
+     "w": 313,
+     "h": 21
+    },
+    "src": "MUM-220.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36078_0.npy",
+    "box": {
+     "cx": 0.705,
+     "cy": 0.032,
+     "aspect": 13.26,
+     "w": 305,
+     "h": 23
+    },
+    "src": "MUM-201.avi"
+   },
+   {
+    "fp": "Pirate ticker_35989_0.npy",
+    "box": {
+     "cx": 0.705,
+     "cy": 0.047,
+     "aspect": 11.85,
+     "w": 308,
+     "h": 26
+    },
+    "src": "MUM-175.avi"
+   },
+   {
+    "fp": "Pirate ticker_36079_0.npy",
+    "box": {
+     "cx": 0.708,
+     "cy": 0.033,
+     "aspect": 12.67,
+     "w": 304,
+     "h": 24
+    },
+    "src": "MUM-206.avi"
+   },
+   {
+    "fp": "Pirate ticker_36081_0.npy",
+    "box": {
+     "cx": 0.709,
+     "cy": 0.032,
+     "aspect": 13.22,
+     "w": 304,
+     "h": 23
+    },
+    "src": "MUM-208.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36082_0.npy",
+    "box": {
+     "cx": 0.708,
+     "cy": 0.032,
+     "aspect": 13.22,
+     "w": 304,
+     "h": 23
+    },
+    "src": "MUM-210.avi"
+   },
+   {
+    "fp": "Pirate ticker_36057_0.npy",
+    "box": {
+     "cx": 0.499,
+     "cy": 0.031,
+     "aspect": 25.41,
+     "w": 559,
+     "h": 22
+    },
+    "src": "MUM-236.avi"
+   },
+   {
+    "fp": "Pirate ticker_36056_0.npy",
+    "box": {
+     "cx": 0.5,
+     "cy": 0.029,
+     "aspect": 26.48,
+     "w": 556,
+     "h": 21
+    },
+    "src": "MUM-235.avi"
+   },
+   {
+    "fp": "Pirate ticker_36047_0.npy",
+    "box": {
+     "cx": 0.499,
+     "cy": 0.031,
+     "aspect": 25.77,
+     "w": 567,
+     "h": 22
+    },
+    "src": "MUM-218.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36055_0.npy",
+    "box": {
+     "cx": 0.499,
+     "cy": 0.031,
+     "aspect": 25.32,
+     "w": 557,
+     "h": 22
+    },
+    "src": "MUM-234.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36049_1.npy",
+    "box": {
+     "cx": 0.745,
+     "cy": 0.029,
+     "aspect": 12.14,
+     "w": 255,
+     "h": 21
+    },
+    "src": "MUM-223.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36060_1.npy",
+    "box": {
+     "cx": 0.745,
+     "cy": 0.029,
+     "aspect": 11.62,
+     "w": 244,
+     "h": 21
+    },
+    "src": "MUM-242.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36048_1.npy",
+    "box": {
+     "cx": 0.741,
+     "cy": 0.029,
+     "aspect": 12.14,
+     "w": 255,
+     "h": 21
+    },
+    "src": "MUM-220.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36052_0.npy",
+    "box": {
+     "cx": 0.716,
+     "cy": 0.029,
+     "aspect": 13.38,
+     "w": 281,
+     "h": 21
+    },
+    "src": "MUM-228.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36059_0.npy",
+    "box": {
+     "cx": 0.712,
+     "cy": 0.028,
+     "aspect": 13.5,
+     "w": 270,
+     "h": 20
+    },
+    "src": "MUM-238.avi"
+   },
+   {
+    "fp": "Pirate ticker_36051_0.npy",
+    "box": {
+     "cx": 0.702,
+     "cy": 0.028,
+     "aspect": 14.85,
+     "w": 297,
+     "h": 20
+    },
+    "src": "MUM-227.avi"
+   },
+   {
+    "fp": "Pirate ticker_36249_0.npy",
+    "box": {
+     "cx": 0.692,
+     "cy": 0.958,
+     "aspect": 17.0,
+     "w": 306,
+     "h": 18
+    },
+    "src": "MUM-326.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36672_0.npy",
+    "box": {
+     "cx": 0.691,
+     "cy": 0.959,
+     "aspect": 16.16,
+     "w": 307,
+     "h": 19
+    },
+    "src": "MUM-326.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36249_1.npy",
+    "box": {
+     "cx": 0.24,
+     "cy": 0.958,
+     "aspect": 11.94,
+     "w": 215,
+     "h": 18
+    },
+    "src": "MUM-326.mp4"
+   },
+   {
+    "fp": "Pirate ticker_36672_1.npy",
+    "box": {
+     "cx": 0.238,
+     "cy": 0.958,
+     "aspect": 11.78,
+     "w": 212,
+     "h": 18
+    },
+    "src": "MUM-326.mp4"
+   }
+  ]
+ },
+ {
+  "name": "av9.cc",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "av9.cc_833_0.npy",
+    "box": {
+     "cx": 0.07,
+     "cy": 0.039,
+     "aspect": 2.39,
+     "w": 67,
+     "h": 28
+    },
+    "src": "BIJN-049.mp4"
+   },
+   {
+    "fp": "av9.cc_9467_0.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.047,
+     "aspect": 2.26,
+     "w": 77,
+     "h": 34
+    },
+    "src": "DRC-086.mp4"
+   },
+   {
+    "fp": "av9.cc_5237_0.npy",
+    "box": {
+     "cx": 0.079,
+     "cy": 0.046,
+     "aspect": 2.27,
+     "w": 75,
+     "h": 33
+    },
+    "src": "YTR-053.mp4"
+   },
+   {
+    "fp": "av9.cc_3487_0.npy",
+    "box": {
+     "cx": 0.081,
+     "cy": 0.05,
+     "aspect": 2.64,
+     "w": 74,
+     "h": 28
+    },
+    "src": "OKAD-484.mp4"
+   },
+   {
+    "fp": "av9.cc_4598_0.npy",
+    "box": {
+     "cx": 0.081,
+     "cy": 0.051,
+     "aspect": 2.55,
+     "w": 74,
+     "h": 29
+    },
+    "src": "SSR-012.mp4"
+   },
+   {
+    "fp": "av9.cc_35934_0.npy",
+    "box": {
+     "cx": 0.08,
+     "cy": 0.049,
+     "aspect": 2.67,
+     "w": 72,
+     "h": 27
+    },
+    "src": "MUM-103.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Catwalk",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Catwalk_7050_0.npy",
+    "box": {
+     "cx": 0.855,
+     "cy": 0.917,
+     "aspect": 5.44,
+     "w": 87,
+     "h": 16
+    },
+    "src": "111009_709-1pon-whole1.avi"
+   },
+   {
+    "fp": "Catwalk_9258_0.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.926,
+     "aspect": 5.24,
+     "w": 89,
+     "h": 17
+    },
+    "src": "CWP-02.avi"
+   },
+   {
+    "fp": "Catwalk_9282_0.npy",
+    "box": {
+     "cx": 0.855,
+     "cy": 0.925,
+     "aspect": 4.83,
+     "w": 87,
+     "h": 18
+    },
+    "src": "CWP-24.avi"
+   },
+   {
+    "fp": "Catwalk_9263_0.npy",
+    "box": {
+     "cx": 0.855,
+     "cy": 0.924,
+     "aspect": 5.12,
+     "w": 87,
+     "h": 17
+    },
+    "src": "CWP-010.avi"
+   },
+   {
+    "fp": "Catwalk_6182_1.npy",
+    "box": {
+     "cx": 0.857,
+     "cy": 0.926,
+     "aspect": 5.12,
+     "w": 87,
+     "h": 17
+    },
+    "src": "012011_012-1pon-whole1_hd.avi"
+   },
+   {
+    "fp": "Catwalk_9261_0.npy",
+    "box": {
+     "cx": 0.855,
+     "cy": 0.925,
+     "aspect": 4.83,
+     "w": 87,
+     "h": 18
+    },
+    "src": "CWP-07.avi"
+   }
+  ]
+ },
+ {
+  "name": "SUPJAV.COM",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "SUPJAV.COM_24334_0.npy",
+    "box": {
+     "cx": 0.897,
+     "cy": 0.057,
+     "aspect": 8.15,
+     "w": 106,
+     "h": 13
+    },
+    "src": "FC2PPV 4612168.mp4"
+   },
+   {
+    "fp": "SUPJAV.COM_35639_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.058,
+     "aspect": 7.5,
+     "w": 105,
+     "h": 14
+    },
+    "src": "URKN-2501.mp4"
+   },
+   {
+    "fp": "SUPJAV.COM_34079_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.057,
+     "aspect": 8.08,
+     "w": 105,
+     "h": 13
+    },
+    "src": "PKPD-429.mp4"
+   },
+   {
+    "fp": "SUPJAV.COM_23729_0.npy",
+    "box": {
+     "cx": 0.898,
+     "cy": 0.057,
+     "aspect": 7.0,
+     "w": 105,
+     "h": 15
+    },
+    "src": "FC2-PPV-4030617.mp4"
+   }
+  ]
+ },
+ {
+  "name": "JavBlog.org",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "JavBlog.org_999_0.npy",
+    "box": {
+     "cx": 0.915,
+     "cy": 0.968,
+     "aspect": 2.91,
+     "w": 67,
+     "h": 23
+    },
+    "src": "COSQ-016.wmv"
+   },
+   {
+    "fp": "JavBlog.org_849_0.npy",
+    "box": {
+     "cx": 0.916,
+     "cy": 0.911,
+     "aspect": 3.55,
+     "w": 71,
+     "h": 20
+    },
+    "src": "BLK-086.wmv"
+   },
+   {
+    "fp": "JavBlog.org_3180_0.npy",
+    "box": {
+     "cx": 0.919,
+     "cy": 0.917,
+     "aspect": 3.3,
+     "w": 66,
+     "h": 20
+    },
+    "src": "MOBRC-025.wmv"
+   }
+  ]
+ },
+ {
+  "name": "x18R",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "x18R_3344_0.npy",
+    "box": {
+     "cx": 0.07,
+     "cy": 0.064,
+     "aspect": 2.95,
+     "w": 59,
+     "h": 20
+    },
+    "src": "NACR-382.mp4"
+   },
+   {
+    "fp": "x18R_4203_0.npy",
+    "box": {
+     "cx": 0.069,
+     "cy": 0.064,
+     "aspect": 2.9,
+     "w": 58,
+     "h": 20
+    },
+    "src": "SHKD-944.mp4"
+   },
+   {
+    "fp": "x18R_35121_1.npy",
+    "box": {
+     "cx": 0.059,
+     "cy": 0.053,
+     "aspect": 2.5,
+     "w": 45,
+     "h": 18
+    },
+    "src": "FNS-263.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Jgirlparadise",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Jgirlparadise_14306_0.npy",
+    "box": {
+     "cx": 0.819,
+     "cy": 0.939,
+     "aspect": 4.94,
+     "w": 178,
+     "h": 36
+    },
+    "src": "x057-all.wmv"
+   },
+   {
+    "fp": "Jgirlparadise_14313_0.npy",
+    "box": {
+     "cx": 0.819,
+     "cy": 0.94,
+     "aspect": 4.81,
+     "w": 178,
+     "h": 37
+    },
+    "src": "3xplanet_x018-all.wmv"
+   }
+  ]
+ },
+ {
+  "name": "JaponX.net",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "JaponX.net_20565_0.npy",
+    "box": {
+     "cx": 0.894,
+     "cy": 0.096,
+     "aspect": 5.22,
+     "w": 120,
+     "h": 23
+    },
+    "src": "IPX-262.mp4"
+   },
+   {
+    "fp": "JaponX.net_20567_0.npy",
+    "box": {
+     "cx": 0.911,
+     "cy": 0.154,
+     "aspect": 5.18,
+     "w": 88,
+     "h": 17
+    },
+    "src": "SSNI-363.mp4"
+   },
+   {
+    "fp": "JaponX.net_34173_0.npy",
+    "box": {
+     "cx": 0.899,
+     "cy": 0.096,
+     "aspect": 5.61,
+     "w": 129,
+     "h": 23
+    },
+    "src": "JUY-714.mp4"
+   }
+  ]
+ },
+ {
+  "name": "058.com",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "058.com_10017_0.npy",
+    "box": {
+     "cx": 0.173,
+     "cy": 0.94,
+     "aspect": 5.35,
+     "w": 91,
+     "h": 17
+    },
+    "src": "MKD-S53.mp4"
+   },
+   {
+    "fp": "058.com_9134_1.npy",
+    "box": {
+     "cx": 0.207,
+     "cy": 0.939,
+     "aspect": 5.12,
+     "w": 87,
+     "h": 17
+    },
+    "src": "BT-116.avi"
+   }
+  ]
+ },
+ {
+  "name": "Jukujo-club",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Jukujo-club_14083_0.npy",
+    "box": {
+     "cx": 0.867,
+     "cy": 0.932,
+     "aspect": 3.54,
+     "w": 170,
+     "h": 48
+    },
+    "src": "jukujo-club-4754.wmv"
+   },
+   {
+    "fp": "Jukujo-club_14086_0.npy",
+    "box": {
+     "cx": 0.864,
+     "cy": 0.935,
+     "aspect": 3.67,
+     "w": 154,
+     "h": 42
+    },
+    "src": "jukujo-club-ayu05796_03.mp4"
+   }
+  ]
+ },
+ {
+  "name": "Casino ad (other)",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "Casino ad (other)_36844_0.npy",
+    "box": {
+     "cx": 0.744,
+     "cy": 0.842,
+     "aspect": 2.6,
+     "w": 130,
+     "h": 50
+    },
+    "src": "MKMP-002.mp4"
+   },
+   {
+    "fp": "Casino ad (other)_36248_0.npy",
+    "box": {
+     "cx": 0.81,
+     "cy": 0.936,
+     "aspect": 6.14,
+     "w": 221,
+     "h": 36
+    },
+    "src": "MUM-312.mp4"
+   }
+  ]
+ },
+ {
+  "name": "JAVFOR.ME",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "JAVFOR.ME_36123_0.npy",
+    "box": {
+     "cx": 0.87,
+     "cy": 0.085,
+     "aspect": 6.14,
+     "w": 129,
+     "h": 21
+    },
+    "src": "MUM-277.mp4"
+   }
+  ]
+ },
+ {
+  "name": "163x.xyz",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "163x.xyz_36120_1.npy",
+    "box": {
+     "cx": 0.134,
+     "cy": 0.067,
+     "aspect": 7.39,
+     "w": 133,
+     "h": 18
+    },
+    "src": "MUM-293.mp4"
+   }
+  ]
+ },
+ {
+  "name": "avbdshop.com",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "avbdshop.com_5184_0.npy",
+    "box": {
+     "cx": 0.5,
+     "cy": 0.928,
+     "aspect": 6.94,
+     "w": 118,
+     "h": 17
+    },
+    "src": "XV-959.avi"
+   }
+  ]
+ },
+ {
+  "name": "tora-tora-tora.com",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "tora-tora-tora.com_14228_0.npy",
+    "box": {
+     "cx": 0.742,
+     "cy": 0.972,
+     "aspect": 16.21,
+     "w": 308,
+     "h": 19
+    },
+    "src": "14228_0"
+   },
+   {
+    "fp": "tora-tora-tora.com_12597_0.npy",
+    "box": {
+     "cx": 0.805,
+     "cy": 0.977,
+     "aspect": 11.36,
+     "w": 250,
+     "h": 22
+    },
+    "src": "12597_0"
+   },
+   {
+    "fp": "tora-tora-tora.com_12596_0.npy",
+    "box": {
+     "cx": 0.803,
+     "cy": 0.981,
+     "aspect": 14.0,
+     "w": 252,
+     "h": 18
+    },
+    "src": "12596_0"
+   }
+  ]
+ },
+ {
+  "name": "g-area",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "g-area_249_0.npy",
+    "box": {
+     "cx": 0.852,
+     "cy": 0.962,
+     "aspect": 7.0,
+     "w": 189,
+     "h": 27
+    },
+    "src": "249_0"
+   }
+  ]
+ },
+ {
+  "name": "G-Queen",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "G-Queen_11279_0.npy",
+    "box": {
+     "cx": 0.885,
+     "cy": 0.97,
+     "aspect": 7.74,
+     "w": 147,
+     "h": 19
+    },
+    "src": "11279_0"
+   }
+  ]
+ },
+ {
+  "name": "Mask de Honmono Shirouto (FC2)",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Mask_de_Honmono_Shirouto__FC2__23722_0.npy",
+    "box": {
+     "cx": 0.839,
+     "cy": 0.953,
+     "aspect": 7.92,
+     "w": 206,
+     "h": 26
+    },
+    "src": "23722_0"
+   }
+  ]
+ },
+ {
+  "name": "pornograph.tv",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "pornograph.tv_34487_0.npy",
+    "box": {
+     "cx": 0.859,
+     "cy": 0.976,
+     "aspect": 7.87,
+     "w": 181,
+     "h": 23
+    },
+    "src": "34487_0"
+   },
+   {
+    "fp": "pornograph.tv_34484_0.npy",
+    "box": {
+     "cx": 0.859,
+     "cy": 0.976,
+     "aspect": 7.87,
+     "w": 181,
+     "h": 23
+    },
+    "src": "34484_0"
+   },
+   {
+    "fp": "pornograph.tv_34480_0.npy",
+    "box": {
+     "cx": 0.858,
+     "cy": 0.976,
+     "aspect": 7.91,
+     "w": 182,
+     "h": 23
+    },
+    "src": "34480_0"
+   }
+  ]
+ }
+]

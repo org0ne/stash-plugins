@@ -1,0 +1,90 @@
+name: Watermark Detector
+description: >-
+  Finds burned-in watermarks in scenes from their generated preview clips, on
+  the CPU, without reading the video files. Recognises studio logos, IPPA
+  stamps and pirate re-encoder marks from a labelled logo catalog, plus a rule
+  for scrolling Chinese ad tickers, and tags each scene with the kinds you
+  choose (default "Watermark: pirate" and "Watermark: ticker").
+version: 0.1.0
+url: https://github.com/org0ne/stash-plugins/tree/main/plugins/watermark-detector
+exec:
+  - python
+  - "{pluginDir}/watermark-detector.py"
+interface: raw
+
+settings:
+  enableScanHook:
+    displayName: Detect On Scan
+    description: >-
+      Tick to check each new scene automatically. The scan hook only queues
+      the scene; a "Process Queue" task runs once the scan (and its preview
+      generation) has finished. Needs "Generate previews" enabled for scans.
+    type: BOOLEAN
+  tagKinds:
+    displayName: Kinds To Tag
+    description: >-
+      Comma-separated kinds that get a tag. Blank means "pirate, ticker".
+      Kinds: pirate (re-encoder / reseller marks), ticker (possible scrolling
+      ad band, rule-based, may be wrong), studio (official studio logos),
+      stamp (IPPA certification), subtitle, ignore. After changing this, run
+      "Retag From Stored Results" - no re-analysis needed.
+    type: STRING
+  tagLogoNames:
+    displayName: Also Tag Logo Names
+    description: >-
+      Also add one tag per recognised logo, e.g. "Watermark: av9.cc" or
+      "Watermark: 1pondo", for the kinds above. Off: only the kind tags.
+    type: BOOLEAN
+  tagPrefix:
+    displayName: Tag Prefix
+    description: >-
+      Prefix of every tag this plugin manages. Blank means "Watermark: ".
+      Tags with this prefix are added AND removed to match the latest result,
+      so do not use it for tags you set by hand.
+    type: STRING
+  workers:
+    displayName: Worker Processes
+    description: >-
+      Previews analysed in parallel. Blank means half the CPU cores. About
+      0.25 s of CPU per scene.
+    type: NUMBER
+  dryRun:
+    displayName: Dry Run
+    description: >-
+      Analyse and log what would be tagged, without changing any scene.
+    type: BOOLEAN
+
+hooks:
+  - name: Queue Scanned Scene
+    description: Queues each new scene for watermark detection.
+    triggeredBy:
+      - Scene.Create.Post
+
+tasks:
+  - name: Process Queue
+    description: >-
+      Analyse scenes queued by the scan hook. Normally scheduled
+      automatically after a scan.
+    defaultArgs:
+      mode: queue
+  - name: Scan New Scenes
+    description: >-
+      Analyse every scene not yet checked, whose file changed, whose preview
+      was missing last time, or that was checked with an older catalog.
+      Run once after installing to cover the existing library.
+    defaultArgs:
+      mode: new
+  - name: Rescan All Scenes
+    description: Re-analyse the whole library from its previews.
+    defaultArgs:
+      mode: all
+  - name: Retag From Stored Results
+    description: >-
+      Re-apply tags from the stored results after changing "Kinds To Tag",
+      "Also Tag Logo Names" or the prefix. Fast; nothing is re-analysed.
+    defaultArgs:
+      mode: retag
+  - name: Remove All Watermark Tags
+    description: Remove every tag starting with the prefix from every scene.
+    defaultArgs:
+      mode: clear

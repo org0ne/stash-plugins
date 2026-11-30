@@ -1,0 +1,5 @@
+# Install into the Python that Stash runs plugins with (Settings -> System
+# -> Python path), e.g.:  /srv/stash/.venv/bin/pip install -r requirements.txt
+# ffmpeg and ffprobe must also be on that Python's PATH.
+numpy>=1.26
+opencv-python-headless>=4.9
