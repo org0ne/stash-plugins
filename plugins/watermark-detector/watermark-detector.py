@@ -32,11 +32,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 PLUGIN_ID = "watermark-detector"
-DETECTOR_VERSION = 1           # bump when wm_core changes what it finds
+DETECTOR_VERSION = 2           # bump when wm_core changes what it finds (2: opacity, on-screen)
 DEFAULT_KINDS = ("pirate", "ticker")
 DEFAULT_PREFIX = "Watermark: "
 TASK_PENDING_TTL = 6 * 3600    # a queued task older than this is assumed lost
 BATCH = 50                     # scenes per bulkSceneUpdate
+# removal-method tags (after the prefix), from the 2026-11-30 removal test:
+# MiniMax-Remover handles both kinds and is the only one that cleans
+# see-through logos; ProPainter is a little faster on solid marks.
+METHOD_TAGS = {"see-through": "remove with MiniMax", "solid": "remove with ProPainter"}
+METHOD_PARENT = "removal method"
 
 LOG_LEVELS = {"trace": "t", "debug": "d", "info": "i", "warning": "w", "error": "e"}
 
@@ -236,14 +241,28 @@ class Config:
         self.kinds = {k.strip().lower() for k in str(raw).split(",") if k.strip()}
         self.prefix = pick("tagPrefix", DEFAULT_PREFIX)
         self.names = bool(pick("tagLogoNames", False))
+        self.methods = bool(pick("tagRemovalMethod", False))
         self.dry = bool(pick("dryRun", False))
         try:
             self.workers = max(1, int(pick("workers", 0)) or (os.cpu_count() or 2) // 2)
         except (TypeError, ValueError):
             self.workers = max(1, (os.cpu_count() or 2) // 2)
 
-    def wanted(self, labels):
+    def method(self, overlays):
+        """Removal-method tag for a scene's overlays of the tagged kinds:
+        MiniMax if any is see-through, else ProPainter. None when off, when
+        nothing is tagged, or for results from before opacity was measured."""
+        ops = [b.get("opacity") for b in overlays
+               if b.get("label") and b["label"]["kind"] in self.kinds]
+        if not self.methods or not ops or None in ops:
+            return None
+        return self.prefix + METHOD_TAGS["see-through" if "see-through" in ops else "solid"]
+
+    def wanted(self, labels, overlays=()):
         out = set()
+        m = self.method(overlays)
+        if m:
+            out.add(m)
         for lab in labels:
             if lab and lab["kind"] in self.kinds:
                 out.add(self.prefix + lab["kind"])
@@ -251,12 +270,17 @@ class Config:
                     out.add(self.prefix + lab["name"])
         return out
 
-    def parents(self, labels):
-        """{logo tag: kind tag} for the logo tags wanted() would add."""
-        if not self.names:
-            return {}
-        return {self.prefix + lab["name"]: self.prefix + lab["kind"]
-                for lab in labels if lab and lab["kind"] in self.kinds and lab["kind"] != "ticker"}
+    def parents(self, labels, overlays=()):
+        """{child tag: parent tag}: logo tags under their kind tag, the
+        removal-method tag under "<prefix>removal method"."""
+        out = {}
+        m = self.method(overlays)
+        if m:
+            out[m] = self.prefix + METHOD_PARENT
+        if self.names:
+            out.update({self.prefix + lab["name"]: self.prefix + lab["kind"]
+                        for lab in labels if lab and lab["kind"] in self.kinds and lab["kind"] != "ticker"})
+        return out
 
 
 def process(stash, state, cfg, scenes, generated, catalog, label="scenes"):
@@ -290,6 +314,7 @@ def process(stash, state, cfg, scenes, generated, catalog, label="scenes"):
                 log(f"scene {sid}: {status}: {payload}", "warning")
                 state.save(sid, h, status, catalog.version, [])
                 labels = None
+                overlays = []
             else:
                 labels = [catalog.label(b) for b in payload]
                 overlays = []
@@ -303,8 +328,8 @@ def process(stash, state, cfg, scenes, generated, catalog, label="scenes"):
                         counts[lab["kind"]] = counts.get(lab["kind"], 0) + 1
             if labels is not None:
                 have = {t["name"] for t in scene["tags"] if t["name"].startswith(cfg.prefix)}
-                want = cfg.wanted(labels)
-                parents.update(cfg.parents(labels))
+                want = cfg.wanted(labels, overlays)
+                parents.update(cfg.parents(labels, overlays))
                 for t in want - have:
                     adds.setdefault(t, []).append(str(sid))
                 for t in have - want:
@@ -338,7 +363,8 @@ def apply_tags(stash, cfg, adds, drops, parents=None, start=0.5):
             tid = stash.tag_id(t, create=False)
             if tid:
                 stash.bulk_tags(ids, tid, "REMOVE", tick)
-    # logo tags sit under their kind tag: "Watermark: av9.cc" -> "Watermark: pirate"
+    # logo tags sit under their kind tag ("Watermark: av9.cc" -> "Watermark: pirate"),
+    # method tags under "Watermark: removal method"
     moved = 0
     for child, parent in sorted((parents or {}).items()):
         if cfg.dry:
@@ -348,7 +374,7 @@ def apply_tags(stash, cfg, adds, drops, parents=None, start=0.5):
         except StashError as exc:
             log(f"could not put {child!r} under {parent!r}: {exc}", "warning")
     if moved:
-        log(f"Placed {moved} logo tag(s) under their kind tag")
+        log(f"Placed {moved} tag(s) under their parent tag")
 
 
 def retag_from_state(stash, state, cfg):
@@ -363,9 +389,10 @@ def retag_from_state(stash, state, cfg):
         have = {t["name"] for t in s["tags"] if t["name"].startswith(cfg.prefix)}
         if sid not in rows and not have:
             continue
-        labels = [b.get("label") for b in rows.get(sid, [])]
-        parents.update(cfg.parents(labels))
-        want = cfg.wanted(labels)
+        overlays = rows.get(sid, [])
+        labels = [b.get("label") for b in overlays]
+        parents.update(cfg.parents(labels, overlays))
+        want = cfg.wanted(labels, overlays)
         for t in want - have:
             adds.setdefault(t, []).append(str(sid))
         for t in have - want:

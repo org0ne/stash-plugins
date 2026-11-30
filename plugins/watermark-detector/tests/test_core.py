@@ -132,6 +132,44 @@ class CatalogAndTags(unittest.TestCase):
         self.assertEqual(cfg.parents(labels), {"Watermark: av9.cc": "Watermark: pirate"})
         self.assertEqual(plugin.Config({}, {}).parents(labels), {})   # names off
 
+    def test_opacity_solid_vs_see_through(self):
+        def analyse(alpha):
+            # textured frames, like real footage: flat fills (moving_frames'
+            # circles) repeat exactly by chance and would mask see-through
+            rng = np.random.default_rng(3)
+            fr = np.stack([cv2.GaussianBlur(rng.integers(0, 255, (H, W), dtype=np.uint8), (0, 0), 2)
+                           for _ in range(45)])
+            for f in fr:
+                logo = f.copy()
+                cv2.rectangle(logo, (400, 300), (600, 340), 40, -1)
+                cv2.putText(logo, "pirate.cc", (410, 332), cv2.FONT_HERSHEY_SIMPLEX, 1.0, 230, 3, cv2.LINE_AA)
+                box = (slice(300, 341), slice(400, 601))
+                f[box] = (alpha * logo[box] + (1 - alpha) * f[box]).astype(np.uint8)
+            edges = core.edge_stack(fr)
+            pers = core.persistence(fr, edges)
+            b = max(core.find_blobs(pers), key=lambda b: b["px"])
+            return core.opacity(fr, edges, pers, b)
+        solid = analyse(1.0)
+        self.assertEqual(solid["opacity"], "solid")
+        self.assertEqual(solid["on"], 1.0)
+        self.assertEqual(analyse(0.5)["opacity"], "see-through")
+
+    def test_removal_method_tag(self):
+        pirate = dict(name="av9.cc", kind="pirate")
+        stamp = dict(name="IPPA", kind="stamp")
+        solid = dict(label=pirate, opacity="solid")
+        see = dict(label=pirate, opacity="see-through")
+        see_stamp = dict(label=stamp, opacity="see-through")   # kind not tagged
+        cfg = plugin.Config({"tagRemovalMethod": True}, {})
+        self.assertEqual(cfg.method([solid, see_stamp]), "Watermark: remove with ProPainter")
+        self.assertEqual(cfg.method([solid, see]), "Watermark: remove with MiniMax")
+        self.assertIsNone(cfg.method([see_stamp]))
+        self.assertIsNone(cfg.method([dict(label=pirate)]))     # result from before 0.3.0
+        self.assertIsNone(plugin.Config({}, {}).method([see]))  # setting off
+        self.assertEqual(cfg.wanted([pirate], [see]), {"Watermark: pirate", "Watermark: remove with MiniMax"})
+        self.assertEqual(cfg.parents([pirate], [see]),
+                         {"Watermark: remove with MiniMax": "Watermark: removal method"})
+
     def test_blank_settings_use_defaults(self):
         cfg = plugin.Config({"tagKinds": "", "tagPrefix": ""}, {})
         self.assertEqual(cfg.kinds, set(plugin.DEFAULT_KINDS))

@@ -57,6 +57,25 @@ TICKER_HV = (0.9, 3.0)     # horizontal/vertical stroke energy: CJK >= 0.9, Lati
 
 TICKER_LABEL = {"name": "Possible ticker", "kind": "ticker", "score": None}
 
+# opacity: is the background visible through the overlay? Tuned 2026-11-30 on
+# the removal test set (8 scenes, 12 overlays, all right) and on ~220 overlays
+# of 31 catalog logos. Both measures use only the frames where the overlay is
+# on screen (its persistent edges present in >= ON_EDGES of their pixels).
+#   var:    10th-percentile per-pixel temporal std inside the box / median std
+#           in a RING around it. Solid strokes never change (0.00-0.06);
+#           see-through ones change with the scene behind them (0.15-0.8).
+#   repeat: how much of the box repeats pixel-exactly (|diff| < 5) in a frame
+#           from another part of the video, minus the same for the ring.
+#           Solid marks repeat (0.3-0.5) even when the text rotates between a
+#           few variants, which inflates var; see-through ones do not (< 0.27).
+# Errors lean to "see-through": MiniMax removes both kinds, ProPainter smears
+# see-through logos, so a solid mark misread costs only time.
+ON_EDGES = 0.5
+RING = 12
+SEE_VAR = 0.15
+SOLID_REPEAT = 0.30
+REPEAT_GAP = 6       # frames this far apart come from different preview segments
+
 
 # ------------------------------------------------------------------ frames
 
@@ -77,14 +96,21 @@ def read_frames(path: str) -> np.ndarray:
     return a[: n * w * h].reshape(n, h, w)
 
 
-def persistence(frames: np.ndarray) -> np.ndarray:
-    acc = np.zeros(frames.shape[1:], np.float32)
-    for f in frames:
+def edge_stack(frames: np.ndarray) -> np.ndarray:
+    """Per-frame edge maps (bool, same shape as frames)."""
+    out = np.empty(frames.shape, bool)
+    for i, f in enumerate(frames):
         gx = cv2.Sobel(f, cv2.CV_32F, 1, 0, ksize=3)
         gy = cv2.Sobel(f, cv2.CV_32F, 0, 1, ksize=3)
         e = cv2.magnitude(gx, gy)
-        acc += e > max(np.percentile(e, EDGE_PCTL), EDGE_FLOOR)
-    return acc / len(frames)
+        out[i] = e > max(np.percentile(e, EDGE_PCTL), EDGE_FLOOR)
+    return out
+
+
+def persistence(frames: np.ndarray, edges: np.ndarray | None = None) -> np.ndarray:
+    if edges is None:
+        edges = edge_stack(frames)
+    return edges.mean(0, dtype=np.float32)
 
 
 # ---------------------------------------------------------------- overlays
@@ -140,6 +166,37 @@ def is_ticker(b: dict) -> bool:
             and TICKER_HV[0] <= b.get("hv", 0) <= TICKER_HV[1])
 
 
+def opacity(frames: np.ndarray, edges: np.ndarray, pers: np.ndarray, b: dict) -> dict:
+    """On-screen fraction and see-through measures for one overlay (see the
+    constants above). Works on the box plus a ring around it only."""
+    n, H, Wd = frames.shape
+    x, y, w, h = b["x"], b["y"], b["w"], b["h"]
+    m = pers[y:y + h, x:x + w] >= PERSIST
+    pres = edges[:, y:y + h, x:x + w][:, m].mean(1) if m.any() else np.ones(n)
+    on = pres >= ON_EDGES
+    idx = np.flatnonzero(on) if on.sum() >= 4 else np.arange(n)
+    x0, y0, x1, y1 = max(0, x - RING), max(0, y - RING), min(Wd, x + w + RING), min(H, y + h + RING)
+    crop_ = frames[idx, y0:y1, x0:x1].astype(np.int16)
+    inbox = np.zeros((y1 - y0, x1 - x0), bool)
+    inbox[y - y0:y - y0 + h, x - x0:x - x0 + w] = True
+    std = crop_.std(0)
+    ring_std = float(np.median(std[~inbox])) if (~inbox).any() else 0.0
+    var = float(np.percentile(std[inbox], 10)) / (ring_std + 1e-6)
+    box_px, ring_px = crop_[:, inbox], crop_[:, ~inbox]
+    best = []
+    for k, i in enumerate(idx):
+        far = np.abs(idx - i) >= REPEAT_GAP
+        if not far.any():
+            continue
+        same_box = (np.abs(box_px[far] - box_px[k]) < 5).mean(1)
+        same_ring = (np.abs(ring_px[far] - ring_px[k]) < 5).mean(1) if ring_px.size else 0
+        best.append(float((same_box - same_ring).max()))
+    repeat = float(np.median(best)) if best else 0.0
+    see = var >= SEE_VAR and repeat < SOLID_REPEAT
+    return dict(on=round(float(on.mean()), 2), var=round(var, 3), repeat=round(repeat, 3),
+                opacity="see-through" if see else "solid")
+
+
 def analyse_preview(path: str) -> dict:
     """Overlays found in one preview. Each overlay carries its numpy
     fingerprint under "fp" and its median-frame crop under "img"; callers
@@ -147,10 +204,12 @@ def analyse_preview(path: str) -> dict:
     frames = read_frames(path)
     if len(frames) < MIN_FRAMES:
         raise ValueError(f"broken preview: only {len(frames)} frames")
-    pers = persistence(frames)
+    edges = edge_stack(frames)
+    pers = persistence(frames, edges)
     med = np.median(frames, 0).astype(np.uint8)
     blobs = find_blobs(pers)
     for b in blobs:
+        b.update(opacity(frames, edges, pers, b))
         img = crop(med, b)
         b["hv"] = round(stroke_ratio(img), 3)
         b["fp"] = fingerprint(pers, b)

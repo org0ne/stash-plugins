@@ -20,6 +20,9 @@
   const PLUGIN_ID = 'watermark-detector';
   const DEFAULT_PREFIX = 'Watermark: ';
   const KINDS = ['pirate', 'ticker', 'studio', 'stamp', 'subtitle', 'ignore'];
+  // removal-method tags ("Watermark: remove with MiniMax") and their parent
+  const METHOD_PREFIX = 'remove with ';
+  const METHOD_PARENT = 'removal method';
   const POSITIONS = [
     ['bottom-left', 'Bottom left'],
     ['bottom-right', 'Bottom right'],
@@ -101,10 +104,13 @@
     }
     if (!mine.length) return null;
     const kinds = KINDS.filter(k => mine.includes(k));
-    const names = mine.filter(n => !KINDS.includes(n));
+    const method = mine.find(n => n.startsWith(METHOD_PREFIX));
+    const names = mine.filter(n => !KINDS.includes(n) && !n.startsWith(METHOD_PREFIX) && n !== METHOD_PARENT);
+    if (!kinds.length && !names.length) return null;
     const lead = kinds[0] || 'other';
     const title = 'Watermark: ' + (names.length ? names.join(', ') : kinds.join(', '))
-      + (names.length && kinds.length ? ' (' + kinds.join(', ') + ')' : '');
+      + (names.length && kinds.length ? ' (' + kinds.join(', ') + ')' : '')
+      + (method ? '\n' + method.charAt(0).toUpperCase() + method.slice(1) : '');
     return React.createElement(
       'span',
       { key: 'wm-card-badge', className: 'wm-card-badge wm-kind-' + lead, title },

@@ -67,6 +67,42 @@ The badge patches Stash's `SceneCard.Image` component, which already has the
 scene's tags, so it adds no request per card. It reads the tags, not the
 stored results, so a hand-added tag with the prefix shows a badge too.
 
+## Removal method
+
+Tick **Tag Removal Method** to also tag each scene with the tool that can
+remove its watermarks (only those of the kinds you tag):
+
+| tag | when | why |
+| --- | --- | --- |
+| `Watermark: remove with MiniMax` | any of them is see-through | only MiniMax-Remover cleans see-through logos; ProPainter smears them |
+| `Watermark: remove with ProPainter` | all of them are solid | both work; ProPainter is a little faster |
+
+Both sit under `Watermark: removal method`. This comes from a removal test on
+8 scenes (2026-11-30). In that test MiniMax at 6 steps was 10-30% slower than
+ProPainter but needed half the memory.
+
+Whether a mark is see-through is measured from the preview, using only the
+frames where the mark is on screen:
+
+- **var**: how much the mark's own pixels change, relative to the scene
+  around it. Solid strokes never change; see-through ones change with the
+  background.
+- **repeat**: how much of the mark repeats pixel-exactly in a frame from
+  another part of the video. A solid URL that rotates between a few texts
+  changes a lot, but it still repeats.
+
+A mark is see-through when var >= 0.15 and repeat < 0.30. The thresholds were
+checked on ~220 overlays of 31 logos. The rule leans towards MiniMax: a solid
+mark misread only costs time, but a see-through one sent to ProPainter is
+ruined.
+
+Each stored overlay also keeps `on`, the fraction of the preview it is on
+screen. Intermittent marks (98Tang ~0.6) can be removed from those parts
+only.
+
+The measures were added in 0.3.0. Results from older versions have none, so
+run **Scan New Scenes** once after upgrading; it re-analyses the library.
+
 ## Growing the catalog
 
 `wm_detect.py` is the command-line tool for labelling new logos:

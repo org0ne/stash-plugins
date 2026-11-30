@@ -5,7 +5,7 @@ description: >-
   stamps and pirate re-encoder marks from a labelled logo catalog, plus a rule
   for scrolling Chinese ad tickers, and tags each scene with the kinds you
   choose (default "Watermark: pirate" and "Watermark: ticker").
-version: 0.2.0
+version: 0.3.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/watermark-detector
 exec:
   - python
@@ -34,6 +34,16 @@ settings:
     description: >-
       Also add one tag per recognised logo, e.g. "Watermark: av9.cc" or
       "Watermark: 1pondo", for the kinds above. Off: only the kind tags.
+    type: BOOLEAN
+  tagRemovalMethod:
+    displayName: Tag Removal Method
+    description: >-
+      Also tag each scene with how its watermarks (of the kinds above) can be
+      removed: "Watermark: remove with MiniMax" when any of them is
+      see-through (only MiniMax-Remover cleans those), otherwise "Watermark:
+      remove with ProPainter" (solid marks; ProPainter is a little faster,
+      MiniMax also works). Both sit under "Watermark: removal method". Needs
+      results from 0.3.0 or later: run "Scan New Scenes" once after upgrading.
     type: BOOLEAN
   tagPrefix:
     displayName: Tag Prefix
