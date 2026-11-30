@@ -187,8 +187,9 @@ A scene without `upgrade_of` is handled exactly as before.
    (parent), `Jasna-Batch Queue: <preset>` per preset, the four status tags,
    `Jasna-Batch: Restored` and `Jasna-Batch: Output`.
 
-Then tag a scene `Jasna-Batch Queue: LTX` from its page. The hook fires on
-the update, the tag turns into `Jasna-Batch Status: Queued`, and the Stash log says which job it
+Then tag a scene `Jasna-Batch Queue: LTX` from its page. The
+[trigger-tag-gate](../trigger-tag-gate) plugin sees the tag and runs
+**Queue tagged scenes**, the tag turns into `Jasna-Batch Status: Queued`, and the Stash log says which job it
 became. Long jobs are normal (an LTX preset can take hours per film); the
 bridge's `journalctl --user -u stash-jasna-bridge` and `/jasna/health`
 show progress.
@@ -453,8 +454,8 @@ every node is paused) until **Resume**. The pause survives a bridge restart.
 
 - **Check settings** - everything above, writes only tags.
 - **Queue tagged scenes** - submit every scene carrying a trigger tag
-  (scenes tagged while the bridge was down). The hook does the same per
-  scene as it is tagged.
+  (scenes tagged while the bridge was down). trigger-tag-gate runs it
+  whenever a trigger tag is added.
 - **Sync jobs** - match status tags to the bridge's jobs and ingest the
   finished ones. The bridge runs this itself after every job state change
   (`batch.notify_plugin` / `notify_task` in `bridge.toml`); run it by hand
@@ -492,6 +493,10 @@ without scanning, to check the files by hand first.
   interactive; a headless job would stop there), and the per-machine
   activation done.
 - Stash v0.31.x; `stashapp-tools` in Stash's plugin Python.
+- The [trigger-tag-gate](../trigger-tag-gate) plugin, enabled (since 0.12.0).
+  It replaces this plugin's own scene-update hook, which started Python on
+  every scene of every bulk edit. Without it, tagged scenes wait until
+  **Queue tagged scenes** is run by hand.
 - An NFO parser hooked on scene creation, i.e. nfoSceneParser with its
   `Scene.Create.Post` hook enabled, for the NFO -> Stash step.
 

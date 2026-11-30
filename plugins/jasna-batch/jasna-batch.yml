@@ -11,7 +11,7 @@ description: >
   marks the new scene. Every tag the plugin writes starts with "Jasna-Batch".
   Several bridges (one per GPU host) share the work.
 url: https://github.com/org0ne/stash-plugins
-version: 0.11.1
+version: 0.12.0
 
 exec:
   - python
@@ -24,15 +24,10 @@ ui:
     # one per node) into the "Queue page" setting below.
     - jasna-batch-ui.js
 
-hooks:
-  - name: Queue on tag
-    description: >
-      Runs after every scene update. If the scene carries a
-      "Jasna-Batch Queue: <preset>" tag, the job is submitted to the bridge,
-      the trigger tag is removed and "Jasna-Batch Status: Queued" added. Any
-      other update is a no-op.
-    triggeredBy:
-      - Scene.Update.Post
+# No hook of its own since 0.12.0: the trigger-tag-gate plugin (JS, runs
+# inside Stash) watches scene updates and runs "Queue tagged scenes" when a
+# trigger tag appears. A Python hook here cost a Python start-up per scene
+# of every bulk edit.
 
 tasks:
   - name: Check settings
@@ -47,9 +42,9 @@ tasks:
       mode: check
   - name: Queue tagged scenes
     description: >
-      Submit every scene carrying a "Jasna-Batch Queue: <preset>" tag (for scenes tagged
-      while the bridge was down, or before the hook existed). Same as the
-      hook, for all tagged scenes at once.
+      Submit every scene carrying a "Jasna-Batch Queue: <preset>" tag. The
+      trigger-tag-gate plugin runs this automatically when a trigger tag is
+      added; run it by hand for scenes tagged while the bridge was down.
     defaultArgs:
       mode: queue
   - name: Queue tagged scenes (dry run)

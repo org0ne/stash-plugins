@@ -1,0 +1,21 @@
+name: Trigger Tag Gate
+description: >-
+  One in-process scene-update hook that starts the jasna-batch and WhisperJAV
+  Fleet tasks only when a scene carries one of their trigger tags. Replaces
+  those plugins' own Python hooks, which cost a Python start-up on every
+  scene of every bulk edit. Required by jasna-batch 0.12+ and WhisperJAV
+  Fleet 0.4+.
+version: 0.1.0
+url: https://github.com/org0ne/stash-plugins/tree/main/plugins/trigger-tag-gate
+exec:
+  - trigger-tag-gate.js
+interface: js
+
+hooks:
+  - name: Start tasks for trigger tags
+    description: >-
+      After a scene update that touched tags: if the scene carries a
+      "Jasna-Batch Queue: <preset>" or the WhisperJAV Fleet trigger tag, queue
+      that plugin's task. Every other update returns at once.
+    triggeredBy:
+      - Scene.Update.Post
