@@ -38,7 +38,7 @@ from stashapi.stashapp import StashInterface
 import censored_archiver_core as core
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.2.0"
+PLUGIN_VERSION = "0.2.1"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"

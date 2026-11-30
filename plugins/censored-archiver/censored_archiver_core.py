@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import os
+import re
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 VIDEO_EXTS = {".mp4", ".mkv", ".avi", ".wmv", ".mov", ".m4v", ".ts", ".m2ts", ".mpg", ".mpeg", ".flv",
@@ -16,6 +17,10 @@ VIDEO_EXTS = {".mp4", ".mkv", ".avi", ".wmv", ".mov", ".m4v", ".ts", ".m2ts", ".
 # (Censored / Censored HD / ABP-984 ... /). Anything shallower is a grouping
 # folder full of other scenes and is never moved.
 MIN_FOLDER_DEPTH = 2
+# The NAS share refuses to create a folder whose name is over 214 bytes (Samba
+# with fruit + streams_xattr, 2026-11-29), though older ones that long exist.
+# A destination folder is shortened to this many.
+MAX_NAME_BYTES = 200
 
 
 def is_video(name: str) -> bool:
@@ -103,7 +108,21 @@ def archive_destination(folder: str, censored_roots: Iterable[str],
     if depth < MIN_FOLDER_DEPTH:
         return None, (f"only {depth} level(s) below {root}; a scene's own folder is at least "
                       f"{MIN_FOLDER_DEPTH} deep, so this one holds other scenes")
+    rel = "/".join(short_name(part) for part in rel.split("/"))
     return os.path.join(clean_dir(archive_root), os.path.basename(root), rel), ""
+
+
+def short_name(name: str, limit: int = MAX_NAME_BYTES) -> str:
+    """`name` cut to `limit` UTF-8 bytes: the middle goes, marked "...", and a
+    closing "(...)" (the release date) is kept, so the code at the front and
+    the date at the end stay."""
+    if len(name.encode()) <= limit:
+        return name
+    m = re.search(r" \([^()]*\)$", name)
+    tail = m.group(0) if m and len(m.group(0).encode()) < limit // 2 else ""
+    room = limit - len(tail.encode()) - 3
+    head = name[:len(name) - len(tail)].encode()[:room].decode(errors="ignore").rstrip(" .,-_")
+    return head + "..." + tail
 
 
 # ---------------------------------------------------------------------------

@@ -34,6 +34,16 @@ class Paths(unittest.TestCase):
         dest, _ = core.archive_destination(f"{R}/Web Censored/Web Censored SD/X/", CEN, f"{R}/Archived")
         self.assertEqual(dest, f"{R}/Archived/Web Censored/Web Censored SD/X")
 
+    def test_a_long_folder_name_is_shortened_keeping_the_date(self):
+        name = "FSET-347 " + "Shizuku Hasegawa, " * 12 + "and more (01-07-2012)"
+        dest, _ = core.archive_destination(f"{R}/Censored/Censored HD/{name}", CEN, f"{R}/Archived")
+        short = os.path.basename(dest)
+        self.assertLessEqual(len(short.encode()), core.MAX_NAME_BYTES)
+        self.assertTrue(short.startswith("FSET-347 Shizuku Hasegawa"))
+        self.assertTrue(short.endswith("... (01-07-2012)"))
+        self.assertEqual(core.short_name("ABC-001 " + "ü" * 150), "ABC-001 " + "ü" * 94 + "...")
+        self.assertEqual(core.short_name("short (2020)"), "short (2020)")
+
     def test_shallow_folders_never_move(self):
         for folder in (f"{R}/Censored", f"{R}/Censored/Censored HD"):
             dest, why = core.archive_destination(folder, CEN, f"{R}/Archived")
