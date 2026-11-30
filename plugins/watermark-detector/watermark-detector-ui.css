@@ -1,0 +1,52 @@
+/* Watermark Detector — scene-card badge. Visibility and corner come from
+   html[data-wm-badge] and html[data-wm-badge-pos], set by the script. */
+
+.wm-card-badge {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: calc(100% - 1.6rem);
+  padding: 0.15rem 0.55rem 0.25rem;
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--wm-badge-color, #f8f8f2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-transform: capitalize;
+  pointer-events: none; /* never steal the preview scrubber's clicks */
+}
+
+.wm-card-badge__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wm-card-badge .fa-icon {
+  margin: 0;
+  font-size: 0.85em;
+}
+
+html[data-wm-badge="on"] .wm-card-badge { display: inline-flex; }
+
+/* Corners. Bottom offsets match the specs overlay (duration/resolution). */
+html[data-wm-badge-pos="bottom-left"] .wm-card-badge,
+html:not([data-wm-badge-pos]) .wm-card-badge { left: 0.8rem; bottom: 1.1rem; }
+html[data-wm-badge-pos="bottom-right"] .wm-card-badge { right: 0.8rem; bottom: 1.1rem; }
+html[data-wm-badge-pos="top-left"] .wm-card-badge { left: 0.8rem; top: 0.6rem; }
+html[data-wm-badge-pos="top-right"] .wm-card-badge { right: 0.8rem; top: 0.6rem; }
+
+/* Bottom-right shares the corner with the specs overlay: sit above it. */
+html[data-wm-badge-pos="bottom-right"] .wm-card-badge { bottom: 2.7rem; }
+
+/* Colour by the most serious kind on the scene. */
+.wm-card-badge.wm-kind-pirate { --wm-badge-color: var(--jl-danger, #ff6e6e); }
+.wm-card-badge.wm-kind-ticker { --wm-badge-color: #ffb86c; }
+.wm-card-badge.wm-kind-studio,
+.wm-card-badge.wm-kind-stamp,
+.wm-card-badge.wm-kind-subtitle,
+.wm-card-badge.wm-kind-ignore,
+.wm-card-badge.wm-kind-other { --wm-badge-color: #f8f8f2; }

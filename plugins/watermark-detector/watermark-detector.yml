@@ -5,7 +5,7 @@ description: >-
   stamps and pirate re-encoder marks from a labelled logo catalog, plus a rule
   for scrolling Chinese ad tickers, and tags each scene with the kinds you
   choose (default "Watermark: pirate" and "Watermark: ticker").
-version: 0.1.0
+version: 0.2.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/watermark-detector
 exec:
   - python
@@ -53,6 +53,25 @@ settings:
     description: >-
       Analyse and log what would be tagged, without changing any scene.
     type: BOOLEAN
+  showCardBadge:
+    displayName: Show Thumbnail Badge
+    description: >-
+      Draw a small badge (e.g. "pirate", "ticker") on the thumbnail of every
+      scene card that carries a watermark tag. Hover it for the logo names.
+      Takes effect at once.
+    type: BOOLEAN
+  cardBadgePosition:
+    displayName: Thumbnail Badge Corner
+    description: >-
+      bottom-left (default), bottom-right, top-left or top-right. Shown as a
+      dropdown on this page.
+    type: STRING
+
+ui:
+  javascript:
+    - watermark-detector-ui.js
+  css:
+    - watermark-detector-ui.css
 
 hooks:
   - name: Queue Scanned Scene

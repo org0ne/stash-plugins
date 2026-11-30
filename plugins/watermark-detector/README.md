@@ -54,6 +54,19 @@ Tags starting with the prefix (default `Watermark: `) belong to the plugin.
 It adds and removes them to match the latest result. Scenes whose analysis
 fails keep their tags.
 
+## Thumbnail badge
+
+Tick **Show Thumbnail Badge** to draw a small badge on the thumbnail of every
+scene card that carries one of this plugin's tags. The badge names the kinds
+("Pirate · Ticker") and is coloured by the most serious one; hover it to see
+the logo names. **Thumbnail Badge Corner** (a dropdown in the plugin's
+settings) picks the corner: bottom left by default, or bottom right, top
+left, top right. Both settings take effect at once, without a reload.
+
+The badge patches Stash's `SceneCard.Image` component, which already has the
+scene's tags, so it adds no request per card. It reads the tags, not the
+stored results, so a hand-added tag with the prefix shows a badge too.
+
 ## Growing the catalog
 
 `wm_detect.py` is the command-line tool for labelling new logos:
