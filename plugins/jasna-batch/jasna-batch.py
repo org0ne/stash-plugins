@@ -257,18 +257,38 @@ class Bridge:
 # ---------------------------------------------------------------------------
 
 class Tags:
-    """Case-insensitive name -> id over every tag, loaded once; creates on
-    demand (never in a dry run)."""
+    """Case-insensitive name -> id over every tag, loaded on first use;
+    creates on demand (never in a dry run).
+
+    Loading every tag is a ~0.4 s, 450 KB request on a large library. The
+    Scene.Update.Post hook runs once per scene of every bulk edit and almost
+    always has nothing to do, so it must not pay for this up front."""
 
     def __init__(self, stash: StashInterface, dry_run: bool):
         self.stash = stash
         self.dry_run = dry_run
-        self._ids: Dict[str, str] = {}
-        self._parents: Dict[str, List[str]] = {}
-        for tag in stash.find_tags(fragment="id name parents { id }") or []:
-            self._ids.setdefault(tag["name"].strip().lower(), tag["id"])
-            self._parents[tag["id"]] = [p["id"] for p in tag.get("parents") or []]
+        self._loaded = False
+        self._ids_map: Dict[str, str] = {}
+        self._parents_map: Dict[str, List[str]] = {}
         self.created: List[str] = []
+
+    def _load(self) -> None:
+        if self._loaded:
+            return
+        for tag in self.stash.find_tags(fragment="id name parents { id }") or []:
+            self._ids_map.setdefault(tag["name"].strip().lower(), tag["id"])
+            self._parents_map[tag["id"]] = [p["id"] for p in tag.get("parents") or []]
+        self._loaded = True
+
+    @property
+    def _ids(self) -> Dict[str, str]:
+        self._load()
+        return self._ids_map
+
+    @property
+    def _parents(self) -> Dict[str, List[str]]:
+        self._load()
+        return self._parents_map
 
     def get(self, name: str) -> Optional[str]:
         return self._ids.get(name.strip().lower())
@@ -573,8 +593,12 @@ class Run:
     # -- queueing ----------------------------------------------------------
 
     def triggers_on(self, scene: dict) -> List[core.Preset]:
+        """Presets whose trigger tag the scene carries. A pre-0.5.0 trigger
+        name counts too: ensure_tag_tree renames that tag in place (same id),
+        so matching the old name before the rename is the same answer."""
         names = {n.lower() for n in scene_tag_names(scene)}
-        return [p for p in self.cfg.presets if p.tag.lower() in names]
+        return [p for p in self.cfg.presets
+                if p.tag.lower() in names or core.legacy_trigger_tag(p.name).lower() in names]
 
     def upgrade_of(self, scene: dict) -> Optional[Upgrade]:
         """The copy this scene replaces, if jav-scout linked one (Upgrade)."""
@@ -676,13 +700,18 @@ class Run:
         scene_id = context.get("id")
         if not scene_id:
             return
+        # This hook runs once per scene of every bulk edit, so the no-op path
+        # must stay cheap: no tag-map load, no tag tree, one scene lookup.
+        fields = context.get("inputFields")
+        if fields and "tag_ids" not in fields:
+            return  # the edit did not touch tags, so it cannot have added a trigger
         scene = self.stash.find_scene(scene_id, fragment=SCENE_FRAGMENT)
         if not scene:
             return
-        self.ensure_tag_tree()   # no Stash call once the tags exist; renames pre-0.5.0 triggers
         presets = self.triggers_on(scene)
         if not presets:
             return  # every other scene edit: nothing to do
+        self.ensure_tag_tree()   # renames pre-0.5.0 triggers; creates missing status tags
         if not self.cfg.target_root:
             log.error("Target root is not set (Settings > Plugins > Jasna Batch); the trigger tag is kept")
             return
