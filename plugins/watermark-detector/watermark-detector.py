@@ -32,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 PLUGIN_ID = "watermark-detector"
-DETECTOR_VERSION = 2           # bump when wm_core changes what it finds (2: opacity, on-screen)
+DETECTOR_VERSION = 3           # bump when wm_core changes what it finds (2: opacity, on-screen; 3: wider ticker zone)
 DEFAULT_KINDS = ("pirate", "ticker")
 DEFAULT_PREFIX = "Watermark: "
 TASK_PENDING_TTL = 6 * 3600    # a queued task older than this is assumed lost

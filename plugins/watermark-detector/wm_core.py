@@ -45,10 +45,14 @@ MATCH_SIM = 0.72     # correlation needed to call two overlays the same logo; sa
                      # logo scores 0.8-0.98, different text bars in one corner 0.6-0.68
 MATCH_POS = 0.08     # ...and centres within this fraction of the frame
 
-# ticker rule (CJK ad band at the frame edge). Known tickers: 32 of 33 caught.
-# Bold Latin studio URLs can also pass; catalog them as studio and the
-# catalog match wins.
-TICKER_EDGE = 0.07         # centre within this fraction of the top or bottom
+# ticker rule (CJK ad band near the top or in the lower quarter). Known
+# tickers: 32 of 33 caught. Bold Latin studio URLs can also pass; catalog them
+# as studio and the catalog match wins. 2026-12-02: the zone was the outer 7%;
+# 13 ad bands sat just inside it (top 7.3-7.7%) or were raised off the bottom
+# (79-89%, e.g. vip0078.com on BEB-086). The wider zone also took in 7 studio
+# lines (Aquarium, Tokyo-Hot, Neo-Heaven.com, a title), now catalogued.
+TICKER_TOP = 0.10          # centre at most this far down...
+TICKER_BOTTOM = 0.75       # ...or at least this far down
 TICKER_MIN_ASPECT = 7.0
 TICKER_H = (14, 30)        # px at 640 wide; Tokyo-Hot style copyright lines are 10-12
 TICKER_MIN_W = 130
@@ -159,7 +163,7 @@ def stroke_ratio(gray: np.ndarray) -> float:
 
 
 def is_ticker(b: dict) -> bool:
-    return ((b["cy"] <= TICKER_EDGE or b["cy"] >= 1 - TICKER_EDGE)
+    return ((b["cy"] <= TICKER_TOP or b["cy"] >= TICKER_BOTTOM)
             and b["aspect"] >= TICKER_MIN_ASPECT
             and TICKER_H[0] <= b["h"] <= TICKER_H[1]
             and b["w"] >= TICKER_MIN_W

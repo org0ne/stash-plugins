@@ -21,9 +21,9 @@ logo or IPPA stamp, so tagging those is opt-in.
 - **Detection:** Stash's preview is 12 short segments from across the video. In
   about 45 sampled frames, edges that stay in the same place are overlays and
   content washes out. Each overlay is fingerprinted and matched against
-  `catalog/` (52 labelled logos, about 600 templates).
+  `catalog/` (62 labelled logos, about 620 templates).
 - **Ticker rule:** an overlay that no catalog entry matches counts as a possible
-  ticker when it is a thin (14-30 px), wide band hugging the frame edge whose
+  ticker when it is a thin (14-30 px), wide band in the top tenth or the bottom quarter of the frame whose
   strokes are mostly horizontal, as CJK text is (Latin text is mostly vertical).
   Ticker text changes from file to file, so templates cannot catch these.
   Bold Latin studio URLs can still pass; add them to the catalog as `studio`
@@ -124,7 +124,7 @@ Then run **Scan New Scenes** in Stash. A catalog change makes every scene
   Regenerate the preview.
 - Faint, see-through marks and intro or outro splash cards (on one
   segment only) do not persist long enough and are missed.
-- One-off tickers in Latin script, or tickers away from the frame edge, are
+- One-off tickers in Latin script, or tickers in the middle of the frame, are
   not covered by the rule.
 - Thin one-line URL bars can be matched to the wrong *name* (scores under
   about 0.84); the *kind* was right in every case checked.

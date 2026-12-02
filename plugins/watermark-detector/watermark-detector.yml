@@ -5,7 +5,7 @@ description: >-
   stamps and pirate re-encoder marks from a labelled logo catalog, plus a rule
   for scrolling Chinese ad tickers, and tags each scene with the kinds you
   choose (default "Watermark: pirate" and "Watermark: ticker").
-version: 0.3.0
+version: 0.3.1
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/watermark-detector
 exec:
   - python

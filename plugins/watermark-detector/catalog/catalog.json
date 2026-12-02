@@ -4438,6 +4438,17 @@
      "h": 12
     },
     "src": "k0695_aoi_yuki_fn.wmv"
+   },
+   {
+    "fp": "Tokyo-Hot_13902_0.npy",
+    "box": {
+     "cx": 0.566,
+     "cy": 0.904,
+     "aspect": 20.75,
+     "w": 415,
+     "h": 20
+    },
+    "src": "13902_0"
    }
   ]
  },
@@ -7048,6 +7059,124 @@
      "h": 23
     },
     "src": "34480_0"
+   }
+  ]
+ },
+ {
+  "name": "Aquarium",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Aquarium_12602_0.npy",
+    "box": {
+     "cx": 0.802,
+     "cy": 0.851,
+     "aspect": 12.76,
+     "w": 217,
+     "h": 17
+    },
+    "src": "12602_0"
+   },
+   {
+    "fp": "Aquarium_12603_0.npy",
+    "box": {
+     "cx": 0.802,
+     "cy": 0.851,
+     "aspect": 12.76,
+     "w": 217,
+     "h": 17
+    },
+    "src": "12603_0"
+   },
+   {
+    "fp": "Aquarium_12604_0.npy",
+    "box": {
+     "cx": 0.802,
+     "cy": 0.843,
+     "aspect": 12.76,
+     "w": 217,
+     "h": 17
+    },
+    "src": "12604_0"
+   },
+   {
+    "fp": "Aquarium_12607_0.npy",
+    "box": {
+     "cx": 0.802,
+     "cy": 0.844,
+     "aspect": 11.94,
+     "w": 215,
+     "h": 18
+    },
+    "src": "12607_0"
+   }
+  ]
+ },
+ {
+  "name": "Neo-Heaven.com",
+  "kind": "studio",
+  "templates": [
+   {
+    "fp": "Neo-Heaven.com_11270_1.npy",
+    "box": {
+     "cx": 0.802,
+     "cy": 0.837,
+     "aspect": 10.38,
+     "w": 218,
+     "h": 21
+    },
+    "src": "11270_1"
+   }
+  ]
+ },
+ {
+  "name": "Title text (JFY)",
+  "kind": "ignore",
+  "templates": [
+   {
+    "fp": "Title_text__JFY__9716_0.npy",
+    "box": {
+     "cx": 0.476,
+     "cy": 0.855,
+     "aspect": 9.56,
+     "w": 239,
+     "h": 25
+    },
+    "src": "9716_0"
+   }
+  ]
+ },
+ {
+  "name": "KISSJAV.COM",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "KISSJAV.COM_5676_0.npy",
+    "box": {
+     "cx": 0.866,
+     "cy": 0.924,
+     "aspect": 7.21,
+     "w": 137,
+     "h": 19
+    },
+    "src": "5676_0"
+   }
+  ]
+ },
+ {
+  "name": "AVSP2P / bitspirit",
+  "kind": "pirate",
+  "templates": [
+   {
+    "fp": "AVSP2P___bitspirit_8472_0.npy",
+    "box": {
+     "cx": 0.798,
+     "cy": 0.867,
+     "aspect": 7.19,
+     "w": 187,
+     "h": 26
+    },
+    "src": "8472_0"
    }
   ]
  }
