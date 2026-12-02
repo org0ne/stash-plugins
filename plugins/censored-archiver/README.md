@@ -160,6 +160,20 @@ plugin, through `runPluginOperation`:
 - The result comes back as JSON: the output path, container, size, runtime,
   the subtitle files written, and how many part files were trashed or deleted.
 
+## Place and unstage modes (for jav-scout)
+
+An upgrade accepted in jav-scout with "join the parts" is joined from copies
+in a staging folder (`<NAS folder>/_join/<ID>/`) into its `joined/`
+subfolder: join mode allows that target outside the censored roots only for
+copies, inside their own folder. javinizer then organizes the joined file in
+the staging folder, and `place` moves that one-video folder (`source`) to
+`target` under a censored root, with the joined subtitles
+(`<extras_name>.<lang>.srt` in `extras_folder`) renamed after the video.
+Nothing is overwritten: a target that exists and isn't empty is refused.
+`unstage` deletes the staging folder. Both only touch folders inside a
+`_join` folder and outside every Stash library and the trash. Moves get an
+undo log line (mode `place`).
+
 ## Tests
 
 ```

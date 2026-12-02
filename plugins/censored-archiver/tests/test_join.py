@@ -257,6 +257,40 @@ class JoinMode(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(target)), ["X-2.mp4", "X-2.nfo", "extrafanart", "fanart.jpg"])
         self.assertEqual(os.listdir(os.path.join(target, "extrafanart")), ["fanart1.jpg"])
 
+    def run_mode(self, stash, mode, **args):
+        settings = {"censoredRoots": self.censored, "referenceRoots": "/nowhere", "archiveRoot": self.trash,
+                    "logFile": os.path.join(self.root, "undo.jsonl")}
+        cfg = self.plugin.Config(settings, {"mode": mode, "trash_root": self.trash, **args})
+        return json.loads(getattr(self.plugin.Run(stash, cfg), mode)())
+
+    def test_an_upgrade_is_joined_in_staging_then_placed_after_javinizer(self):
+        staging = os.path.join(self.root, "Downloads", "_join", "X-3")
+        os.makedirs(staging)
+        for n in ("X-3 A.mp4", "X-3 B.mp4"):
+            clip(os.path.join(staging, n))
+            write(os.path.join(staging, n[:-4] + ".en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nhi\n")
+        stash = FakeStash(self.sorted, {})
+        joined = os.path.join(staging, "joined")
+        r = self.run_join(stash, folder=staging, parts=["X-3 A.mp4", "X-3 B.mp4"], name="X-3", target=joined,
+                          copies=True)
+        self.assertEqual(r["output"], os.path.join(joined, "X-3.mp4"))
+        self.assertEqual(sorted(os.listdir(staging)), ["joined"])          # copies deleted, staging kept
+        # javinizer organizes the joined file inside staging (here: by hand)
+        org = os.path.join(staging, "organized", "X-3 Someone - Title (2020-01-01)")
+        os.makedirs(org)
+        shutil.move(os.path.join(joined, "X-3.mp4"), os.path.join(org, "X-3.mp4"))
+        write(os.path.join(org, "X-3.nfo"), "<movie/>")
+        target = os.path.join(self.censored, "Censored HD", "X-3 Someone - Title (2020-01-01)")
+        with self.assertRaises(SystemExit):                                # not a staging folder
+            self.run_mode(stash, "place", source=os.path.join(self.censored, "x"), target=target)
+        r = self.run_mode(stash, "place", source=org, target=target, extras_folder=joined, extras_name="X-3")
+        self.assertEqual(r["video"], os.path.join(target, "X-3.mp4"))
+        self.assertEqual(sorted(os.listdir(target)), ["X-3.en.srt", "X-3.mp4", "X-3.nfo"])
+        with self.assertRaises(SystemExit):                                # a library folder is never deleted
+            self.run_mode(stash, "unstage", folder=target)
+        self.run_mode(stash, "unstage", folder=staging)
+        self.assertFalse(os.path.exists(staging))
+
     def test_parts_that_differ_stop_before_anything_changes(self):
         folder = os.path.join(self.censored, "Censored SD", "X-3 x")
         os.makedirs(folder)

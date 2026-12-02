@@ -24,7 +24,16 @@ Invoked by Stash with a JSON payload on stdin:
    "name": "X", "target": "...", "trash_root": "...", "copies": bool, "dry_run": bool}}
   (join: jav-scout's Multi-part page; the parts are joined into <target>/<name>.mp4|.mkv
   with their subtitles, then trashed like the trash mode, or deleted when
-  they are copies; the result comes back as JSON)
+  they are copies; the result comes back as JSON. Copies may be joined into
+  a subfolder of their own staging folder, for an upgrade javinizer then
+  organizes there)
+  {"server_connection": {...}, "args": {"mode": "place", "source": "...", "target": "...",
+   "extras_folder": "...", "extras_name": "X"}}
+  (place: jav-scout's upgrade Accept with "join the parts"; the folder javinizer
+  organized in the staging folder moves to <target> under a censored root,
+  with the joined file's subtitles renamed after the video)
+  {"server_connection": {...}, "args": {"mode": "unstage", "folder": ".../_join/X"}}
+  (unstage: deletes a staging folder of jav-scout's, outside every library)
 
 Everything that needs no Stash lives in censored_archiver_core.py.
 """
@@ -44,7 +53,7 @@ import censored_archiver_core as core
 import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.3.0"
+PLUGIN_VERSION = "0.4.0"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -290,7 +299,8 @@ class Run:
             raise SystemExit("join needs folder, two or more parts and a plain name")
         if any("/" in p for p in parts):
             raise SystemExit("parts are file names in the folder")
-        if not core.covering_root(target, cfg.censored_roots):
+        staged = copies and target != folder and target.startswith(folder + "/")   # into its own staging folder
+        if not staged and not core.covering_root(target, cfg.censored_roots):
             raise SystemExit(f"target {target} is not under a censored root")
         if not copies:
             if not core.covering_root(folder, cfg.censored_roots):
@@ -360,7 +370,7 @@ class Run:
 
         mine = {n for files in own.values() for n in files}
         moved_other: List[Tuple[str, str]] = []
-        if target != folder:                  # the shared files go with the movie
+        if target != folder and not staged:   # the shared files go with the movie
             for src, dst in core.plan_archive(folder, target)[0]:
                 if os.path.basename(src) in mine and os.path.dirname(src) == folder:
                     continue
@@ -381,7 +391,7 @@ class Run:
             moved_files, trashed = self.trash_part_files(folder, sorted(mine), set(parts))
             record.update(files=moved_files, sidecars=[[s, d] for s, d in trashed])
             result["trashed"] = len(moved_files) + len(trashed)
-        if target != folder:
+        if target != folder and not staged:
             left = core.remove_empty_dirs(folder)
             if left:
                 log.warning(f"  {folder} kept: {', '.join(left[:5])}")
@@ -390,6 +400,71 @@ class Run:
         log.info(f"Joined {len(parts)} parts into {out} ({os.path.getsize(out) >> 20} MiB, {len(subs)} subtitle "
                  f"file(s)); the parts {'are deleted' if copies else 'are in the trash'}")
         return json.dumps(result)
+
+    def _staging(self, path: str, what: str) -> None:
+        """A staging folder of jav-scout's: inside a _join folder, outside every
+        censored root, the trash and every Stash library."""
+        if "/_join/" not in path + "/":
+            raise SystemExit(f"{what} {path} is not in a _join staging folder")
+        roots = list(self.cfg.censored_roots) + ([self.cfg.trash_root] if self.cfg.trash_root else [])
+        if core.covering_root(path, roots) or core.covering_root(path, self.library_paths()):
+            raise SystemExit(f"{what} {path} is inside a Stash library or the trash")
+
+    def place(self) -> str:
+        """Move the folder javinizer organized in a staging folder (`source`)
+        to `target` under a censored root, and the joined file's subtitles
+        (<extras_name>.<lang>.srt... in `extras_folder`) in beside the video,
+        renamed after it. Nothing is overwritten. Returns JSON {video, files}."""
+        cfg, a = self.cfg, self.cfg.args
+        source = core.clean_dir(core.unquote(str(a.get("source") or "")))
+        target = core.clean_dir(core.unquote(str(a.get("target") or "")))
+        extras = core.clean_dir(core.unquote(str(a.get("extras_folder") or "")))
+        base = str(a.get("extras_name") or "").strip()
+        if not source or not target:
+            raise SystemExit("place needs source and target")
+        self._staging(source, "source")
+        if extras:
+            self._staging(extras, "extras_folder")
+        if not core.covering_root(target, cfg.censored_roots):
+            raise SystemExit(f"target {target} is not under a censored root")
+        if not os.path.isdir(source):
+            raise SystemExit(f"{source} is not there")
+        videos = [n for n in sorted(os.listdir(source)) if core.is_video(n)]
+        if len(videos) != 1:
+            raise SystemExit(f"{source} holds {len(videos)} videos; place moves a folder with one")
+        if os.path.isdir(target) and os.listdir(target):
+            raise SystemExit(f"{target} exists and isn't empty")
+        stem = os.path.splitext(videos[0])[0]
+        moves = [(os.path.join(source, n), os.path.join(target, n)) for n in sorted(os.listdir(source))]
+        if extras and base and os.path.isdir(extras):
+            for n in sorted(os.listdir(extras)):
+                if n.startswith(base + ".") and not core.is_video(n) and not n.endswith(".nfo"):
+                    dst = os.path.join(target, stem + n[len(base):])
+                    if dst not in {d for _, d in moves}:
+                        moves.append((os.path.join(extras, n), dst))
+        if cfg.dry_run:
+            return json.dumps({"video": os.path.join(target, videos[0]), "files": len(moves), "dry_run": True})
+        os.makedirs(target, exist_ok=True)
+        for src, dst in moves:
+            shutil.move(src, dst)
+        core.remove_empty_dirs(source)
+        self.write_log({"mode": "place", "source_folder": source, "destination_folder": target,
+                        "files": [[s, d] for s, d in moves]})
+        log.info(f"Placed {videos[0]} and {len(moves) - 1} other file(s) in {target}")
+        return json.dumps({"video": os.path.join(target, videos[0]), "files": len(moves)})
+
+    def unstage(self) -> str:
+        """Delete a staging folder of jav-scout's (see _staging)."""
+        folder = core.clean_dir(core.unquote(str(self.cfg.args.get("folder") or "")))
+        if not folder:
+            raise SystemExit("unstage needs folder")
+        self._staging(folder, "folder")
+        if os.path.basename(os.path.dirname(folder)) != "_join":
+            raise SystemExit(f"{folder} is not a folder directly in _join")
+        if os.path.isdir(folder) and not self.cfg.dry_run:
+            shutil.rmtree(folder)
+            log.info(f"Deleted the staging folder {folder}")
+        return json.dumps({"deleted": folder})
 
     def trash_part_files(self, folder: str, names: List[str], videos: set) -> Tuple[List[dict], List[Tuple[str, str]]]:
         """Move these files of `folder` to the trash root, mirrored like the
@@ -552,6 +627,10 @@ def main() -> None:
                 output = run.join()
             except jc.JoinError as err:
                 raise SystemExit(str(err)) from err
+        elif cfg.mode == "place":
+            output = run.place()
+        elif cfg.mode == "unstage":
+            output = run.unstage()
         else:
             raise SystemExit(f"Unknown task mode {cfg.mode!r}.")
     except SystemExit as exc:
