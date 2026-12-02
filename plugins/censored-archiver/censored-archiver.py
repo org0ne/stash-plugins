@@ -20,6 +20,11 @@ Invoked by Stash with a JSON payload on stdin:
   {"server_connection": {...}, "args": {"mode": "trash", "scene_ids": "1,2", "trash_root": "...", "dry_run": bool}}
   (trash: jav-scout's upgrade Accept, through runPluginOperation; the named
   scenes' censored folders move to the trash root, mirrored like the archive)
+  {"server_connection": {...}, "args": {"mode": "join", "folder": "...", "parts": ["X-pt1.wmv", ...],
+   "name": "X", "target": "...", "trash_root": "...", "copies": bool, "dry_run": bool}}
+  (join: jav-scout's Multi-part page; the parts are joined into <target>/<name>.mp4|.mkv
+  with their subtitles, then trashed like the trash mode, or deleted when
+  they are copies; the result comes back as JSON)
 
 Everything that needs no Stash lives in censored_archiver_core.py.
 """
@@ -36,9 +41,10 @@ import stashapi.log as log
 from stashapi.stashapp import StashInterface
 
 import censored_archiver_core as core
+import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.2.1"
+PLUGIN_VERSION = "0.3.0"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -63,6 +69,7 @@ class Config:
         self.trash_root = core.clean_dir(core.unquote(str(args.get("trash_root") or "")))
         self.mode = (args.get("mode") or "check").strip().lower()
         self.dry_run = bool(args.get("dry_run"))
+        self.args = args
 
     def problems(self) -> List[str]:
         out = []
@@ -257,6 +264,173 @@ class Run:
             log.info(f"Clean queued for {len(moved)} old folder(s) (job {job})")
         log.info(f"Trash{tag}: {len(moved)} folder(s) {'would move' if cfg.dry_run else 'moved'} to {cfg.trash_root}")
 
+    # -- join --------------------------------------------------------------
+
+    def join(self) -> str:
+        """Join a movie's parts into one file in `target` (a Censored HD/SD/VGA
+        folder): the video by copying streams, each subtitle set merged with
+        the parts' runtimes as offsets, part 1's NFO as <name>.nfo. A joined
+        file is checked (runtime, streams, size, the joins decode) before
+        anything else happens. Then the parts and their own files (subtitles,
+        NFO, transcripts) go to the trash root like the trash mode (videos
+        through moveFiles, the rest by rename, an undo log line), or are
+        deleted when they are copies (from PikPak, staged outside Stash). Files
+        the parts share (art, extrafanart/) move along when the target is
+        another folder. Returns the result as JSON for jav-scout."""
+        cfg, a = self.cfg, self.cfg.args
+        folder = core.clean_dir(core.unquote(str(a.get("folder") or "")))
+        target = core.clean_dir(core.unquote(str(a.get("target") or ""))) or folder
+        name = str(a.get("name") or "").strip()
+        raw = a.get("parts") or []
+        parts = [str(x) for x in (json.loads(raw) if isinstance(raw, str) else raw)]
+        copies = bool(a.get("copies"))
+        if not cfg.censored_roots:
+            raise SystemExit("Censored roots is not set (Settings > Plugins > Censored Archiver).")
+        if not folder or len(parts) < 2 or not name or "/" in name or name.startswith("."):
+            raise SystemExit("join needs folder, two or more parts and a plain name")
+        if any("/" in p for p in parts):
+            raise SystemExit("parts are file names in the folder")
+        if not core.covering_root(target, cfg.censored_roots):
+            raise SystemExit(f"target {target} is not under a censored root")
+        if not copies:
+            if not core.covering_root(folder, cfg.censored_roots):
+                raise SystemExit(f"{folder} is not under a censored root")
+            if not cfg.trash_root:
+                raise SystemExit("join needs trash_root for the parts")
+            if core.nesting_problems({"censored": cfg.censored_roots, "trash": [cfg.trash_root]}):
+                raise SystemExit(f"trash root {cfg.trash_root} overlaps a censored root")
+        if not os.path.isdir(folder):
+            raise SystemExit(f"{folder} is not there (is the share mounted?)")
+        if target != folder and os.path.isdir(target) and any(core.is_video(n) for n in os.listdir(target)):
+            raise SystemExit(f"{target} exists and holds videos already; join into it only from its own parts")
+        paths = [os.path.join(folder, p) for p in parts]
+        missing = [p for p in parts if not os.path.isfile(os.path.join(folder, p))]
+        if missing:
+            raise SystemExit(f"{', '.join(missing)} not in {folder}")
+        tag = " [dry run]" if cfg.dry_run else ""
+        log.info(f"{PLUGIN_ID} {PLUGIN_VERSION}{tag}: join {', '.join(parts)} in {folder} into {target}/{name}")
+
+        probes = [jc.probe(p) for p in paths]
+        why = jc.mismatch(probes)
+        if why:
+            raise SystemExit(f"can't join {name} without re-encoding: {why}")
+        ext, bsf = jc.plan(probes)
+        starts = jc.offsets(probes)
+        out = os.path.join(target, name + ext)
+        names = sorted(os.listdir(folder))
+        own = jc.per_part_files(names, parts)
+        subs = jc.subtitle_sets(own, parts)
+        nfo = next((n for n in own[parts[0]] if n == os.path.splitext(parts[0])[0] + ".nfo"), None)
+        result = {"output": out, "container": ext, "parts": len(parts), "subtitles": sorted(name + s for s in subs),
+                  "duration": round(sum(jc.duration(p) for p in probes), 1), "dry_run": cfg.dry_run}
+        if cfg.dry_run:
+            log.info(f"[dry run] would write {out} ({ext[1:]}{', ' + bsf if bsf else ''}) and "
+                     f"{len(subs)} subtitle file(s); {sum(len(v) for v in own.values())} part file(s) would "
+                     f"{'be deleted' if copies else 'go to the trash'}")
+            return json.dumps(result)
+
+        os.makedirs(target, exist_ok=True)
+        if os.path.lexists(out):
+            why, _ = jc.check(out, probes, [os.path.getsize(p) for p in paths])
+            if why:
+                raise SystemExit(f"{out} is there already and isn't these parts joined ({why})")
+            log.info(f"{name + ext} is there already and checks out: reusing it")
+            warnings: List[str] = []
+        else:
+            tmp = os.path.join(target, f".{name}.joining")
+            jc.join(paths, tmp, ext, bsf)
+            why, warnings = jc.check(tmp, probes, [os.path.getsize(p) for p in paths])
+            if why:
+                os.unlink(tmp)
+                raise SystemExit(f"joining {name} went wrong, nothing else changed: {why}")
+            os.rename(tmp, out)
+        for w in warnings:
+            log.warning(f"decoder messages {w}")
+        created = [out]
+        for suffix, files in sorted(subs.items()):
+            dst = os.path.join(target, name + suffix)
+            text = jc.merge_subtitles(suffix, [jc.read_text(os.path.join(folder, f)) if f else None for f in files],
+                                      starts)
+            with open(dst, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            created.append(dst)
+        if nfo and not os.path.lexists(os.path.join(target, name + ".nfo")):
+            shutil.copy2(os.path.join(folder, nfo), os.path.join(target, name + ".nfo"))
+            created.append(os.path.join(target, name + ".nfo"))
+
+        mine = {n for files in own.values() for n in files}
+        moved_other: List[Tuple[str, str]] = []
+        if target != folder:                  # the shared files go with the movie
+            for src, dst in core.plan_archive(folder, target)[0]:
+                if os.path.basename(src) in mine and os.path.dirname(src) == folder:
+                    continue
+                if os.path.lexists(dst):
+                    log.warning(f"  kept {src}: {dst} exists")
+                    continue
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.move(src, dst)
+                moved_other.append((src, dst))
+        record = {"mode": "join", "source_folder": folder, "destination_folder": target, "output": out,
+                  "created": created, "shared": [[s, d] for s, d in moved_other]}
+        if copies:
+            for n in sorted(mine):
+                os.unlink(os.path.join(folder, n))
+            record["deleted"] = sorted(mine)
+            result["deleted"] = len(mine)
+        else:
+            moved_files, trashed = self.trash_part_files(folder, sorted(mine), set(parts))
+            record.update(files=moved_files, sidecars=[[s, d] for s, d in trashed])
+            result["trashed"] = len(moved_files) + len(trashed)
+        if target != folder:
+            left = core.remove_empty_dirs(folder)
+            if left:
+                log.warning(f"  {folder} kept: {', '.join(left[:5])}")
+        self.write_log(record)
+        result.update(size=os.path.getsize(out), warnings=warnings)
+        log.info(f"Joined {len(parts)} parts into {out} ({os.path.getsize(out) >> 20} MiB, {len(subs)} subtitle "
+                 f"file(s)); the parts {'are deleted' if copies else 'are in the trash'}")
+        return json.dumps(result)
+
+    def trash_part_files(self, folder: str, names: List[str], videos: set) -> Tuple[List[dict], List[Tuple[str, str]]]:
+        """Move these files of `folder` to the trash root, mirrored like the
+        archive: the part videos through moveFiles (Stash follows them), the
+        rest by rename. Nothing is overwritten."""
+        dest, why = core.archive_destination(folder, self.cfg.censored_roots, self.cfg.trash_root)
+        if dest is None:
+            raise SystemExit(f"the parts can't go to the trash: {why}")
+        if not core.covering_root(dest, self.library_paths()):
+            raise SystemExit(f"no Stash library covers {dest}; moveFiles only moves into a library")
+        if any(os.path.lexists(os.path.join(dest, n)) for n in names):     # trashed before under these names
+            dest = os.path.join(os.path.dirname(dest), core.short_name(
+                f"{os.path.basename(dest)} (parts {datetime.now():%Y-%m-%d %H%M%S})"))
+        known = self.stash_files_under(folder)
+        ids = {}
+        for n in names:
+            if n in videos:
+                path = os.path.join(folder, n)
+                scene = known.get(path)
+                fid = next((f["id"] for f in (scene or {}).get("files") or [] if f.get("path") == path), None)
+                if not fid:
+                    raise SystemExit(f"Stash has no file at {path}; scan first or join it as copies")
+                ids[n] = (scene["id"], fid)
+        os.makedirs(dest, exist_ok=True)
+        moved_files: List[dict] = []
+        if ids:
+            self.stash.call_GQL("mutation MoveFiles($input: MoveFilesInput!) { moveFiles(input: $input) }",
+                                {"input": {"ids": [fid for _, fid in ids.values()], "destination_folder": dest}})
+            for n, (sid, fid) in ids.items():
+                if os.path.lexists(os.path.join(folder, n)) or not os.path.exists(os.path.join(dest, n)):
+                    raise SystemExit(f"Stash's moveFiles did not move {n} to {dest}")
+                moved_files.append({"scene_id": sid, "file_id": fid, "source": os.path.join(folder, n),
+                                    "destination": os.path.join(dest, n)})
+        moved_other = []
+        for n in names:
+            if n in ids:
+                continue
+            shutil.move(os.path.join(folder, n), os.path.join(dest, n))
+            moved_other.append((os.path.join(folder, n), os.path.join(dest, n)))
+        return moved_files, moved_other
+
     def archive_folder(self, folder: str, candidates: List[dict], root: Optional[str] = None,
                        verb: str = "archived") -> str:
         """Move one censored scene folder, whole, under `root` (the archive root
@@ -365,6 +539,7 @@ def main() -> None:
     settings = (stash.get_configuration() or {}).get("plugins", {}).get(PLUGIN_ID) or {}
     cfg = Config(settings, payload.get("args") or {})
     run = Run(stash, cfg)
+    output = "ok"
     try:
         if cfg.mode == "check":
             run.check()
@@ -372,6 +547,11 @@ def main() -> None:
             run.archive()
         elif cfg.mode == "trash":
             run.trash()
+        elif cfg.mode == "join":
+            try:
+                output = run.join()
+            except jc.JoinError as err:
+                raise SystemExit(str(err)) from err
         else:
             raise SystemExit(f"Unknown task mode {cfg.mode!r}.")
     except SystemExit as exc:
@@ -379,7 +559,7 @@ def main() -> None:
             log.error(str(exc.code))
             log.exit(err=str(exc.code))
         raise
-    log.exit("ok")
+    log.exit(output)
 
 
 if __name__ == "__main__":

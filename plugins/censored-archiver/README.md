@@ -123,6 +123,43 @@ destination_folder: "<dirname of source>"})` for each entry in `files`,
 then move each `sidecars` pair back. A line with an `"error"` key is a
 folder that stopped part way. It lists only what had moved by then.
 
+## Join mode (for jav-scout)
+
+jav-scout's **Multi-part** page joins a movie's parts into one file with this
+plugin, through `runPluginOperation`:
+
+```json
+{"mode": "join", "folder": "/storage/pool/.pr0n/Sorted/Censored/Censored SD/BID-037 ...",
+ "parts": ["BID-037-pt1.wmv", "BID-037-pt2.wmv"], "name": "BID-037",
+ "target": "/storage/pool/.pr0n/Sorted/Censored/Censored SD/BID-037 ...",
+ "trash_root": "/storage/pool/.pr0n/Sorted/z_trash", "copies": false, "dry_run": false}
+```
+
+- **No re-encoding.** ffmpeg copies the streams (`join_core.py`); parts that
+  differ in codec, size, frame rate, audio, or (except H.264/HEVC) encoder
+  setup data are refused before anything changes. MP4 parts with MP4 codecs
+  stay MP4 (`+faststart`); WMV, AVI and the rest become MKV (AVI's DivX gets
+  `mpeg4_unpack_bframes`; H.264 parts encoded separately, MKV with the
+  parameter sets in-band).
+- **Checked first.** The file is written as `.<name>.joining` and renamed only
+  when its runtime matches the parts' (within 2 s or 0.2%), its video and
+  audio tracks are there, it's at least 90% of their size and six seconds
+  around each join decode. A retry reuses a joined file that checks out.
+- **Subtitles.** Each set (`.en.srt`, `.ja.whisperjav.srt`, `.vtt`, `.ass`...)
+  is merged into `<name><suffix>`, every part's cues moved by the runtimes
+  before it; a part without the set still moves the ones after. Part 1's NFO
+  becomes `<name>.nfo`.
+- **The parts.** Each part's own files (video, subtitles, NFO, transcripts,
+  hidden markers: names starting with the part's file name) go to the trash
+  root like the trash mode, videos through moveFiles so their scenes follow,
+  with an undo-log line (`"mode": "join"`). With `copies` (PikPak parts staged
+  outside Stash's libraries) they are deleted instead. When `target` is
+  another folder (a Censored HD/SD/VGA folder by the picture's height), the
+  files the parts share (art, `extrafanart/`) move there too; a target that
+  already holds videos is refused.
+- The result comes back as JSON: the output path, container, size, runtime,
+  the subtitle files written, and how many part files were trashed or deleted.
+
 ## Tests
 
 ```
