@@ -1,0 +1,118 @@
+name: Subtitle Sync
+description: >-
+  Moves the subtitles of a replaced copy (jav-scout's upgrades) onto the new
+  copy by matching the two soundtracks, so offsets, cuts and extra footage
+  are followed cue by cue; and re-times tagged scenes' subtitles with alass.
+version: 0.2.0
+url: https://github.com/org0ne/stash-plugins/tree/main/plugins/subtitle-sync
+exec:
+  - python
+  - "{pluginDir}/subtitle-sync.py"
+interface: raw
+
+tasks:
+  - name: Check settings
+    description: >-
+      Log the trash root, how many replaced scenes there are, whether ffmpeg,
+      alass and the rclone RC are reachable. Changes nothing.
+    defaultArgs:
+      mode: check
+  - name: Carry subtitles to upgraded copies (dry run)
+    description: >-
+      For every code with a scene tagged "Upgrade: replaced": match the old
+      copy's sound against each current copy and log what would be written,
+      cue counts and what was cut. Reads the audio of both (a copy on the
+      PikPak mount in 30 s windows, about a minute per copy) and keeps each
+      match, so the real run afterwards reads no audio. Writes nothing.
+    defaultArgs:
+      mode: carry
+      dry_run: true
+  - name: Carry subtitles to upgraded copies
+    description: >-
+      As the dry run, then write each re-timed subtitle file next to the new
+      copy under its name (never over an existing file), with a
+      -subtitle-sync.txt report, and scan those folders.
+    defaultArgs:
+      mode: carry
+  - name: Re-sync tagged scenes (dry run)
+    description: >-
+      For every scene tagged "Subtitles: resync": run alass on each subtitle
+      file and log which would change. Writes nothing.
+    defaultArgs:
+      mode: resync
+      dry_run: true
+  - name: Re-sync tagged scenes
+    description: >-
+      Re-time each subtitle file of the tagged scenes with alass (against the
+      reference subtitle when the scene has one, else the audio), keep the
+      original as <name>.orig and remove the tag.
+    defaultArgs:
+      mode: resync
+
+settings:
+  trashRoot:
+    displayName: Trash root
+    description: >-
+      Where replaced copies are (jav-scout's upgrade trash). Blank =
+      /storage/pool/.pr0n/Sorted/z_trash.
+    type: STRING
+  replacedTag:
+    displayName: Replaced tag
+    description: >-
+      Tag on the old scenes whose code the carry task works through. Blank =
+      "Upgrade: replaced".
+    type: STRING
+  skipFleetSubtitles:
+    displayName: Leave out the fleet's subtitles
+    description: >-
+      Tick to carry only subtitles the WhisperJAV fleet did not make (its
+      <stem>.<code>.srt output and the .pass1 / whisperjav files), so the
+      fleet still transcribes the new copy: it skips a video that already
+      has <stem>.<code>.srt. Unticked, everything is carried.
+    type: BOOLEAN
+  fleetLanguageCodes:
+    displayName: Fleet language codes
+    description: >-
+      Comma-separated codes the fleet names its output with. Blank = co,qu.
+    type: STRING
+  ffmpegPath:
+    displayName: ffmpeg
+    description: >-
+      The real ffmpeg (not Stash's guard script, which refuses audio reads on
+      the PikPak mount). Blank = ffmpeg on PATH.
+    type: STRING
+  alassPath:
+    displayName: alass
+    description: >-
+      The alass binary for the re-sync task (github.com/kaegi/alass). Blank =
+      alass on PATH.
+    type: STRING
+  resyncTag:
+    displayName: Re-sync tag
+    description: >-
+      Tag that marks scenes for the re-sync task; removed once done. Blank =
+      "Subtitles: resync".
+    type: STRING
+  referenceSuffix:
+    displayName: Reference subtitle
+    description: >-
+      Suffix of a subtitle made from the scene's own file (the fleet's
+      output); when a scene has it, the others are re-timed against it
+      instead of the audio. Blank = .co.srt.
+    type: STRING
+  rcloneMount:
+    displayName: Rclone mount
+    description: >-
+      "/mount/path = remote:" of the read-only cloud mount whose files go up
+      through the rclone RC. Blank = "/mnt/pikpak = pikpak:".
+    type: STRING
+  rcloneUrl:
+    displayName: Rclone RC URL
+    description: Blank = http://192.168.11.102:5572.
+    type: STRING
+  rcloneCredentials:
+    displayName: Rclone RC credentials file
+    description: >-
+      File with RCLONE_RC_USER and RCLONE_RC_PASS. Blank =
+      ~/.config/jasna-batch/rclone-rc.env (shared with jasna-batch).
+    type: STRING

@@ -1,0 +1,5 @@
+# Install into the Python that Stash runs plugins with (Settings -> System
+# -> Python path), e.g.:  /srv/stash/.venv/bin/pip install -r requirements.txt
+# ffmpeg (the real one) must be on PATH; alass for the re-sync task.
+stashapp-tools>=0.2.50
+numpy>=1.26
