@@ -22,6 +22,10 @@ resync Scenes tagged "Subtitles: resync": each subtitle file of the scene
        very file (the fleet's <stem>.co.srt) when there is one, otherwise
        against the audio. The original is kept as <name>.orig.
 
+Every scene whose subtitles either job wrote or re-timed is tagged
+"Subtitles: re-timed" (the tag is created when missing). A carry run also
+tags a copy that has the -subtitle-sync.txt report of an earlier run.
+
 Invoked by Stash with a JSON payload on stdin:
   {"server_connection": {...}, "args": {"mode": "check"}}
   {"server_connection": {...}, "args": {"mode": "carry", "codes": "ABP-123,SOE-368", "dry_run": bool}}
@@ -55,11 +59,12 @@ import align_core as ac
 import subs_core as sc
 
 PLUGIN_ID = "subtitle-sync"
-PLUGIN_VERSION = "0.2.0"
+PLUGIN_VERSION = "0.3.0"
 
 DEFAULT_TRASH_ROOT = "/storage/pool/.pr0n/Sorted/z_trash"
 DEFAULT_REPLACED_TAG = "Upgrade: replaced"
 DEFAULT_RESYNC_TAG = "Subtitles: resync"
+DEFAULT_RETIMED_TAG = "Subtitles: re-timed"
 DEFAULT_FLEET_CODES = "co,qu"
 DEFAULT_REFERENCE = ".co.srt"
 DEFAULT_RCLONE_MOUNT = "/mnt/pikpak = pikpak:"
@@ -96,6 +101,8 @@ class Config:
         self.ffmpeg = text("ffmpegPath", "ffmpeg")
         self.alass = text("alassPath", "alass")
         self.resync_tag = text("resyncTag", DEFAULT_RESYNC_TAG)
+        self.retimed_tag = text("retimedTag", DEFAULT_RETIMED_TAG)
+        self.tag_retimed = not settings.get("noRetimedTag")
         self.reference = text("referenceSuffix", DEFAULT_REFERENCE)
         mount = text("rcloneMount", DEFAULT_RCLONE_MOUNT)
         path, _, remote = mount.partition("=")
@@ -342,6 +349,7 @@ class Run:
         self._rclone: Optional[Rclone] = None
         self.counts = {"written": 0, "skipped": 0, "errors": 0}
         self.written: List[str] = []
+        self.retimed: Dict[str, str] = {}       # video path -> scene id ("" = look it up by path)
         self.cache = Cache()
 
     @property
@@ -376,6 +384,37 @@ class Run:
             log.info(f"queued a scan of {len(set(folders))} folder(s) so Stash picks up the subtitles")
         except Exception as err:
             log.error(f"could not queue the scan ({err}); scan these folders by hand: {', '.join(sorted(set(folders)))}")
+
+    def mark_retimed(self, parts: List[Part]) -> None:
+        for p in parts:
+            self.retimed.setdefault(p.path, p.scene["id"] if p.scene else "")
+
+    def tag_retimed_scenes(self) -> None:
+        """Tag every scene whose subtitles this run wrote or re-timed."""
+        cfg = self.cfg
+        if not cfg.tag_retimed or not self.retimed:
+            return
+        ids = set()
+        for path, sid in sorted(self.retimed.items()):
+            if not sid:
+                found = self.stash.find_scenes({"path": {"value": path, "modifier": "EQUALS"}},
+                                               fragment="id") or []
+                if not found:
+                    log.warning(f"no scene for {path} yet; tag it {cfg.retimed_tag!r} after the scan")
+                    continue
+                sid = found[0]["id"]
+            ids.add(str(sid))
+        if not ids:
+            return
+        if cfg.dry_run:
+            log.info(f"would tag {len(ids)} scene(s) {cfg.retimed_tag!r}")
+            return
+        try:
+            tag = self.stash.find_tag(cfg.retimed_tag, create=True)
+            self.stash.update_scenes({"ids": sorted(ids, key=int), "tag_ids": {"ids": [tag["id"]], "mode": "ADD"}})
+            log.info(f"tagged {len(ids)} scene(s) {cfg.retimed_tag!r}")
+        except Exception as err:
+            log.error(f"could not tag scenes {', '.join(sorted(ids, key=int))} {cfg.retimed_tag!r}: {err}")
 
     # -- writing ---------------------------------------------------------
 
@@ -431,6 +470,10 @@ class Run:
             log.info(f"{name}: {found or 'NOT FOUND'} ({tool})")
         log.info(f"Resync tag {cfg.resync_tag!r}: {len(self.scenes_tagged(cfg.resync_tag))} scene(s); "
                  f"reference subtitle {cfg.reference!r}")
+        if cfg.tag_retimed:
+            log.info(f"Re-timed tag {cfg.retimed_tag!r}: {len(self.scenes_tagged(cfg.retimed_tag))} scene(s)")
+        else:
+            log.info("Re-timed tag: off")
         if cfg.mount:
             try:
                 self.rclone.call("rc/noop", timeout=15)
@@ -458,6 +501,7 @@ class Run:
                 self.counts["errors"] += 1
                 log.error(f"{code}: {err}")
         log.progress(1.0)
+        self.tag_retimed_scenes()
         if folders and not cfg.dry_run:
             try:
                 self.refresh_mount(folders)
@@ -507,6 +551,8 @@ class Run:
             return []
         work = [(c, self.missing(c, sorted(subs))) for c in targets]
         for c, miss in work:
+            if c.parts[0].stem + REPORT_SUFFIX in listdir(c.folder):
+                self.mark_retimed(c.parts)          # carried by an earlier run
             if not miss:
                 log.info(f"{code}: {c.label()} already has every subtitle the old copy has")
                 self.counts["skipped"] += 1
@@ -628,6 +674,7 @@ class Run:
                 if cfg.dry_run:
                     log.info(f"{code}: would write {os.path.join(copy.folder, name)}: {line.split(': ', 1)[1]}")
                     self.counts["written"] += 1
+                    self.mark_retimed(copy.parts)
                     continue
                 try:
                     self.write(os.path.join(copy.folder, name), sc.render(sub))
@@ -640,6 +687,7 @@ class Run:
                     self.counts["errors"] += 1
                     log.error(f"{code}: could not write {os.path.join(copy.folder, name)}: {err}")
         if wrote and not cfg.dry_run:
+            self.mark_retimed(copy.parts)
             try:
                 rpt = os.path.join(copy.folder, copy.parts[0].stem + REPORT_SUFFIX)
                 self.write(rpt, ("\n".join(report) + "\n").encode("utf-8"), overwrite=True)
@@ -672,6 +720,7 @@ class Run:
                 self.counts["errors"] += 1
                 log.error(f"scene {scene['id']}: {err}")
         log.progress(1.0)
+        self.tag_retimed_scenes()
         if folders and not cfg.dry_run:
             try:
                 self.refresh_mount(folders)
@@ -725,6 +774,7 @@ class Run:
                         log.info(f"scene {scene['id']}: {os.path.basename(src)} already in sync")
                         continue
                 self.counts["written"] += 1
+                self.retimed[video] = str(scene["id"])
                 via = f"the reference {os.path.basename(ref)}" if ref else "the audio"
                 if cfg.dry_run:
                     log.info(f"scene {scene['id']}: would re-time {os.path.basename(src)} against {via}")

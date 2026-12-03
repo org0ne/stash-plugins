@@ -3,7 +3,7 @@ description: >-
   Moves the subtitles of a replaced copy (jav-scout's upgrades) onto the new
   copy by matching the two soundtracks, so offsets, cuts and extra footage
   are followed cue by cue; and re-times tagged scenes' subtitles with alass.
-version: 0.2.0
+version: 0.3.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/subtitle-sync
 exec:
   - python
@@ -31,7 +31,8 @@ tasks:
     description: >-
       As the dry run, then write each re-timed subtitle file next to the new
       copy under its name (never over an existing file), with a
-      -subtitle-sync.txt report, and scan those folders.
+      -subtitle-sync.txt report, tag those scenes "Subtitles: re-timed" and
+      scan their folders. A copy carried by an earlier run is tagged too.
     defaultArgs:
       mode: carry
   - name: Re-sync tagged scenes (dry run)
@@ -45,7 +46,8 @@ tasks:
     description: >-
       Re-time each subtitle file of the tagged scenes with alass (against the
       reference subtitle when the scene has one, else the audio), keep the
-      original as <name>.orig and remove the tag.
+      original as <name>.orig, remove the tag and tag the scene "Subtitles:
+      re-timed".
     defaultArgs:
       mode: resync
 
@@ -93,6 +95,16 @@ settings:
       Tag that marks scenes for the re-sync task; removed once done. Blank =
       "Subtitles: resync".
     type: STRING
+  retimedTag:
+    displayName: Re-timed tag
+    description: >-
+      Tag put on every scene whose subtitles the carry or re-sync task wrote
+      or re-timed (created when missing). Blank = "Subtitles: re-timed".
+    type: STRING
+  noRetimedTag:
+    displayName: Leave re-timed scenes untagged
+    description: Tick to stop the tasks tagging the scenes they change.
+    type: BOOLEAN
   referenceSuffix:
     displayName: Reference subtitle
     description: >-

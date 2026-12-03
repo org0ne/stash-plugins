@@ -64,6 +64,16 @@ which handles splits. alass works against the reference subtitle
 audio. The original is kept as `<name>.orig` and the tag is removed. alass
 is not bundled: set its path in the plugin settings.
 
+## The re-timed tag
+
+Every scene whose subtitles either task wrote or re-timed gets the tag
+`Subtitles: re-timed`, created when missing. That includes each part of a
+multi-part copy, even a part Stash has without the code. A carry run also tags
+a copy that already has the `-subtitle-sync.txt` report of an earlier run, so
+copies carried before 0.3.0 get the tag when their code is run again. A dry
+run logs how many scenes it would tag. The tag's name is a setting, and
+**Leave re-timed scenes untagged** turns tagging off.
+
 ## Validation (2026-12-02)
 
 Old WhisperJAV Japanese transcripts were carried to new copies that have a
