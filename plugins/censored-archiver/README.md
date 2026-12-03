@@ -135,9 +135,19 @@ plugin, through `runPluginOperation`:
  "trash_root": "/storage/pool/.pr0n/Sorted/z_trash", "copies": false, "dry_run": false}
 ```
 
-- **No re-encoding.** ffmpeg copies the streams (`join_core.py`); parts that
-  differ in codec, size, frame rate, audio, or (except H.264/HEVC) encoder
-  setup data are refused before anything changes. MP4 parts with MP4 codecs
+- **No re-encoding** unless asked. ffmpeg copies the streams (`join_core.py`);
+  parts that differ in codec, size, frame rate, audio, or (except H.264/HEVC)
+  encoder setup data are refused before anything changes. That last one
+  matters for old WMV2/VC-1: each part carries its encoder settings in a small
+  header, a copy join keeps only part 1's, and part 2 then decodes into
+  coloured blocks and smears (MUM-035).
+- **`"reencode": true`** joins such parts anyway: each part is decoded with
+  its own settings and the whole is encoded once as H.264 (libx264 `slow`,
+  CRF 18) + AAC 192k in MP4 at part 1's picture size, aspect and frame rate
+  (a part that differs is scaled and retimed to it; the first audio track
+  only). About 9× real time on the Stash host. The check below skips the
+  size rule for it. Parts with no video, no runtime, or audio in only some
+  are still refused. MP4 parts with MP4 codecs
   stay MP4 (`+faststart`); WMV, AVI and the rest become MKV (AVI's DivX gets
   `mpeg4_unpack_bframes`; H.264 parts encoded separately, MKV with the
   parameter sets in-band).

@@ -21,10 +21,13 @@ Invoked by Stash with a JSON payload on stdin:
   (trash: jav-scout's upgrade Accept, through runPluginOperation; the named
   scenes' censored folders move to the trash root, mirrored like the archive)
   {"server_connection": {...}, "args": {"mode": "join", "folder": "...", "parts": ["X-pt1.wmv", ...],
-   "name": "X", "target": "...", "trash_root": "...", "copies": bool, "dry_run": bool}}
+   "name": "X", "target": "...", "trash_root": "...", "copies": bool, "reencode": bool, "dry_run": bool}}
   (join: jav-scout's Multi-part page; the parts are joined into <target>/<name>.mp4|.mkv
   with their subtitles, then trashed like the trash mode, or deleted when
-  they are copies; the result comes back as JSON. Copies may be joined into
+  they are copies; the result comes back as JSON. reencode: parts that
+  can't be copied together (WMV2 parts with their own encoder settings, say)
+  are decoded each with its own and encoded once as H.264 + AAC MP4 at part
+  1's size. Copies may be joined into
   a subfolder of their own staging folder, for an upgrade javinizer then
   organizes there)
   {"server_connection": {...}, "args": {"mode": "place", "source": "...", "target": "...",
@@ -53,7 +56,7 @@ import censored_archiver_core as core
 import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.4.0"
+PLUGIN_VERSION = "0.5.0"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -293,6 +296,7 @@ class Run:
         raw = a.get("parts") or []
         parts = [str(x) for x in (json.loads(raw) if isinstance(raw, str) else raw)]
         copies = bool(a.get("copies"))
+        encode = bool(a.get("reencode"))
         if not cfg.censored_roots:
             raise SystemExit("Censored roots is not set (Settings > Plugins > Censored Archiver).")
         if not folder or len(parts) < 2 or not name or "/" in name or name.startswith("."):
@@ -321,10 +325,16 @@ class Run:
         log.info(f"{PLUGIN_ID} {PLUGIN_VERSION}{tag}: join {', '.join(parts)} in {folder} into {target}/{name}")
 
         probes = [jc.probe(p) for p in paths]
-        why = jc.mismatch(probes)
-        if why:
-            raise SystemExit(f"can't join {name} without re-encoding: {why}")
-        ext, bsf = jc.plan(probes)
+        if encode:
+            why = jc.unusable(probes)
+            if why:
+                raise SystemExit(f"can't join {name}: {why}")
+            ext, bsf = ".mp4", None
+        else:
+            why = jc.mismatch(probes)
+            if why:
+                raise SystemExit(f"can't join {name} without re-encoding: {why}")
+            ext, bsf = jc.plan(probes)
         starts = jc.offsets(probes)
         out = os.path.join(target, name + ext)
         names = sorted(os.listdir(folder))
@@ -332,24 +342,35 @@ class Run:
         subs = jc.subtitle_sets(own, parts)
         nfo = next((n for n in own[parts[0]] if n == os.path.splitext(parts[0])[0] + ".nfo"), None)
         result = {"output": out, "container": ext, "parts": len(parts), "subtitles": sorted(name + s for s in subs),
+                  "reencoded": encode,
                   "duration": round(sum(jc.duration(p) for p in probes), 1), "dry_run": cfg.dry_run}
         if cfg.dry_run:
-            log.info(f"[dry run] would write {out} ({ext[1:]}{', ' + bsf if bsf else ''}) and "
+            log.info(f"[dry run] would write {out} ({'re-encoded as H.264, ' if encode else ''}{ext[1:]}"
+                     f"{', ' + bsf if bsf else ''}) and "
                      f"{len(subs)} subtitle file(s); {sum(len(v) for v in own.values())} part file(s) would "
                      f"{'be deleted' if copies else 'go to the trash'}")
             return json.dumps(result)
 
         os.makedirs(target, exist_ok=True)
         if os.path.lexists(out):
-            why, _ = jc.check(out, probes, [os.path.getsize(p) for p in paths])
+            why, _ = jc.check(out, probes, [os.path.getsize(p) for p in paths], encoded=encode)
             if why:
                 raise SystemExit(f"{out} is there already and isn't these parts joined ({why})")
             log.info(f"{name + ext} is there already and checks out: reusing it")
             warnings: List[str] = []
         else:
             tmp = os.path.join(target, f".{name}.joining")
-            jc.join(paths, tmp, ext, bsf)
-            why, warnings = jc.check(tmp, probes, [os.path.getsize(p) for p in paths])
+            if encode:
+                log.info(f"re-encoding {len(parts)} parts as H.264 + AAC (each decoded with its own settings)")
+                try:
+                    jc.reencode(paths, probes, tmp)
+                except Exception:
+                    if os.path.lexists(tmp):
+                        os.unlink(tmp)
+                    raise
+            else:
+                jc.join(paths, tmp, ext, bsf)
+            why, warnings = jc.check(tmp, probes, [os.path.getsize(p) for p in paths], encoded=encode)
             if why:
                 os.unlink(tmp)
                 raise SystemExit(f"joining {name} went wrong, nothing else changed: {why}")

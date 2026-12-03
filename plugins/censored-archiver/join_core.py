@@ -30,6 +30,7 @@ INBAND_OK = {"h264", "hevc"}
 # MP3, AC-3 and PCM frames describe themselves, so theirs may differ.
 AUDIO_SETUP = {"wmav1", "wmav2", "wmapro", "wmalossless", "wmavoice", "aac", "vorbis", "opus", "flac", "alac"}
 TIMEOUT = 3 * 3600
+ENCODE_TIMEOUT = 8 * 3600
 
 
 class JoinError(Exception):
@@ -102,8 +103,8 @@ VIDEO_KEYS = ("codec_name", "profile", "width", "height", "pix_fmt", "r_frame_ra
 AUDIO_KEYS = ("codec_name", "profile", "sample_rate", "channels")
 
 
-def mismatch(probes: List[dict]) -> Optional[str]:
-    """Why the parts can't be joined by copying their streams, or None."""
+def unusable(probes: List[dict]) -> Optional[str]:
+    """Why the parts can't be joined at all, even by re-encoding, or None."""
     if len(probes) < 2:
         return "there is only one part"
     for i, pr in enumerate(probes):
@@ -111,6 +112,16 @@ def mismatch(probes: List[dict]) -> Optional[str]:
             return f"part {i + 1} has no video"
         if not duration(pr):
             return f"part {i + 1} has no runtime"
+    if len({bool(streams(pr, "audio")) for pr in probes}) > 1:
+        return "some parts have audio and some don't"
+    return None
+
+
+def mismatch(probes: List[dict]) -> Optional[str]:
+    """Why the parts can't be joined by copying their streams, or None."""
+    why = unusable(probes)
+    if why:
+        return why
     v0, a0 = streams(probes[0], "video")[0], streams(probes[0], "audio")
     for i, pr in enumerate(probes[1:], 2):
         v, a = streams(pr, "video")[0], streams(pr, "audio")
@@ -297,19 +308,63 @@ def join(paths: List[str], out: str, ext: str, bsf: Optional[str] = None) -> Non
         os.unlink(fh.name)
 
 
-def check(out: str, probes: List[dict], sizes: List[int]) -> Tuple[Optional[str], List[str]]:
+# Re-encoding (parts whose streams can't be copied together: old WMV2/VC-1
+# parts each carry their own encoder settings in a small header, and a copy
+# join keeps only part 1's, so part 2 decodes into coloured blocks). Each
+# part is decoded with its own settings and the whole is encoded once.
+X264 = ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p"]
+AAC = ["-c:a", "aac", "-b:a", "192k"]
+
+
+def reencode_cmd(paths: List[str], probes: List[dict], out: str) -> List[str]:
+    """ffmpeg decoding every part and encoding them, in order, as one H.264 +
+    AAC MP4 at part 1's picture size, aspect and frame rate (a part that
+    differs is scaled and retimed to it); the first audio track only."""
+    v0 = streams(probes[0], "video")[0]
+    w, h = v0.get("width"), v0.get("height")
+    sar = (v0.get("sample_aspect_ratio") or "1:1").replace(":", "/")
+    sar = "1" if sar in ("0/1", "N/A") else sar
+    rate = v0.get("r_frame_rate") or "30/1"
+    audio = bool(streams(probes[0], "audio"))
+    a0 = streams(probes[0], "audio")[0] if audio else {}
+    layout = "mono" if int(a0.get("channels") or 2) == 1 else "stereo"
+    rate_a = int(a0.get("sample_rate") or 48000)
+    chains, pads = [], ""
+    for i in range(len(paths)):
+        chains.append(f"[{i}:v:0]scale={w}:{h},setsar={sar},fps={rate},format=yuv420p[v{i}]")
+        pads += f"[v{i}]"
+        if audio:
+            chains.append(f"[{i}:a:0]aresample={rate_a}:async=1,aformat=sample_fmts=fltp:channel_layouts={layout}[a{i}]")
+            pads += f"[a{i}]"
+    graph = ";".join(chains) + f";{pads}concat=n={len(paths)}:v=1:a={int(audio)}[v]" + ("[a]" if audio else "")
+    cmd = [tool("ffmpeg"), "-nostdin", "-hide_banner", "-v", "error"]
+    for p in paths:
+        cmd += ["-i", p]
+    cmd += ["-filter_complex", graph, "-map", "[v]"] + (["-map", "[a]"] if audio else []) + X264 + (AAC if audio else [])
+    return cmd + ["-movflags", "+faststart", "-f", "mp4", "-y", out]
+
+
+def reencode(paths: List[str], probes: List[dict], out: str) -> None:
+    p = subprocess.run(reencode_cmd(paths, probes, out), capture_output=True, text=True, timeout=ENCODE_TIMEOUT)
+    if p.returncode:
+        raise JoinError(f"ffmpeg: {p.stderr.strip().splitlines()[-1:] or 'failed'}")
+
+
+def check(out: str, probes: List[dict], sizes: List[int], encoded: bool = False) -> Tuple[Optional[str], List[str]]:
     """(why the joined file is wrong or None, warnings). The runtime must be
-    the parts' together, video and audio both there, the size about theirs;
-    and the seconds around each join must decode."""
+    the parts' together, video and audio both there, the size about theirs
+    (not for a re-encode, which keeps one audio track and any size); and the
+    seconds around each join must decode."""
     pr = probe(out)
     total, got = sum(duration(p) for p in probes), duration(pr)
     if abs(got - total) > max(2.0, total * 0.002):
         return f"the joined file runs {got:.1f} s, the parts {total:.1f} s together", []
     if not streams(pr, "video"):
         return "the joined file has no video", []
-    if streams(probes[0], "audio") and len(streams(pr, "audio")) != len(streams(probes[0], "audio")):
+    want = min(1, len(streams(probes[0], "audio"))) if encoded else len(streams(probes[0], "audio"))
+    if want and len(streams(pr, "audio")) != want:
         return "the joined file lost an audio track", []
-    if os.path.getsize(out) < 0.9 * sum(sizes):
+    if not encoded and os.path.getsize(out) < 0.9 * sum(sizes):
         return f"the joined file is {os.path.getsize(out) >> 20} MiB, the parts {sum(sizes) >> 20} MiB", []
     warnings = []
     for at in offsets(probes)[1:]:

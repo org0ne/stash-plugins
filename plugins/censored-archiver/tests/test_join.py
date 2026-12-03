@@ -302,6 +302,26 @@ class JoinMode(unittest.TestCase):
         self.assertIn("without re-encoding", str(e.exception.code))
         self.assertEqual(sorted(os.listdir(folder)), ["X-3-pt1.mp4", "X-3-pt2.mp4"])
 
+    def test_parts_that_differ_can_be_re_encoded_into_one_h264(self):
+        staging = os.path.join(self.root, "Downloads", "_join", "X-4")
+        os.makedirs(staging)
+        clip(os.path.join(staging, "X-4 A.mp4"), seconds=2)
+        clip(os.path.join(staging, "X-4 B.mp4"), seconds=2, size="640x480", freq=880)
+        write(os.path.join(staging, "X-4 B.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nhi\n")
+        args = dict(folder=staging, parts=["X-4 A.mp4", "X-4 B.mp4"], name="X-4",
+                    target=os.path.join(staging, "joined"), copies=True)
+        with self.assertRaises(SystemExit):
+            self.run_join(FakeStash(self.sorted, {}), **args)
+        r = self.run_join(FakeStash(self.sorted, {}), reencode=True, **args)
+        self.assertTrue(r["reencoded"])
+        self.assertEqual(r["output"], os.path.join(staging, "joined", "X-4.mp4"))
+        pr = jc.probe(r["output"])
+        v = jc.streams(pr, "video")[0]
+        self.assertEqual((v["codec_name"], v["width"], v["height"]), ("h264", 320, 240))     # part 1's size
+        self.assertEqual(jc.streams(pr, "audio")[0]["codec_name"], "aac")
+        self.assertAlmostEqual(jc.duration(pr), 4.0, delta=0.2)
+        self.assertIn("00:00:03,000 --> 00:00:04,000", read(os.path.join(staging, "joined", "X-4.en.srt")))
+
 
 if __name__ == "__main__":
     unittest.main()
