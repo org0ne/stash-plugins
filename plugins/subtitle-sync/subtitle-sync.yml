@@ -2,8 +2,10 @@ name: Subtitle Sync
 description: >-
   Moves the subtitles of a replaced copy (jav-scout's upgrades) onto the new
   copy by matching the two soundtracks, so offsets, cuts and extra footage
-  are followed cue by cue; and re-times tagged scenes' subtitles with alass.
-version: 0.3.0
+  are followed cue by cue, then refines each line in the waveform where the
+  copies differ by more than one offset; and re-times tagged scenes'
+  subtitles with alass.
+version: 0.4.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/subtitle-sync
 exec:
   - python
@@ -22,8 +24,11 @@ tasks:
       For every code with a scene tagged "Upgrade: replaced": match the old
       copy's sound against each current copy and log what would be written,
       cue counts and what was cut. Reads the audio of both (a copy on the
-      PikPak mount in 30 s windows, about a minute per copy) and keeps each
-      match, so the real run afterwards reads no audio. Writes nothing.
+      PikPak mount in 30 s windows, about a minute per copy). Where the new
+      copy differs by more than one offset (cuts, inserts, parts), both
+      copies' audio is read whole to refine each line (about 3 min for a
+      PikPak copy). Keeps every match, so the real run afterwards reads no
+      audio. Writes nothing.
     defaultArgs:
       mode: carry
       dry_run: true
@@ -52,6 +57,14 @@ tasks:
       mode: resync
 
 settings:
+  refineLines:
+    displayName: Refine line by line
+    description: >-
+      After the match, look each line up again in the waveform within 8 s of
+      where the match put it (Sushi's method). "auto" (blank): only when the
+      copies differ by more than one offset, where it helps; this reads both
+      copies' audio whole. "always" or "off".
+    type: STRING
   trashRoot:
     displayName: Trash root
     description: >-

@@ -1,4 +1,4 @@
-"""Tests for subs_core and align_core. From the plugin folder, with the
+"""Tests for subs_core, align_core and refine_core. From the plugin folder, with the
 Python Stash runs plugins with (numpy):
     /srv/stash/.venv/bin/python3 -m unittest discover -s tests"""
 import os
@@ -13,6 +13,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 import align_core as ac  # noqa: E402
+import refine_core as rc  # noqa: E402
 import subs_core as sc  # noqa: E402
 
 SRT = b"1\n00:00:01,000 --> 00:00:02,500\nhello\n\n2\n00:01:00,000 --> 00:01:01,000\nworld\ntwo lines\n\n"
@@ -165,6 +166,69 @@ class AlignTest(unittest.TestCase):
     def test_unrelated_audio_is_refused(self):
         al = ac.align(self.a[:600 * ac.RATE], soundtrack(600, 9))
         self.assertIsNotNone(al.problem())
+
+
+class RefineTest(unittest.TestCase):
+    """B = A with 4 s cut at 100 s. The alignment given is coarse, as at a
+    short cut: its edge is 10 s late (cues just past the cut keep the old
+    offset) and the second stretch's offset is 0.6 s off."""
+
+    @classmethod
+    def setUpClass(cls):
+        r = rc.RATE
+        rng = np.random.default_rng(5)
+        a = np.zeros(300 * r, dtype=np.float32)
+        t = 0
+        while t < a.size:
+            n = min(int(rng.uniform(0.15, 1.2) * r), a.size - t)
+            k = np.arange(n)
+            a[t:t + n] = np.sin(2 * np.pi * rng.uniform(200, 2500) * k / r) * rng.uniform(0.05, 0.4) \
+                + rng.normal(0, 0.02, n)
+            t += n + int(rng.uniform(0.05, 0.6) * r)
+        b = np.concatenate([a[:100 * r], a[104 * r:]])
+        pcm = lambda x: (np.clip(x, -1, 1) * 32767).astype(np.int16)
+        cls.A, cls.B = rc.Track(pcm(a)), rc.Track(pcm(b))
+        # true: b = a (a < 100), cut [100, 104), b = a - 4 (a >= 104)
+        cls.al = ac.Alignment([ac.Segment(0.0, 110.0, 0.0), ac.Segment(110.0, 296.0, 4.6)], [], 10, 300.0, 296.0,
+                              n_probes=10)
+        cues = [sc.Cue(float(s), float(s) + 1.5, [f"line {s}"], str(i), "")
+                for i, s in enumerate(range(2, 296, 5))]
+        cls.sub = sc.SubFile("srt", [], cues, "utf-8", "\n")
+
+    @staticmethod
+    def truth(t):
+        return t if t < 100 else (None if t < 104 else t - 4)
+
+    def test_lines_land_exactly(self):
+        times, stats = rc.refine_times(self.sub, self.al, self.A, self.B)
+        self.assertEqual(len(times), len(self.sub.cues))
+        errs = []
+        for c, got in zip(self.sub.cues, times):
+            e = self.truth(c.start)
+            if e is None or got is None or c.end > 100 and c.start < 104:
+                continue
+            errs.append(abs(got[0] - e))
+        self.assertGreater(len(errs), 50)
+        self.assertLess(max(errs), 0.05)
+        # the plain mapping is 4 s off just past the cut and 0.6 s off after
+        plain = self.al.map_time(106.0)[0]
+        self.assertAlmostEqual(plain, 106.0, delta=0.01)
+
+    def test_dropped_cues_stay_dropped_and_files_apply(self):
+        al = ac.Alignment([ac.Segment(0.0, 100.0, 0.0), ac.Segment(100.0, 296.0, 4.0)], [], 10, 300.0, 296.0,
+                          n_probes=10)
+        times, _ = rc.refine_times(self.sub, al, self.A, self.B)
+        mapper = al.cue_mapper()
+        for c, got in zip(self.sub.cues, times):
+            if mapper(c.start, c.end) is None:
+                self.assertIsNone(got)
+        out, dropped = rc.apply_times(self.sub, times)
+        self.assertEqual(len(out.cues) + dropped, len(self.sub.cues))
+        self.assertEqual([c.start for c in out.cues], sorted(c.start for c in out.cues))
+
+    def test_needs_refining(self):
+        self.assertTrue(rc.needs_refining(self.al))
+        self.assertFalse(rc.needs_refining(ac.Alignment([ac.Segment(0.0, 296.0, 0.0)], [], 10, 296.0, 296.0)))
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")

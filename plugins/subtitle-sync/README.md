@@ -43,6 +43,37 @@ takes 20-90 s per copy, against 3-4 min for a whole 5 GB file. Each
 alignment is kept in `~/.cache/subtitle-sync/alignments.json`, keyed by both
 copies' paths and sizes, so the real run after a dry run reads no audio.
 
+### Line-by-line refinement (0.4.0)
+
+The match gives each stretch one straight offset. That is right for big
+shifts, cuts and reordered parts. Within a stretch, though, a line can be a
+second off where the old copy's timing wanders, and a few seconds off right
+next to a short cut, whose edge the match finds only to about 1 s.
+
+So where the new copy differs by more than one offset, each line is looked up
+again in the waveform, within 8 s of where the match put it
+(`refine_core.py`). This is the method of
+[Sushi](https://github.com/tp7/Sushi), ported to numpy:
+
+1. Short lines are grouped with their neighbours.
+2. Each group's audio is matched by normalised squared difference.
+3. A result is kept only when both halves of the group land at the same place
+   too. Otherwise the match's time stands.
+4. Lines at either end with an implausible result follow the nearest good one.
+5. The shifts are median-filtered, which keeps a step at a cut sharp.
+
+Lines the match drops as cut stay dropped. Sushi on its own never drops a
+line, and it cannot find shifts longer than its search window.
+
+Refinement needs both copies' audio whole, at 12 kHz, stored as 8-bit, so a
+4 h copy takes about 170 MB. A PikPak copy takes about 3 minutes to read.
+Matching takes 5-45 s per subtitle file. Results go in
+`~/.cache/subtitle-sync/refined.json`, so the real run after a dry run reads
+no audio. The **Refine line by line** setting is `auto` (blank) by default:
+refine only when the match found more than one stretch. Set it to `always`
+or `off` to change that. The report lists how many line groups were found in
+the waveform.
+
 An alignment that is not trustworthy is refused. That happens when fewer than
 40% of the new copy's stretches are found in the old one, which suggests a
 different recording.
@@ -85,6 +116,33 @@ fresh transcript, and cues with the same text were compared:
   growing to 2 s at the end.
 
 Both medians are within the transcripts' own jitter.
+
+## Validation of the refinement (2026-12-05)
+
+Ten upgraded pairs were tested: offsets of 112-1176 s, 2-12 stretches, cuts
+of 4-3068 s, reordered parts, one Jasna output, and one AVI with jitter. Each
+old subtitle (.co, .qu, .wa or .en) was re-timed onto the new copy several
+ways. The results were scored against a fresh fleet transcript of the new
+copy (the qwen pipeline without translation), as the share of cues starting
+within 0.5 s of a transcript cue.
+
+| pair | match only | Sushi (defaults) | Sushi (wide window) | match + refine (8 s) |
+|---|---|---|---|---|
+| ABS-026 (4 stretches, +1176 s) | 57.7 | 16.6 | 57.5 | 57.5 |
+| SDAB-068 (-112 s) | 79.8 | 9.9 | 79.8 | 79.8 |
+| SOE-464 (parts reordered, 51 min cut) | 62.2 | 40.1 | 16.1 | 62.1 |
+| EYAN-031 (Jasna, 43 min cut) | 65.7 | 47.8 | 47.8 | 65.5 |
+| MKMP-067 (2 stretches, AVI jitter) | 21.4 | 27.0 | 27.0 | 27.0 |
+| STAR-499 (6 stretches, 5-7 s cuts) | 59.8 | 61.3 | 61.3 | 64.4 |
+| MUM-005 (12 stretches) | 39.7 | 44.5 | 44.5 | 43.8 |
+| WHX-042, EBOD-304, ABP-849 | equal | equal | equal | equal |
+
+- Sushi on its own lost track of every shift longer than its window.
+- Sushi on its own also placed lines from cut footage anywhere, some of them
+  hours past the end of the video.
+- The refinement was never worse than the match alone.
+- A window of 3 s instead of 8 s missed the 5-7 s errors at short cuts.
+- The pairs with one stretch gained nothing, hence `auto`.
 
 ## Tests
 

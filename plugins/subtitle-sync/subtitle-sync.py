@@ -15,7 +15,10 @@ carry  (upgrades) A scene replaced by a better copy (jav-scout's upgrade
        a file already there is never overwritten. Copies that share one
        timeline (a PikPak source and its Jasna restoration) are matched
        once. On the PikPak mount (read-only here) files go up through the
-       mount's rclone RC.
+       mount's rclone RC. Where the copies differ by more than one offset,
+       each line is then looked up again in the waveform near where the
+       match put it (refine_core, Sushi's method), which needs both copies'
+       audio whole.
 
 resync Scenes tagged "Subtitles: resync": each subtitle file of the scene
        is re-timed with alass, against a reference subtitle made from this
@@ -56,10 +59,11 @@ import stashapi.log as log
 from stashapi.stashapp import StashInterface
 
 import align_core as ac
+import refine_core as rc
 import subs_core as sc
 
 PLUGIN_ID = "subtitle-sync"
-PLUGIN_VERSION = "0.3.0"
+PLUGIN_VERSION = "0.4.0"
 
 DEFAULT_TRASH_ROOT = "/storage/pool/.pr0n/Sorted/z_trash"
 DEFAULT_REPLACED_TAG = "Upgrade: replaced"
@@ -72,6 +76,7 @@ DEFAULT_RCLONE_URL = "http://192.168.11.102:5572"
 DEFAULT_RCLONE_CREDS = "~/.config/jasna-batch/rclone-rc.env"
 REPORT_SUFFIX = "-subtitle-sync.txt"
 SAME_TIMELINE = 0.15      # s: copies whose parts last this alike share one timeline
+REFINE_MODES = ("auto", "always", "off")
 
 SCENE_FRAGMENT = "id code title files { id path duration size } captions { language_code caption_type }"
 NO_GENERATORS = {flag: False for flag in ("scanGenerateCovers", "scanGeneratePreviews", "scanGenerateImagePreviews",
@@ -109,6 +114,10 @@ class Config:
         self.mount = (clean_dir(path), remote.strip()) if remote.strip().endswith(":") else None
         self.rclone_url = text("rcloneUrl", DEFAULT_RCLONE_URL)
         self.rclone_creds = text("rcloneCredentials", DEFAULT_RCLONE_CREDS)
+        self.refine = text("refineLines", "auto").lower()
+        if self.refine not in REFINE_MODES:
+            log.warning(f"Refine line by line: {self.refine!r} is not one of {', '.join(REFINE_MODES)}; using auto")
+            self.refine = "auto"
 
         self.mode = str(args.get("mode") or "check").strip().lower()
         self.dry_run = bool(args.get("dry_run"))
@@ -341,6 +350,47 @@ class Cache:
             log.warning(f"could not save the alignment cache {self.path}: {err}")
 
 
+REFINE_FILE = os.path.expanduser("~/.cache/subtitle-sync/refined.json")
+REFINE_VERSION = 1     # bump when refine_core changes its answers
+
+
+def refine_key(align_key: str, suffix: str, sub: sc.SubFile) -> str:
+    import hashlib
+    digest = hashlib.sha1(sc.render(sub)).hexdigest()
+    return json.dumps([REFINE_VERSION, rc.WINDOW, align_key, suffix, digest], ensure_ascii=False)
+
+
+class RefineCache:
+    """Line-by-line results: per cue of the input (in order), [start, end]
+    on the new copy or None (dropped), so a run after its dry run reads no
+    audio."""
+
+    def __init__(self, path: str = REFINE_FILE):
+        self.path = path
+        try:
+            with open(path, encoding="utf-8") as fh:
+                self.data = json.load(fh)
+        except (OSError, ValueError):
+            self.data = {}
+
+    def get(self, key: str, n_cues: int) -> Optional[Tuple[rc.Times, dict]]:
+        d = self.data.get(key)
+        if not d or len(d.get("times", [])) != n_cues:
+            return None
+        return [tuple(t) if t else None for t in d["times"]], d.get("stats", {})
+
+    def put(self, key: str, times: rc.Times, stats: dict) -> None:
+        self.data[key] = {"times": [list(t) if t else None for t in times], "stats": stats}
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            tmp = self.path + f".{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self.data, fh, ensure_ascii=False)
+            os.replace(tmp, self.path)
+        except OSError as err:
+            log.warning(f"could not save the refinement cache {self.path}: {err}")
+
+
 # ---------------------------------------------------------------- the run
 
 class Run:
@@ -351,6 +401,7 @@ class Run:
         self.written: List[str] = []
         self.retimed: Dict[str, str] = {}       # video path -> scene id ("" = look it up by path)
         self.cache = Cache()
+        self.refined = RefineCache()
 
     @property
     def rclone(self) -> Rclone:
@@ -465,6 +516,7 @@ class Run:
         log.info(f"Replaced tag {cfg.replaced_tag!r}: {len(replaced)} scene(s), "
                  f"{len({(s.get('code') or '').upper() for s in replaced if s.get('code')})} code(s)")
         log.info(f"Fleet subtitles: {'left out' if cfg.skip_fleet else 'carried'} (codes {', '.join(cfg.fleet_codes)})")
+        log.info(f"Refine line by line: {cfg.refine} (window +-{rc.WINDOW:g} s)")
         for name, tool in (("ffmpeg", cfg.ffmpeg), ("alass", cfg.alass)):
             found = shutil.which(os.path.expanduser(tool))
             log.info(f"{name}: {found or 'NOT FOUND'} ({tool})")
@@ -572,6 +624,7 @@ class Run:
                  f"{', '.join(sorted(subs))}")
         offs_a = best.offsets()
         audio_a: Optional[np.ndarray] = None          # decoded only if some group is not cached
+        track_a: Optional[rc.Track] = None            # likewise, for refining
         merged = {}
         for suf, paths in subs.items():
             files = []
@@ -611,15 +664,53 @@ class Run:
                 self.counts["errors"] += 1
                 continue
             mapper = al.cue_mapper()
-            results = {}
+            refine = cfg.refine == "always" or (cfg.refine == "auto" and rc.needs_refining(al))
+            track_b: Optional[rc.Track] = None
+            results, notes = {}, []
             for suf, sub in merged.items():
                 if sub is None:
                     continue
-                moved, dropped = sc.retime(sub, mapper)
+                if refine:
+                    rkey = refine_key(key, suf, sub)
+                    got = self.refined.get(rkey, len(sub.cues))
+                    if got is None:
+                        if track_a is None:
+                            track_a = self.track_of(best)
+                        if track_b is None:
+                            t0 = time.time()
+                            track_b = self.track_of(rep)
+                            log.info(f"{code}: read the whole audio of {rep.label()} to refine line by line "
+                                     f"in {time.time() - t0:.0f}s")
+                        t0 = time.time()
+                        got = rc.refine_times(sub, al, track_a, track_b)
+                        self.refined.put(rkey, *got)
+                        log.info(f"{code}: {suf}: refined in {time.time() - t0:.0f}s")
+                    times, st = got
+                    moved, dropped = rc.apply_times(sub, times)
+                    if st:
+                        notes.append(f"{suf}: refined line by line (+-{rc.WINDOW:g} s): {st.get('refined', 0)} of "
+                                     f"{st.get('groups', 0)} line groups found in the waveform, "
+                                     f"{st.get('kept', 0)} kept the match's time")
+                else:
+                    moved, dropped = sc.retime(sub, mapper)
                 results[suf] = (sc.split(moved, offs_b, durs_b), len(sub.cues), dropped)
+            if refine:
+                log.info(f"{code}: lines refined in the waveform ({len(al.segments)} stretches"
+                         + (", refine = always" if cfg.refine == "always" else "") + ")")
+            del track_b
             for copy, miss in group:
-                touched.extend(self.write_copy(code, best, copy, miss, results, al))
+                touched.extend(self.write_copy(code, best, copy, miss, results, al, notes))
         return touched
+
+    def track_of(self, copy: Copy) -> rc.Track:
+        """The parts' audio joined at refine_core's rate, each part fitted to
+        its duration (as decode_copy)."""
+        chunks = []
+        for p in copy.parts:
+            a = rc.decode_pcm(p.path, ffmpeg=self.cfg.ffmpeg)
+            n = int(round(p.duration * rc.RATE)) if p.duration > 0 else a.size
+            chunks.append(a[:n] if a.size >= n else np.concatenate([a, np.zeros(n - a.size, a.dtype)]))
+        return rc.Track(np.concatenate(chunks) if len(chunks) > 1 else chunks[0])
 
     def decode_copy(self, copy: Copy) -> np.ndarray:
         """The parts' audio joined, each part fitted to its duration so the
@@ -647,7 +738,7 @@ class Run:
         return fetch
 
     def write_copy(self, code: str, old: Copy, copy: Copy, miss: List[str], results: dict,
-                   al: ac.Alignment) -> List[str]:
+                   al: ac.Alignment, notes: Optional[List[str]] = None) -> List[str]:
         cfg = self.cfg
         names = set(listdir(copy.folder))
         report = [f"subtitle-sync {PLUGIN_VERSION}, {datetime.now():%Y-%m-%d %H:%M}",
@@ -655,7 +746,7 @@ class Run:
                   f"to:   {', '.join(p.path for p in copy.parts)}",
                   f"timeline (new = old + offset): {al.summary()}",
                   f"old copy found in the new one: {al.coverage_a():.0%}; "
-                  f"{al.good_probes} of {al.n_probes} stretches matched", ""]
+                  f"{al.good_probes} of {al.n_probes} stretches matched"] + list(notes or []) + [""]
         wrote = 0
         for suf in miss:
             if suf not in results:
