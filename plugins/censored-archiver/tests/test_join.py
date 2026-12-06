@@ -13,6 +13,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
+import censored_archiver_core as core  # noqa: E402
 import join_core as jc  # noqa: E402
 
 FFMPEG = shutil.which("ffmpeg")
@@ -290,6 +291,26 @@ class JoinMode(unittest.TestCase):
             self.run_mode(stash, "unstage", folder=target)
         self.run_mode(stash, "unstage", folder=staging)
         self.assertFalse(os.path.exists(staging))
+
+    def test_the_new_staging_folders_are_staging_too(self):
+        """jav-scout 0.51 stages under <root>/joins, /filehosts and /usenet."""
+        stash = FakeStash(self.sorted, {})
+        root = os.path.join(self.root, "Downloads", "jav-scout")
+        for child in ("usenet", "filehosts", "joins"):
+            job = os.path.join(root, child, "X-5-nz0123")
+            org = os.path.join(job, "organized", "X-5 Someone - Title (2020-01-01)")
+            os.makedirs(org)
+            clip(os.path.join(org, "X-5.mp4"))
+            target = os.path.join(self.censored, "Censored HD", f"X-5 {child}")
+            r = self.run_mode(stash, "place", source=org, target=target)
+            self.assertEqual(r["video"], os.path.join(target, "X-5.mp4"))
+            with self.assertRaises(SystemExit):                            # the staging folder itself stays
+                self.run_mode(stash, "unstage", folder=os.path.join(root, child))
+            with self.assertRaises(SystemExit):                            # only a job folder directly in it
+                self.run_mode(stash, "unstage", folder=os.path.join(job, "organized"))
+            self.run_mode(stash, "unstage", folder=job)
+            self.assertFalse(os.path.exists(job))
+        self.assertFalse(core.in_staging(os.path.join(root, "pikpak", "X-5")))     # PikPak copies aren't staging
 
     def test_parts_that_differ_stop_before_anything_changes(self):
         folder = os.path.join(self.censored, "Censored SD", "X-3 x")

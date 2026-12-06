@@ -91,6 +91,18 @@ def nesting_problems(groups: Dict[str, List[str]]) -> List[str]:
     return problems
 
 
+# jav-scout's staging folders on the NAS: <staging root>/{joins,filehosts,usenet}/<job>/
+# (0.51), and before that <download folder>/_join/<job>/. place and unstage only
+# touch folders inside one of these.
+STAGING_DIRS = ("joins", "filehosts", "usenet", "_join")
+
+
+def in_staging(path: str) -> bool:
+    """`path` lies inside one of jav-scout's staging folders (not the folder itself)."""
+    parent = os.path.dirname(path.rstrip("/")) + "/"
+    return any(f"/{d}/" in parent for d in STAGING_DIRS)
+
+
 def archive_destination(folder: str, censored_roots: Iterable[str],
                         archive_root: str) -> Tuple[Optional[str], str]:
     """Where a censored scene folder goes: {archive_root}/{censored root's

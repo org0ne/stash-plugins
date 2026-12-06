@@ -35,7 +35,7 @@ Invoked by Stash with a JSON payload on stdin:
   (place: jav-scout's upgrade Accept with "join the parts"; the folder javinizer
   organized in the staging folder moves to <target> under a censored root,
   with the joined file's subtitles renamed after the video)
-  {"server_connection": {...}, "args": {"mode": "unstage", "folder": ".../_join/X"}}
+  {"server_connection": {...}, "args": {"mode": "unstage", "folder": ".../usenet/X"}}
   (unstage: deletes a staging folder of jav-scout's, outside every library)
 
 Everything that needs no Stash lives in censored_archiver_core.py.
@@ -56,7 +56,7 @@ import censored_archiver_core as core
 import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.5.0"
+PLUGIN_VERSION = "0.6.0"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -423,10 +423,11 @@ class Run:
         return json.dumps(result)
 
     def _staging(self, path: str, what: str) -> None:
-        """A staging folder of jav-scout's: inside a _join folder, outside every
-        censored root, the trash and every Stash library."""
-        if "/_join/" not in path + "/":
-            raise SystemExit(f"{what} {path} is not in a _join staging folder")
+        """A staging folder of jav-scout's: inside one of its staging folders
+        (core.STAGING_DIRS), outside every censored root, the trash and every
+        Stash library."""
+        if not core.in_staging(path):
+            raise SystemExit(f"{what} {path} is not in a staging folder ({', '.join(core.STAGING_DIRS)})")
         roots = list(self.cfg.censored_roots) + ([self.cfg.trash_root] if self.cfg.trash_root else [])
         if core.covering_root(path, roots) or core.covering_root(path, self.library_paths()):
             raise SystemExit(f"{what} {path} is inside a Stash library or the trash")
@@ -480,8 +481,8 @@ class Run:
         if not folder:
             raise SystemExit("unstage needs folder")
         self._staging(folder, "folder")
-        if os.path.basename(os.path.dirname(folder)) != "_join":
-            raise SystemExit(f"{folder} is not a folder directly in _join")
+        if os.path.basename(os.path.dirname(folder)) not in core.STAGING_DIRS:
+            raise SystemExit(f"{folder} is not a folder directly in a staging folder ({', '.join(core.STAGING_DIRS)})")
         if os.path.isdir(folder) and not self.cfg.dry_run:
             shutil.rmtree(folder)
             log.info(f"Deleted the staging folder {folder}")
