@@ -292,6 +292,23 @@ class JoinMode(unittest.TestCase):
         self.run_mode(stash, "unstage", folder=staging)
         self.assertFalse(os.path.exists(staging))
 
+    def test_parts_in_a_download_subfolder_join_into_the_job_folder(self):
+        """JDownloader saves a file host's parts in <job>/<package>/; they join into <job>/joined."""
+        job = os.path.join(self.root, "Downloads", "jav-scout", "filehosts", "X-6-uploadgig0123")
+        pkg = os.path.join(job, "X-6 (review 1)")
+        os.makedirs(pkg)
+        for n in ("X6A.mp4", "X6B.mp4"):
+            clip(os.path.join(pkg, n))
+        stash = FakeStash(self.sorted, {})
+        with self.assertRaises(SystemExit) as e:                           # outside staging and the censored roots
+            self.run_join(stash, folder=pkg, parts=["X6A.mp4", "X6B.mp4"], name="X-6",
+                          target=os.path.join(self.root, "elsewhere"), copies=True)
+        self.assertIn("not under a censored root", str(e.exception.code))
+        joined = os.path.join(job, "joined")
+        r = self.run_join(stash, folder=pkg, parts=["X6A.mp4", "X6B.mp4"], name="X-6", target=joined, copies=True)
+        self.assertEqual(r["output"], os.path.join(joined, "X-6.mp4"))
+        self.assertEqual(os.listdir(pkg), [])                              # copies deleted
+
     def test_the_new_staging_folders_are_staging_too(self):
         """jav-scout 0.51 stages under <root>/joins, /filehosts and /usenet."""
         stash = FakeStash(self.sorted, {})

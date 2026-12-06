@@ -56,7 +56,7 @@ import censored_archiver_core as core
 import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.6.0"
+PLUGIN_VERSION = "0.6.1"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -303,7 +303,11 @@ class Run:
             raise SystemExit("join needs folder, two or more parts and a plain name")
         if any("/" in p for p in parts):
             raise SystemExit("parts are file names in the folder")
-        staged = copies and target != folder and target.startswith(folder + "/")   # into its own staging folder
+        # copies joined into jav-scout's staging: under the parts' folder, or anywhere in a staging
+        # folder (JDownloader puts a download's parts in a package folder beside <job>/joined)
+        staged = copies and target != folder and (target.startswith(folder + "/") or core.in_staging(target))
+        if staged and core.in_staging(target):
+            self._staging(target, "target")
         if not staged and not core.covering_root(target, cfg.censored_roots):
             raise SystemExit(f"target {target} is not under a censored root")
         if not copies:
