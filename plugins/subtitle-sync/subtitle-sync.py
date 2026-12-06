@@ -63,7 +63,7 @@ import refine_core as rc
 import subs_core as sc
 
 PLUGIN_ID = "subtitle-sync"
-PLUGIN_VERSION = "0.4.0"
+PLUGIN_VERSION = "0.4.1"
 
 DEFAULT_TRASH_ROOT = "/storage/pool/.pr0n/Sorted/z_trash"
 DEFAULT_REPLACED_TAG = "Upgrade: replaced"

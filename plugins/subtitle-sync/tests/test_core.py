@@ -167,6 +167,20 @@ class AlignTest(unittest.TestCase):
         al = ac.align(self.a[:600 * ac.RATE], soundtrack(600, 9))
         self.assertIsNotNone(al.problem())
 
+    def test_short_old_copy_of_a_longer_release(self):
+        # A is the first 500 s of a release B three times as long (MUM-041):
+        # only a third of B can match, which is no reason to refuse it
+        r = ac.RATE
+        b = np.concatenate([self.a[:500 * r], soundtrack(1000, 11)])
+        al = ac.align(self.a[:500 * r], b)
+        self.assertLess(al.good_probes / al.n_probes, ac.MIN_GOOD_SHARE)
+        self.assertIsNone(al.problem())
+        self.assertAlmostEqual(al.map_time(200.0)[0], 200.0, delta=0.1)
+
+    def test_short_unrelated_audio_is_refused(self):
+        al = ac.align(self.a[:300 * ac.RATE], soundtrack(1500, 12))
+        self.assertIsNotNone(al.problem())
+
 
 class RefineTest(unittest.TestCase):
     """B = A with 4 s cut at 100 s. The alignment given is coarse, as at a

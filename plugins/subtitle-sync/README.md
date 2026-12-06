@@ -76,7 +76,10 @@ the waveform.
 
 An alignment that is not trustworthy is refused. That happens when fewer than
 40% of the new copy's stretches are found in the old one, which suggests a
-different recording.
+different recording. When the new copy is longer than the old one, only as
+many stretches as the old copy's length could fill count (0.4.1): an old copy
+that was a short version of a release two or three times as long (MUM-041,
+-054 and -065) matched 70-77% of what it could, but only 24-39% of the whole.
 
 Tick **Leave out the fleet's subtitles** to carry only subtitles the
 WhisperJAV fleet did not make. The fleet skips a video that already has

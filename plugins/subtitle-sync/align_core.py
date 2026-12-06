@@ -51,7 +51,7 @@ EDGE_SLACK = 20.0    # s: a cue this close past a segment's edge still follows i
 
 # A usable alignment: enough of B found in A, and found clearly
 MIN_GOOD_PROBES = 5
-MIN_GOOD_SHARE = 0.4  # of B's non-silent probes
+MIN_GOOD_SHARE = 0.4  # of B's non-silent probes that A's length could fill
 
 
 # ---------------------------------------------------------------- decoding
@@ -347,11 +347,21 @@ class Alignment:
         """Why this alignment should not be trusted, or None."""
         if not self.segments or self.good_probes < MIN_GOOD_PROBES:
             return f"only {self.good_probes} stretch(es) of the new copy were found in the old one"
-        share = self.good_probes / max(1, self.n_probes)
+        could = self.matchable_probes()
+        share = self.good_probes / could
         if share < MIN_GOOD_SHARE:
-            return (f"only {self.good_probes} of {self.n_probes} stretches of the new copy were found in "
+            of = (f"{self.n_probes}" if could >= self.n_probes
+                  else f"the ~{could:.0f} (of {self.n_probes}) the old copy's length could fill")
+            return (f"only {self.good_probes} of {of} stretches of the new copy were found in "
                     f"the old one ({share:.0%}): not the same recording?")
         return None
+
+    def matchable_probes(self) -> float:
+        """B's probes that A could match at all: when B is longer, A fills at
+        most dur_a of it (the old copy was a short version; the rest of B is
+        footage A never had, which says nothing against the match)."""
+        frac = min(1.0, self.dur_a / self.dur_b) if self.dur_a > 0 and self.dur_b > 0 else 1.0
+        return max(1.0, self.n_probes * frac)
 
     def summary(self) -> str:
         parts = [f"B {fmt(s.b0)}-{fmt(s.b1)} = A{s.offset:+.2f}s"
