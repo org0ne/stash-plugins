@@ -56,7 +56,7 @@ import censored_archiver_core as core
 import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.6.1"
+PLUGIN_VERSION = "0.6.2"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"

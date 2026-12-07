@@ -158,6 +158,23 @@ class RealJoin(unittest.TestCase):
         jc.join(parts, out, ext, bsf)
         self.assertIsNone(jc.check(out, probes, [0, 0])[0])
 
+    def test_avi_parts_without_timestamps_join_as_mkv(self):
+        """XviD AVI rips carry no packet timestamps; Matroska needs them (ABS-163)."""
+        parts = []
+        for i in (1, 2):
+            p = os.path.join(self.dir, f"Z-cd{i}.avi")
+            subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30", "-f", "lavfi",
+                            "-i", "sine=frequency=440:sample_rate=48000", "-t", "3", "-c:v", "mpeg4", "-bf", "2",
+                            "-c:a", "ac3", "-y", p], check=True)
+            parts.append(p)
+        probes = [jc.probe(p) for p in parts]
+        ext, bsf = jc.plan(probes)
+        self.assertEqual(ext, ".mkv")
+        out = os.path.join(self.dir, "z.tmp")
+        jc.join(parts, out, ext, bsf)
+        self.assertIsNone(jc.check(out, probes, [os.path.getsize(p) for p in parts])[0])
+        self.assertAlmostEqual(jc.duration(jc.probe(out)), 6.0, delta=0.3)
+
 
 # -- the whole join mode, against a fake Stash ------------------------------
 

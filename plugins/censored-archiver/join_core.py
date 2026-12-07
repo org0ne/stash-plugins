@@ -296,7 +296,11 @@ def join(paths: List[str], out: str, ext: str, bsf: Optional[str] = None) -> Non
     with tempfile.NamedTemporaryFile("w", suffix=".ffconcat", delete=False, encoding="utf-8") as fh:
         fh.write(concat_list(paths))
     try:
-        cmd = [tool("ffmpeg"), "-nostdin", "-hide_banner", "-v", "error", "-f", "concat", "-safe", "0", "-i", fh.name,
+        # +genpts: AVI parts (XviD rips) carry no timestamps, and Matroska
+        # refuses a packet without one ("Can't write packet with unknown
+        # timestamp", ABS-163); ffmpeg fills in the missing ones
+        cmd = [tool("ffmpeg"), "-nostdin", "-hide_banner", "-v", "error", "-fflags", "+genpts",
+               "-f", "concat", "-safe", "0", "-i", fh.name,
                "-map", "0:v:0", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero"]
         if bsf:
             cmd += ["-bsf:v", bsf]
