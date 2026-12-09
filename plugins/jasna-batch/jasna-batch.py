@@ -43,7 +43,7 @@ from stashapi.stashapp import StashInterface
 import jasna_batch_core as core
 
 PLUGIN_ID = "jasna-batch"
-PLUGIN_VERSION = "0.14.0"
+PLUGIN_VERSION = "0.15.0"
 
 PARENT_TAG = core.TAG_PREFIX
 STATUS_TAGS = {
@@ -667,6 +667,29 @@ class Run:
         self.update_tags(scene, wanted, name, note)
         return True
 
+    def version_parent_tag(self) -> Optional[str]:
+        return self.tags.ensure(core.VERSION_TAG_PARENT, "The Jasna release that made this restored file; the "
+                                "sub-tags name the version (jasna-batch).")
+
+    def add_version_tag(self, scene: dict, version: str, note: str = "") -> bool:
+        """Add "Jasna <version>" (under "Jasna version"), leaving every other
+        tag as it is. True if the scene needed it; False also for an unknown
+        version."""
+        name = core.version_tag(version)
+        if not name:
+            log.warning(f"{scene_label(scene)}: Jasna version unknown; no version tag" + (f" ({note})" if note else ""))
+            return False
+        tag = self.tags.ensure(name, f"Restored by Jasna {name[len('Jasna '):]} (jasna-batch).",
+                               self.version_parent_tag())
+        current = [t["id"] for t in scene.get("tags") or []]
+        if tag is None:   # a dry run that would first create the tag
+            log.info(f"[dry-run] {scene_label(scene)}: would set {name}" + (f" ({note})" if note else ""))
+            return True
+        if tag in current:
+            return False
+        self.update_tags(scene, current + [tag], name, note)
+        return True
+
     def update_tags(self, scene: dict, wanted: List[str], label: str, note: str = "") -> None:
         current = [t["id"] for t in scene.get("tags") or []]
         if sorted(wanted) == sorted(current):
@@ -943,6 +966,9 @@ class Run:
                 new_scene = self.copy_metadata(scene, new_scene) or new_scene
             if new_scene:
                 self.add_preset_tag(new_scene, "output", preset, f"made by {ref}")
+                # re-read: add_preset_tag's update is not in new_scene's tags
+                new_scene = self.stash.find_scene(new_id, fragment=SCENE_FRAGMENT) or new_scene
+                self.add_version_tag(new_scene, job.get("jasna_version") or "", f"made by {ref}")
         self.ack(job, new_id)
 
     def copy_metadata(self, source: dict, new_scene: dict) -> Optional[dict]:
@@ -978,7 +1004,8 @@ class Run:
             update["performer_ids"] = performers + added
         own = (core.TAG_PREFIX.lower(), self.cfg.restored_tag.lower())
         tags = [t["id"] for t in dst.get("tags") or []]
-        wanted = [t["id"] for t in src.get("tags") or [] if not t["name"].lower().startswith(own)]
+        wanted = [t["id"] for t in src.get("tags") or []
+                  if not t["name"].lower().startswith(own) and not core.is_version_tag(t["name"])]
         wanted += [self.tags.ensure(g) for g in self.cfg.genres]
         new_tags = [t for t in dict.fromkeys(wanted) if t and t not in tags]
         if new_tags:
@@ -1073,6 +1100,58 @@ class Run:
         log.info(f"Tag restored sources done: {c['tagged']} tagged, {c['already']} already tagged, "
                  f"{c['outputs']} output scene(s) tagged, "
                  f"{c['missing']} source(s) not in Stash, {c['ambiguous']} ambiguous"
+                 + (" [dry run]" if self.cfg.dry_run else ""))
+
+    def tag_versions(self) -> None:
+        """Walk the target root and add "Jasna <version>" to the scene of
+        every restored file with a command sidecar beside it, the version
+        read from the sidecar's "Jasna version" line."""
+        root = self.cfg.target_root
+        if not root or not os.path.isdir(root):
+            raise SystemExit(f"Target root {root or '(unset)'} is not a folder on the Stash server.")
+        suffix = core.COMMAND_SIDECAR_SUFFIX
+        found = []   # (video, version or None)
+        no_sidecar = []
+        for dirpath, _dirs, files in os.walk(root):
+            names = set(files)
+            for name in sorted(files):
+                if not core.is_video(name):
+                    continue
+                stem = os.path.splitext(name)[0]
+                video = os.path.join(dirpath, name)
+                if stem + suffix not in names:
+                    no_sidecar.append(video)
+                    continue
+                with open(os.path.join(dirpath, stem + suffix), encoding="utf-8", errors="replace") as fh:
+                    found.append((video, core.sidecar_jasna_version(fh.read())))
+        log.info(f"{len(found)} restored file(s) with a command sidecar under {root}")
+        scenes = self.stash_files_under(root)
+        c = {"tagged": 0, "already": 0, "unknown": 0, "not_in_stash": 0}
+        by_version: Dict[str, int] = {}
+        for i, (video, version) in enumerate(found):
+            log.progress(i / max(1, len(found)))
+            short = os.path.relpath(video, root)
+            if not version:
+                log.warning(f"{short}: its sidecar names no Jasna version; left alone")
+                c["unknown"] += 1
+                continue
+            by_version[version] = by_version.get(version, 0) + 1
+            hit = scenes.get(video)
+            if not hit:
+                log.warning(f"{short}: no Stash scene has this file (not scanned yet?)")
+                c["not_in_stash"] += 1
+                continue
+            if self.add_version_tag(hit[1], version, short):
+                c["tagged"] += 1
+            else:
+                c["already"] += 1
+        log.progress(1.0)
+        for video in no_sidecar:
+            log.info(f"{os.path.relpath(video, root)}: no command sidecar beside it; version unknown, left alone")
+        versions = ", ".join(f"{v}: {n}" for v, n in sorted(by_version.items(), key=lambda kv: core.version_key(kv[0])))
+        log.info(f"Tag Jasna versions done: {c['tagged']} tagged, {c['already']} already tagged, "
+                 f"{c['not_in_stash']} not in Stash, {c['unknown']} sidecar(s) without a version, "
+                 f"{len(no_sidecar)} video(s) without a sidecar; by version: {versions or 'none'}"
                  + (" [dry run]" if self.cfg.dry_run else ""))
 
     def find_sources_by_stem(self, stem: str) -> List[dict]:
@@ -1400,7 +1479,7 @@ class Run:
         else:
             log.warning(f"  no {plan.source_stem}.nfo beside the source; nfoSceneParser will have nothing to "
                         f"fill the new scene from")
-        info_path = os.path.join(plan.dest_dir, plan.new_stem + "-jasna-command.txt")
+        info_path = os.path.join(plan.dest_dir, plan.new_stem + core.COMMAND_SIDECAR_SUFFIX)
         with open(info_path, "w", encoding="utf-8") as fh:
             fh.write(core.command_sidecar(job, self.cfg.preset(job["preset"]), PLUGIN_VERSION))
         log.info(f"{scene_label(scene)}: prepared {plan.dest_dir} ({copied} sidecar(s) copied, "
@@ -1795,6 +1874,8 @@ def main() -> None:
             run.refresh()
         elif cfg.mode == "restored":
             run.tag_restored()
+        elif cfg.mode == "versions":
+            run.tag_versions()
         elif cfg.mode == "archive":
             run.archive()
         else:

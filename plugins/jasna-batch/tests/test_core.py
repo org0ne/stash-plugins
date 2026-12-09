@@ -325,6 +325,29 @@ class Sidecar(unittest.TestCase):
         self.assertIn("  - interrupted once", text)
 
 
+
+class VersionTagTest(unittest.TestCase):
+    def test_sidecar_version(self):
+        job = {"jasna_version": "0.13.0", "preset": "LTX", "command": ["jasna"]}
+        self.assertEqual(core.sidecar_jasna_version(core.command_sidecar(job, None, "0.15.0")), "0.13.0")
+        self.assertIsNone(core.sidecar_jasna_version(core.command_sidecar({**job, "jasna_version": ""}, None, "x")))
+        self.assertIsNone(core.sidecar_jasna_version("no such line"))
+
+    def test_version_tag(self):
+        self.assertEqual(core.version_tag("0.13.0"), "Jasna 0.13.0")
+        self.assertEqual(core.version_tag("v0.12.4"), "Jasna 0.12.4")
+        self.assertIsNone(core.version_tag(""))
+        self.assertIsNone(core.version_tag("unknown"))
+
+    def test_is_version_tag(self):
+        self.assertTrue(core.is_version_tag("Jasna 0.13.0"))
+        self.assertTrue(core.is_version_tag("Jasna version"))
+        self.assertFalse(core.is_version_tag("Jasna"))
+        self.assertFalse(core.is_version_tag("Jasna-Batch: Output - LTX"))
+
+    def test_version_key(self):
+        self.assertEqual(sorted(["0.12.10", "0.13.0", "0.12.9"], key=core.version_key), ["0.12.9", "0.12.10", "0.13.0"])
+
 if __name__ == "__main__":
     unittest.main()
 

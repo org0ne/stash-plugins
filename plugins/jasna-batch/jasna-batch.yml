@@ -11,7 +11,7 @@ description: >
   marks the new scene. Every tag the plugin writes starts with "Jasna-Batch".
   Several bridges (one per GPU host) share the work.
 url: https://github.com/org0ne/stash-plugins
-version: 0.14.0
+version: 0.15.0
 
 exec:
   - python
@@ -95,6 +95,20 @@ tasks:
     description: Log which scenes would get the Restored or Output tag. Nothing is written.
     defaultArgs:
       mode: restored
+      dry_run: true
+  - name: Tag Jasna versions
+    description: >
+      Walk the target root and add "Jasna <version>" (under "Jasna version")
+      to the scene of every restored file, the version read from the
+      -jasna-command.txt sidecar beside it. Sync tags new restorations
+      itself; this backfills older ones. Files without a sidecar, or whose
+      sidecar names no version, are logged and left alone.
+    defaultArgs:
+      mode: versions
+  - name: Tag Jasna versions (dry run)
+    description: Log which scenes would get which Jasna version tag. Nothing is written.
+    defaultArgs:
+      mode: versions
       dry_run: true
   - name: Archive restored sources
     description: >

@@ -841,6 +841,37 @@ def _audio_line(job: dict) -> str:
     return text
 
 
+COMMAND_SIDECAR_SUFFIX = "-jasna-command.txt"
+_SIDECAR_VERSION_RE = re.compile(r"^Jasna version\s*:\s*v?(\d+(?:\.\d+)+)\s*$", re.M)
+# "Jasna 0.13.0": the Jasna release that made a restored file (0.15.0), under
+# this parent. Deliberately not "Jasna-Batch ...": the user's name for them.
+VERSION_TAG_PARENT = "Jasna version"
+_VERSION_TAG_RE = re.compile(r"^Jasna \d+(?:\.\d+)+$", re.I)
+
+
+def sidecar_jasna_version(text: str) -> Optional[str]:
+    """The Jasna version a command sidecar records ("0.13.0"), or None when
+    it says "unknown" or has no such line."""
+    m = _SIDECAR_VERSION_RE.search(text)
+    return m.group(1) if m else None
+
+
+def version_tag(version: str) -> Optional[str]:
+    """The tag naming a Jasna version: "0.13.0" or "v0.13.0" -> "Jasna 0.13.0";
+    None for an empty or unknown version."""
+    m = re.fullmatch(r"\s*v?(\d+(?:\.\d+)+)\s*", version or "")
+    return f"Jasna {m.group(1)}" if m else None
+
+
+def version_key(version: str) -> Tuple[int, ...]:
+    """"0.12.10" sorts after "0.12.9"."""
+    return tuple(int(p) for p in re.findall(r"\d+", version))
+
+
+def is_version_tag(name: str) -> bool:
+    return bool(_VERSION_TAG_RE.match((name or "").strip())) or (name or "").strip().lower() == VERSION_TAG_PARENT.lower()
+
+
 def command_sidecar(job: dict, preset: Optional[Preset], plugin_version: str) -> str:
     """Text written next to the restored file: what ran, how long it took,
     where it came from. Modeled on the -whisper-command.txt sidecars."""

@@ -55,6 +55,12 @@ from generic tags such as `Jasna`:
 | `Jasna-Batch Status: Queued` / `Processing` / `Done` / `Failed` | source scene | plugin, follows the job |
 | `Jasna-Batch: Restored - <preset>`, under `Jasna-Batch: Restored` | source scene | plugin, permanent |
 | `Jasna-Batch: Output - <preset>`, under `Jasna-Batch: Output` | restored scene | plugin, permanent |
+| `Jasna <version>` (e.g. `Jasna 0.13.0`), under `Jasna version` | restored scene | plugin, permanent (0.15.0) |
+
+The version tags are the one exception to the `Jasna-Batch` prefix. The
+version comes from the bridge's job record (the same value as the
+command sidecar's `Jasna version` line). Copying a source's metadata to a
+new scene leaves them out.
 
 The bare `Jasna-Batch: Restored` and `Jasna-Batch: Output` tags go on a
 scene only when its preset is unknown: the output file name names no
@@ -498,9 +504,13 @@ every node is paused) until **Resume**. The pause survives a bridge restart.
   scene outside the target root whose file has that stem; a stem that
   matches no scene or several is logged and left alone. Run it once after
   installing, and again after restoring something outside the plugin.
+- **Tag Jasna versions** - walk the target root and add `Jasna <version>`
+  to the scene of every restored file, reading the version from the
+  `-jasna-command.txt` sidecar beside it. Sync tags new restorations
+  itself; run this once to backfill the ones made before 0.15.0.
 - **Archive restored sources** - move the folder of every restored source
   to the Archive root (see above).
-- Queue, sync, refresh, tag restored sources and archive each have a **dry run** variant.
+- Queue, sync, refresh, tag restored sources, tag Jasna versions and archive each have a **dry run** variant.
 
 Sync marks a failed job's scene done, not failed, when the job's output
 file already exists: another job for the same scene and preset made it,
