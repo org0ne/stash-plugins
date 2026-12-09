@@ -115,12 +115,18 @@ SMB. Every byte Stash reads there is downloaded, so:
 
 - **Stash's ffmpeg is `stash-ffmpeg-guard.sh`** (Settings > System >
   FFmpeg path). It refuses any ffmpeg run whose input is under
-  `/mnt/pikpak/` except a live stream for the player, so covers, previews,
-  image previews, sprites, phashes and marker previews for PikPak files fail
-  at once and download nothing, whatever a Scan or Generate has switched on.
-  Every other run is passed to `/usr/bin/ffmpeg` unchanged. Refusals are
-  logged to `/srv/stash/ffmpeg-guard.log`, and Stash logs them as generator
-  errors.
+  `/mnt/pikpak/` except a live stream for the player and the cover (one
+  frame), so previews, image previews, sprites, phashes and marker previews
+  for PikPak files fail at once and download nothing, whatever a Scan or
+  Generate has switched on. PikPak bills every byte it sends (~4 TB a
+  month), and each seek costs a whole rclone read-ahead: a preview is 12
+  seeks (~150-400 MB), a phash 25 (~300-800 MB). To allow them again, set
+  `STASH_FFMPEG_GUARD_ALLOW=cover,preview,phash` in Stash's environment
+  (`cover` alone is the default; empty refuses covers too). Every other run
+  is passed to `/usr/bin/ffmpeg` unchanged. Refusals are logged to
+  `/srv/stash/ffmpeg-guard.log`, and Stash logs them as generator errors.
+  Previews made before 2026-12-09 stay; jav-scout's card hover has none for
+  PikPak scenes added since.
 - **A scan** reads only what fingerprinting and probing need, ~110 MB a file
   through rclone's read-ahead (44 files: 4.9 GB, 2 minutes, on 2026-11-27);
   unchanged files are skipped by later scans. MD5 must stay off
