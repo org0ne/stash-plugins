@@ -52,6 +52,17 @@ FLAG_DENYLIST = frozenset({
     "--license-email", "--license-key", "--license-code", "--activation-key", "--machine-key",
     "--post-export-action", "--post-export-command", "--post-export-video-command",
 })
+# The preset builder (jasna-batch-ui.js) leaves these out of its form, on
+# top of FLAG_DENYLIST: they say nothing about how a video is restored, or
+# belong to one machine, or to modes a batch job never runs in. A preset may
+# still carry them, typed into the builder's "Other flags".
+BUILDER_HIDDEN_FLAGS = frozenset({
+    "--update", "--device", "--scan-output", "--no-progress", "--log-level",
+    "--online", "--activation-status", "--image-restoration-model-name",
+})
+BUILDER_HIDDEN_GROUPS = frozenset({
+    "Activation", "Streaming", "Benchmark", "Post-export action", "SD 1.5 image restoration", "Topaz Video",
+})
 # Jasna options a newer Jasna renamed or dropped. A job keeps the flags its
 # preset had when it was queued, so a job queued before an upgrade can carry
 # one (DV-1400, 2026-11-20: "unrecognized arguments"); the wrapper rewrites it
@@ -162,6 +173,31 @@ def legacy_trigger_tag(preset_name: str) -> str:
 def preset_child_tag(parent: str, preset_name: str) -> str:
     """'Jasna-Batch: Restored' + 'LTX' -> 'Jasna-Batch: Restored - LTX'."""
     return f"{parent} - {preset_name}"
+
+
+def presets_text(presets: Iterable[Preset]) -> str:
+    """The Presets setting for these presets, as parse_presets reads it."""
+    entries = []
+    for p in presets:
+        entry = f"{p.name} = {shlex.join(p.flags)}"
+        if p.comment:
+            entry += f" # {p.comment}"
+        entries.append(entry)
+    return "; ".join(entries)
+
+
+def builder_options(groups: List[dict]) -> List[dict]:
+    """Jasna's option groups (the bridge's GET /options) as the preset
+    builder shows them: hidden groups and flags left out."""
+    hidden = set(FLAG_DENYLIST) | BUILDER_HIDDEN_FLAGS
+    out = []
+    for g in groups or []:
+        if g.get("title") in BUILDER_HIDDEN_GROUPS:
+            continue
+        options = [o for o in g.get("options") or [] if o.get("flag") not in hidden]
+        if options:
+            out.append({**g, "options": options})
+    return out
 
 
 def parse_presets(text: str) -> Tuple[List[Preset], List[str]]:

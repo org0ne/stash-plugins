@@ -210,6 +210,9 @@ stay, and a code with no replaced copy in the trash costs nothing. Tick
    LTX hq = --restoration-model-name ltx-8step --codec av1 --cq 30
    ```
 
+   or build them with **Edit presets…** under the setting (see
+   [Editing presets with a form](#editing-presets-with-a-form)).
+
    Leave **Bridge URL** empty for a bridge on the Stash host at its default
    port; this plugin runs on the server, so the browser's `/jasna` route
    does not apply. The scan of each new folder uses Stash's own scan
@@ -232,6 +235,43 @@ Then tag a scene `Jasna-Batch Queue: LTX` from its page. The
 became. Long jobs are normal (an LTX preset can take hours per film); the
 bridge's `journalctl --user -u stash-jasna-bridge` and `/jasna/health`
 show progress.
+
+## Editing presets with a form
+
+**Edit presets…**, under the Presets setting, opens a dialog that edits the
+presets without typing command lines. On the left are the presets (+ New,
+Duplicate, Delete). On the right are a preset's name, its comment and a
+form of Jasna's options in Jasna's own groups (Restoration, Encoding,
+Upscale whole video, Detection, ...), each with its default and Jasna's
+help text. Find filters the options by name or help text. The options
+come from the first bridge that answers `GET /options` (bridge 0.8.0 or
+later), which reads `jasna --help` of its Jasna, so a new Jasna's options
+appear without a plugin update. With several nodes on different Jasna
+versions, the form shows that one node's options.
+
+- Only what differs from Jasna's default is written: a field left at
+  "default" adds no flag.
+- **jasna-batch** at the top holds this plugin's own flags, which Jasna's
+  help does not list: the bare `--upscale` (2x before restoring) and
+  `--auto-lut`. Jasna's own `--upscale <method>` is under *Upscale whole
+  video*.
+- **Other flags** keeps, as typed, every flag the form does not show: the
+  ones it leaves out (`--device`, `--log-level`, streaming, activation,
+  Topaz and image-only options), a bare `--retarget-high-fps` (a choice
+  in Jasna 0.13, which the bridge spells for each node), or anything this
+  Jasna does not know, which is flagged.
+- The flags the bridge sets or refuses (`--input`, `--output`,
+  `--segments`, ...) are refused here too.
+- The footer shows the setting text Save will write, and the problems
+  that would make a task skip a preset (name, two presets with one output
+  file name, no flags, `--lut` with `--auto-lut`). Save asks the plugin to
+  read the text the way every task does, writes the setting, and reloads
+  the page when the dialog closes.
+- A preset you did not change is written back exactly as it was, so its
+  queued jobs stay current. Queued jobs of a changed preset keep their old
+  flags until **Refresh queued jobs**, which the dialog offers after
+  saving.
+- A renamed preset has a new trigger tag (*Check settings* creates it).
 
 ## Upscaling before Jasna
 

@@ -675,3 +675,29 @@ class Upgrades(unittest.TestCase):
             skipped = dict(cut.skipped)
             self.assertIn("MILD-951-pt1.en.srt", skipped)
             self.assertIn("MILD-951-pt1-whisper-command.txt", skipped)
+
+
+class PresetBuilder(unittest.TestCase):
+    """What the preset builder (jasna-batch-presets.js) gets from the plugin."""
+
+    def test_builder_options_hides_what_a_preset_should_not_set(self):
+        groups = [
+            {"title": "General", "options": [{"flag": "--input", "kind": "value"}, {"flag": "--device", "kind": "value"},
+                                             {"flag": "--batch-size", "kind": "value"}]},
+            {"title": "Streaming", "options": [{"flag": "--stream-host", "kind": "value"}]},
+            {"title": "Encoding", "options": [{"flag": "--codec", "kind": "choice", "choices": ["hevc"]},
+                                              {"flag": "--segments", "kind": "value"}]},
+            {"title": "Benchmark", "options": [{"flag": "--benchmark-video", "kind": "value"}]},
+        ]
+        out = core.builder_options(groups)
+        self.assertEqual([g["title"] for g in out], ["General", "Encoding"])
+        self.assertEqual([o["flag"] for o in out[0]["options"]], ["--batch-size"])
+        self.assertEqual([o["flag"] for o in out[1]["options"]], ["--codec"])
+
+    def test_presets_text_reads_back_the_same(self):
+        text = "LTX = --codec h264 --cq 25 # GUI \"LTX\"; Up = --upscale --encoder-settings 'rc-lookahead=32 bf=4'"
+        presets, problems = core.parse_presets(text)
+        self.assertEqual(problems, [])
+        again, problems = core.parse_presets(core.presets_text(presets))
+        self.assertEqual(problems, [])
+        self.assertEqual([(p.name, p.flags, p.comment) for p in again], [(p.name, p.flags, p.comment) for p in presets])

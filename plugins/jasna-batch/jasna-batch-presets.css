@@ -1,0 +1,54 @@
+/* jasna-batch-presets.js: the preset builder dialog. Colours follow Stash's dark theme. */
+body.jbp-noscroll { overflow: hidden; }
+.jbp-open { margin-top: 8px; }
+.jbp-backdrop { position: fixed; inset: 0; z-index: 1060; background: rgba(10, 16, 20, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.jbp-dialog { width: min(1160px, 100%); height: min(920px, 100%); background: #293742; color: #f5f8fa; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; }
+.jbp-loading { padding: 32px; color: #c5d0d9; }
+.jbp-header { display: flex; align-items: baseline; gap: 16px; padding: 14px 20px; border-bottom: 1px solid #3c4d5c; flex-wrap: wrap; }
+.jbp-header h2 { margin: 0; font-size: 20px; }
+.jbp-x { margin-left: auto; background: none; border: 0; color: #a7b6c2; font-size: 24px; line-height: 1; min-width: 44px; min-height: 36px; }
+.jbp-x:hover { color: #fff; }
+.jbp-muted { color: #a7b6c2; }
+.jbp-small { font-size: 12px; line-height: 1.5; }
+.jbp-notice { margin: 10px 20px 0; padding: 8px 12px; border-radius: 4px; background: #4a3b1c; color: #f2d7a6; }
+.jbp-body { flex: 1; display: flex; min-height: 0; }
+.jbp-list { width: 250px; flex: none; border-right: 1px solid #3c4d5c; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.jbp-label { font-size: 12px; color: #a7b6c2; text-transform: uppercase; letter-spacing: .06em; }
+.jbp-item { text-align: left; border: 0; border-radius: 5px; padding: 8px 10px; background: transparent; color: #f5f8fa; }
+.jbp-item:hover { background: #30404d; }
+.jbp-item.jbp-sel { background: rgba(19, 124, 189, .22); box-shadow: inset 0 0 0 1px #48aff0; }
+.jbp-item-name { display: block; font-weight: 600; }
+.jbp-item-sub { display: block; font-size: 11px; color: #a7b6c2; font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jbp-list-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.jbp-form { flex: 1; min-width: 0; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.jbp-form label { font-size: 13px; color: #c5d0d9; margin-bottom: 4px; display: block; }
+.jbp-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jbp-group { background: #253340; border-radius: 6px; padding: 0 14px; }
+.jbp-group > summary { cursor: pointer; padding: 11px 0; font-weight: 600; }
+.jbp-group[open] > summary { border-bottom: 1px solid #3c4d5c; margin-bottom: 8px; }
+.jbp-row { display: grid; grid-template-columns: 240px minmax(0, 220px) minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 6px 8px; margin: 0 -8px; border-radius: 4px; }
+.jbp-row-check input[type=checkbox] { width: 18px; height: 18px; justify-self: start; }
+.jbp-row label { margin: 0; }
+.jbp-row code { color: #d9e3ea; }
+.jbp-row.jbp-set { background: rgba(72, 175, 240, .10); }
+.jbp-row.jbp-set code { color: #8acbf5; font-weight: 600; }
+.jbp-row:last-child { margin-bottom: 8px; }
+.jbp-help { font-size: 12px; color: #a7b6c2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jbp-row:hover .jbp-help, .jbp-row:focus-within .jbp-help { -webkit-line-clamp: unset; }
+.jbp-form .form-control { padding: 4px 8px; height: auto; }
+.jbp-footer { border-top: 1px solid #3c4d5c; padding: 12px 20px; background: #22303b; display: flex; flex-direction: column; gap: 8px; }
+.jbp-preview { margin: 0; background: #141c22; color: #c5d0d9; border-radius: 4px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 104px; overflow-y: auto; }
+.jbp-preview .jbp-cur { color: #d9f2c4; }
+.jbp-problems { font-size: 13px; max-height: 66px; overflow-y: auto; }
+.jbp-ok { color: #7fd18b; }
+.jbp-bad { color: #f2b35e; }
+.jbp-actions { display: flex; align-items: center; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.jbp-actions > .jbp-muted { margin-right: auto; }
+.jbp-inline { padding: 0 2px; vertical-align: baseline; }
+@media (max-width: 760px) {
+  .jbp-body { flex-direction: column; overflow-y: auto; }
+  .jbp-list { width: auto; border-right: 0; border-bottom: 1px solid #3c4d5c; overflow: visible; }
+  .jbp-form { overflow: visible; }
+  .jbp-top { grid-template-columns: minmax(0, 1fr); }
+  .jbp-row { grid-template-columns: minmax(0, 1fr); }
+}

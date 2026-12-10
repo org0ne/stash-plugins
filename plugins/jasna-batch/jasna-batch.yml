@@ -11,7 +11,7 @@ description: >
   marks the new scene. Every tag the plugin writes starts with "Jasna-Batch".
   Several bridges (one per GPU host) share the work.
 url: https://github.com/org0ne/stash-plugins
-version: 0.16.0
+version: 0.17.0
 
 exec:
   - python
@@ -23,6 +23,11 @@ ui:
     # Puts the links to the bridges' queue page (all nodes on one page, and
     # one per node) into the "Queue page" setting below.
     - jasna-batch-ui.js
+    # "Edit presets…" under the Presets setting: a form drawn from the
+    # bridge's GET /options (Jasna's --help) that writes this setting.
+    - jasna-batch-presets.js
+  css:
+    - jasna-batch-presets.css
 
 # No hook of its own since 0.12.0: the trigger-tag-gate plugin (JS, runs
 # inside Stash) watches scene updates and runs "Queue tagged scenes" when a
@@ -159,7 +164,9 @@ settings:
   presets:
     displayName: Presets
     description: >
-      Jasna command lines, one per preset, as "name = flags # comment",
+      Edit them with the "Edit presets…" button below (a form of Jasna's
+      options, read from the bridge), or type them here: Jasna command
+      lines, one per preset, as "name = flags # comment",
       separated by ";". Each preset gets a "Jasna-Batch Queue: name" trigger
       tag, and its name goes into the output file name ({code}_{name}_jasna.mp4,
       spaces as "-"; two presets may not give the same file name).

@@ -43,7 +43,7 @@ from stashapi.stashapp import StashInterface
 import jasna_batch_core as core
 
 PLUGIN_ID = "jasna-batch"
-PLUGIN_VERSION = "0.16.0"
+PLUGIN_VERSION = "0.17.0"
 
 PARENT_TAG = core.TAG_PREFIX
 STATUS_TAGS = {
@@ -1649,6 +1649,45 @@ class Run:
         if scene:
             self.set_status(scene, "queued", note=f"job {new_id}")
 
+    # ----- preset builder (jasna-batch-ui.js, through runPluginOperation) -----
+    def builder_options(self) -> dict:
+        """Jasna's options for the preset builder's form, from the first
+        node that answers GET /options (bridge 0.8.0+). The nodes may run
+        different Jasna versions; the form shows one node's options."""
+        errors = []
+        for node in self.cfg.nodes:
+            bridge = Bridge(node, self.cfg.bridge_token)
+            try:
+                found = bridge.call("GET", "/options", timeout=150)
+            except BridgeError as err:
+                hint = " (the bridge needs 0.8.0 or later)" if err.status == 404 else ""
+                errors.append(f"{node.name or node.url}: {err}{hint}")
+                continue
+            groups = found.get("groups") or []
+            known = set()
+            for g in groups:
+                for o in g.get("options") or []:
+                    known.add(o["flag"])
+                    known.update(o.get("aliases") or [])
+                    if o.get("kind") == "bool":
+                        known.add("--no-" + o["flag"][2:])
+            return {"node": node.name or node.url, "version": found.get("version") or "",
+                    "groups": core.builder_options(groups), "known": sorted(known),
+                    "denied": sorted(core.FLAG_DENYLIST), "errors": errors}
+        return {"node": "", "version": "", "groups": [], "known": [], "denied": sorted(core.FLAG_DENYLIST),
+                "errors": errors or ["no bridge configured"]}
+
+    def check_presets(self, text: str) -> dict:
+        """The preset builder's draft, read the way every task reads the
+        setting: the presets as parsed, and every problem that would make a
+        task skip one."""
+        presets, problems = core.parse_presets(text)
+        for p in presets:
+            if p.auto_lut and any(f == "--lut" or f.startswith("--lut=") for f in p.flags):
+                problems.append(f"{p.name!r}: has both {core.AUTO_LUT_FLAG} and --lut; use one")
+        return {"presets": [{"name": p.name, "flags": p.flags, "comment": p.comment} for p in presets],
+                "problems": problems, "text": core.presets_text(presets)}
+
     def check(self) -> None:
         cfg, raw = self.cfg, self.cfg.raw
         problems: List[str] = []
@@ -1897,6 +1936,7 @@ def main() -> None:
     args = payload.get("args") or {}
     cfg = Config(settings, args)
     run = Run(stash, cfg)
+    output: Any = "ok"
     try:
         if "hookContext" in args:
             run.hook(args["hookContext"] or {})
@@ -1914,6 +1954,10 @@ def main() -> None:
             run.tag_versions()
         elif cfg.mode == "archive":
             run.archive()
+        elif cfg.mode == "options":
+            output = run.builder_options()
+        elif cfg.mode == "check_presets":
+            output = run.check_presets(str(args.get("presets") or ""))
         else:
             raise SystemExit(f"Unknown task mode {cfg.mode!r}.")
     except SystemExit as exc:
@@ -1921,7 +1965,7 @@ def main() -> None:
             log.error(str(exc.code))
             log.exit(err=str(exc.code))
         raise
-    log.exit("ok")
+    log.exit(output)
 
 
 if __name__ == "__main__":
