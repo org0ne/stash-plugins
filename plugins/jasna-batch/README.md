@@ -178,9 +178,19 @@ part's runtime matches within 3 s). For such a source the restoration:
   code, studio, performers, tags, cover...: empty fields filled, lists added to).
 
 The new copy is still what Jasna restores and what is tagged Restored.
-jav-scout watches for that tag, then trashes the replaced copy and moves the
-PikPak file to `Jasna Done/`; jasna-batch moves nothing of the replaced copy.
+jav-scout's Accept has already moved the replaced copy to its trash
+(`z_trash`, tagged `Upgrade: replaced`); jasna-batch moves nothing of it.
 A scene without `upgrade_of` is handled exactly as before.
+
+**Subtitles on another timeline (0.16.0).** When `upgrade_timed` is off, the
+replaced copy's subtitles are not copied, because they would be out of sync.
+Instead, once a Sync has ingested restorations, it queues the
+[subtitle-sync](../subtitle-sync) plugin's **Carry subtitles to upgraded
+copies** for their codes. That task matches the replaced copy's soundtrack
+against the restoration's and writes the re-timed subtitles beside it. It
+writes only files the restoration lacks, so subtitles copied at ingestion
+stay, and a code with no replaced copy in the trash costs nothing. Tick
+**Leave subtitles to me** to stop it.
 
 ## Install
 

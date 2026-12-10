@@ -11,7 +11,7 @@ description: >
   marks the new scene. Every tag the plugin writes starts with "Jasna-Batch".
   Several bridges (one per GPU host) share the work.
 url: https://github.com/org0ne/stash-plugins
-version: 0.15.0
+version: 0.16.0
 
 exec:
   - python
@@ -207,6 +207,14 @@ settings:
       restoration is ingested (once every video in the folder is restored
       and none has a job left). Off: folders move only when you run the
       "Archive restored sources" task.
+    type: BOOLEAN
+  noSubtitleSync:
+    displayName: Leave subtitles to me
+    description: >
+      Off (default): after Sync ingests restorations, it queues the
+      subtitle-sync plugin's "Carry subtitles to upgraded copies" for their
+      codes, so a replaced copy's subtitles are re-timed onto the restoration
+      when its timeline differs. Tick to stop that.
     type: BOOLEAN
   cloudArchive:
     displayName: Cloud archive

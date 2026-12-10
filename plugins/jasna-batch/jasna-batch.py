@@ -43,7 +43,7 @@ from stashapi.stashapp import StashInterface
 import jasna_batch_core as core
 
 PLUGIN_ID = "jasna-batch"
-PLUGIN_VERSION = "0.15.0"
+PLUGIN_VERSION = "0.16.0"
 
 PARENT_TAG = core.TAG_PREFIX
 STATUS_TAGS = {
@@ -99,7 +99,12 @@ METADATA_FRAGMENT = ("id title code date details director urls rating100 studio 
 KNOWN_SETTINGS = {"bridgeUrl", "bridgeToken", "queuePageUrl", "presets", "targetRoot", "titleMarker",
                   "extraGenres", "cleanHtml", "ignorePatterns", "stopAfter", "scanGenerate", "audioCodec",
                   "restoredTag", "archiveRoot", "archiveOnRestore", "cloudArchive", "rcloneMount", "rcloneUrl",
-                  "rcloneCredentials"}
+                  "rcloneCredentials", "noSubtitleSync"}
+# After ingesting, Sync queues subtitle-sync's carry for the new scenes'
+# codes: a replaced copy's subtitles on another timeline than the restoration
+# (an upgrade with upgrade_timed off) are re-timed onto it.
+SUBTITLE_SYNC_ID = "subtitle-sync"
+SUBTITLE_SYNC_TASK = "Carry subtitles to upgraded copies"
 DEFAULT_RCLONE_MOUNT = "/mnt/pikpak = pikpak:"
 DEFAULT_RCLONE_URL = "http://192.168.11.102:5572"
 DEFAULT_RCLONE_CREDS = "~/.config/jasna-batch/rclone-rc.env"
@@ -168,6 +173,7 @@ class Config:
         # the int 1, not True: stashapi's run_plugin_task tests int before
         # bool and would send a bool as an Int, which Stash rejects (422).
         self.after_scan = str(args.get("after_scan") or "").strip().lower() in ("1", "true", "yes")
+        self.subtitle_sync = not settings.get("noSubtitleSync")
 
     def preset(self, name: str) -> Optional[core.Preset]:
         for p in self.presets:
@@ -491,6 +497,7 @@ class Run:
         self._durations: Dict[str, Optional[float]] = {}
         self._active_scenes: set = set()   # Sync: scenes with a queued or running job
         self._restored_now: List[dict] = []   # Sync: source scenes marked restored this run
+        self._carry_codes: List[str] = []     # Sync: codes of the scenes ingested this run, for subtitle-sync
         self._libraries: Optional[List[str]] = None
 
     @property
@@ -891,6 +898,7 @@ class Run:
         log.progress(1.0)
         if self._restored_now and self.cfg.archive_on_restore and (self.cfg.archive_root or self.cfg.cloud_archive):
             self.archive_scenes(self._restored_now, progress=False)
+        self.queue_subtitle_sync()
         c = self.counts
         log.info(f"Sync done: {c['ingested']} ingested, {c['tagged']} scene(s) re-tagged, {c['errors']} error(s)"
                  + (" [dry run]" if self.cfg.dry_run else ""))
@@ -969,7 +977,33 @@ class Run:
                 # re-read: add_preset_tag's update is not in new_scene's tags
                 new_scene = self.stash.find_scene(new_id, fragment=SCENE_FRAGMENT) or new_scene
                 self.add_version_tag(new_scene, job.get("jasna_version") or "", f"made by {ref}")
+                self.want_subtitle_sync(new_scene)
         self.ack(job, new_id)
+
+    def want_subtitle_sync(self, new_scene: dict) -> None:
+        if not self.cfg.subtitle_sync:
+            return
+        found = self.stash.find_scene(new_scene["id"], fragment="id code") or {}
+        code = (found.get("code") or "").strip().upper()
+        if not code:
+            log.info(f"  {scene_label(new_scene)}: no code, so subtitle-sync cannot look for a replaced copy")
+        elif code not in self._carry_codes:
+            self._carry_codes.append(code)
+
+    def queue_subtitle_sync(self) -> None:
+        """One subtitle-sync carry for the codes ingested this run, queued
+        behind this Sync and its scans. It writes only subtitles a copy is
+        missing, so subtitles copied at ingestion stay, and a code with no
+        replaced copy in the trash costs nothing."""
+        if not self._carry_codes or self.cfg.dry_run:
+            return
+        codes = ",".join(self._carry_codes)
+        try:
+            self.stash.run_plugin_task(SUBTITLE_SYNC_ID, SUBTITLE_SYNC_TASK, {"mode": "carry", "codes": codes})
+            log.info(f"queued subtitle-sync's carry for {codes}")
+        except Exception as err:
+            log.warning(f"could not queue subtitle-sync's carry for {codes} ({err}); run it by hand with codes "
+                        f"{codes}, or tick 'Leave subtitles to me' if subtitle-sync is not installed")
 
     def copy_metadata(self, source: dict, new_scene: dict) -> Optional[dict]:
         """A source without an NFO (a PikPak download, scraped in Stash)
@@ -1771,6 +1805,8 @@ class Run:
                     problems.append("no Stash library path covers the archive root")
             except Exception as err:
                 line("Archive library", f"could not read ({err})")
+        line("Subtitle sync", "carry queued after each ingestion" if cfg.subtitle_sync else "off",
+             "noSubtitleSync", "subtitle-sync re-times a replaced copy's subtitles onto the restoration")
         line("Archive after restore", cfg.archive_on_restore, "archiveOnRestore",
              "Sync moves a source folder once its last video is restored" if cfg.archive_on_restore
              else "only the 'Archive restored sources' task moves folders")
