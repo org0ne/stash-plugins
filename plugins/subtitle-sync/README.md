@@ -14,7 +14,13 @@ differently.
 scene:
 
 1. It finds the old copy (under the trash root) and every current copy with
-   the same code. A copy is every video in its folder named with the code, so
+   the same code that is watched. Source copies are left out: anything on
+   the PikPak mount and anything under the **Source folders** (by default
+   `Sorted/Censored` and `Sorted/Web Censored`). They are Jasna's input, so
+   their subtitles would never be seen, and every byte read from PikPak
+   counts against its monthly download quota. A code whose only current
+   copies are sources is skipped until its LTX restoration exists; run the
+   task again then. A copy is every video in its folder named with the code, so
    `SOE-368.mp4` and `SOE-368-pt2.mp4` make up one copy even when the second
    part has no code in Stash.
 2. It matches the two soundtracks (`align_core.py`). Both are decoded on the
@@ -28,20 +34,15 @@ scene:
    `SOE-368-pt2.en.srt`, and **never over an existing file**, so a fresh
    WhisperJAV transcript of the new copy wins. It also writes a
    `<stem>-subtitle-sync.txt` report with the segments and cue counts.
-5. Copies on the PikPak mount, which is read-only on this host, go up through
-   the NAS rclone RC. The mount is refreshed, and the plugin waits until the
-   files show in this host's listing before it queues a scan. The CIFS
-   listing lags a stat by about a minute.
+Copies that share a timeline (parts of the same length) are matched once,
+through the smallest. Copies are decoded whole, which takes seconds on the
+NAS. Each alignment is kept in `~/.cache/subtitle-sync/alignments.json`,
+keyed by both copies' paths and sizes, so the real run after a dry run reads
+no audio.
 
-Copies that share a timeline are matched once, through the cheapest one to
-read: a PikPak source and its Jasna restoration last the same, and the NAS
-copy is preferred. A NAS copy is decoded whole, which takes seconds. A copy on
-the PikPak mount is read in 30 s windows, one every 2 minutes and 8 at a time.
-Only where the offset changes between windows is the stretch between them
-read in full, to find the cut. That reads about a quarter of the audio and
-takes 20-90 s per copy, against 3-4 min for a whole 5 GB file. Each
-alignment is kept in `~/.cache/subtitle-sync/alignments.json`, keyed by both
-copies' paths and sizes, so the real run after a dry run reads no audio.
+Before 0.5.0, PikPak copies were matched too, read in 30 s windows. The
+carry runs of 12-02 to 12-08 read about 1.3 TB of PikPak files that way,
+which is why they are left out now.
 
 ### Line-by-line refinement (0.4.0)
 
@@ -66,7 +67,7 @@ Lines the match drops as cut stay dropped. Sushi on its own never drops a
 line, and it cannot find shifts longer than its search window.
 
 Refinement needs both copies' audio whole, at 12 kHz, stored as 8-bit, so a
-4 h copy takes about 170 MB. A PikPak copy takes about 3 minutes to read.
+4 h copy takes about 170 MB.
 Matching takes 5-45 s per subtitle file. Results go in
 `~/.cache/subtitle-sync/refined.json`, so the real run after a dry run reads
 no audio. The **Refine line by line** setting is `auto` (blank) by default:
@@ -96,7 +97,8 @@ subtitle file of the scene is re-timed with [alass](https://github.com/kaegi/ala
 which handles splits. alass works against the reference subtitle
 (`<stem>.co.srt` by default) when the scene has one, otherwise against the
 audio. The original is kept as `<name>.orig` and the tag is removed. alass
-is not bundled: set its path in the plugin settings.
+is not bundled: set its path in the plugin settings. Source copies (PikPak,
+the source folders) are left out here too, with their tag left on.
 
 ## The re-timed tag
 

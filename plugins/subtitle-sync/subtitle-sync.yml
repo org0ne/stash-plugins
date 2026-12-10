@@ -4,8 +4,10 @@ description: >-
   copy by matching the two soundtracks, so offsets, cuts and extra footage
   are followed cue by cue, then refines each line in the waveform where the
   copies differ by more than one offset; and re-times tagged scenes'
-  subtitles with alass.
-version: 0.4.1
+  subtitles with alass. Only copies that are watched (LTX restorations,
+  uncensored releases) are matched: PikPak and censored source copies are
+  left out.
+version: 0.5.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/subtitle-sync
 exec:
   - python
@@ -22,13 +24,12 @@ tasks:
   - name: Carry subtitles to upgraded copies (dry run)
     description: >-
       For every code with a scene tagged "Upgrade: replaced": match the old
-      copy's sound against each current copy and log what would be written,
-      cue counts and what was cut. Reads the audio of both (a copy on the
-      PikPak mount in 30 s windows, about a minute per copy). Where the new
-      copy differs by more than one offset (cuts, inserts, parts), both
-      copies' audio is read whole to refine each line (about 3 min for a
-      PikPak copy). Keeps every match, so the real run afterwards reads no
-      audio. Writes nothing.
+      copy's sound against each current copy outside the source folders
+      (never PikPak, never Censored) and log what would be written, cue
+      counts and what was cut. A code with only source copies waits for its
+      restoration. Where the new copy differs by more than one offset (cuts,
+      inserts, parts), each line is refined in the waveform. Keeps every
+      match, so the real run afterwards reads no audio. Writes nothing.
     defaultArgs:
       mode: carry
       dry_run: true
@@ -125,11 +126,20 @@ settings:
       output); when a scene has it, the others are re-timed against it
       instead of the audio. Blank = .co.srt.
     type: STRING
+  sourceFolders:
+    displayName: Source folders
+    description: >-
+      Comma-separated folders whose copies are source material (to be
+      restored, not watched): never read, matched or given subtitles. The
+      PikPak mount is always left out too. Blank =
+      /storage/pool/.pr0n/Sorted/Censored, /storage/pool/.pr0n/Sorted/Web Censored.
+    type: STRING
   rcloneMount:
     displayName: Rclone mount
     description: >-
-      "/mount/path = remote:" of the read-only cloud mount whose files go up
-      through the rclone RC. Blank = "/mnt/pikpak = pikpak:".
+      "/mount/path = remote:" of the cloud mount, whose copies are always
+      left out (each byte read counts against PikPak's quota). Blank =
+      "/mnt/pikpak = pikpak:".
     type: STRING
   rcloneUrl:
     displayName: Rclone RC URL

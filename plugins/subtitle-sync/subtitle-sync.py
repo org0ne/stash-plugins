@@ -63,7 +63,7 @@ import refine_core as rc
 import subs_core as sc
 
 PLUGIN_ID = "subtitle-sync"
-PLUGIN_VERSION = "0.4.1"
+PLUGIN_VERSION = "0.5.0"
 
 DEFAULT_TRASH_ROOT = "/storage/pool/.pr0n/Sorted/z_trash"
 DEFAULT_REPLACED_TAG = "Upgrade: replaced"
@@ -72,6 +72,10 @@ DEFAULT_RETIMED_TAG = "Subtitles: re-timed"
 DEFAULT_FLEET_CODES = "co,qu"
 DEFAULT_REFERENCE = ".co.srt"
 DEFAULT_RCLONE_MOUNT = "/mnt/pikpak = pikpak:"
+# Censored copies are Jasna's source material, not what is watched: their
+# subtitles would never be seen, and reading them costs (PikPak bills every
+# byte). Only copies outside these folders and the mount are matched.
+DEFAULT_SOURCE_DIRS = "/storage/pool/.pr0n/Sorted/Censored, /storage/pool/.pr0n/Sorted/Web Censored"
 DEFAULT_RCLONE_URL = "http://192.168.11.102:5572"
 DEFAULT_RCLONE_CREDS = "~/.config/jasna-batch/rclone-rc.env"
 REPORT_SUFFIX = "-subtitle-sync.txt"
@@ -114,6 +118,8 @@ class Config:
         self.mount = (clean_dir(path), remote.strip()) if remote.strip().endswith(":") else None
         self.rclone_url = text("rcloneUrl", DEFAULT_RCLONE_URL)
         self.rclone_creds = text("rcloneCredentials", DEFAULT_RCLONE_CREDS)
+        self.source_dirs = [d for d in (clean_dir(x) for x in text("sourceFolders", DEFAULT_SOURCE_DIRS).split(","))
+                            if d]
         self.refine = text("refineLines", "auto").lower()
         if self.refine not in REFINE_MODES:
             log.warning(f"Refine line by line: {self.refine!r} is not one of {', '.join(REFINE_MODES)}; using auto")
@@ -126,6 +132,11 @@ class Config:
 
     def on_mount(self, path: str) -> bool:
         return bool(self.mount) and is_under(path, self.mount[0])
+
+    def is_source(self, path: str) -> bool:
+        """A copy that is source material: on the cloud mount (always) or
+        under a source folder. It is never read, matched or written to."""
+        return self.on_mount(path) or any(is_under(path, d) for d in self.source_dirs)
 
     def remote_path(self, path: str) -> str:
         return path[len(self.mount[0]):].lstrip("/")
@@ -517,6 +528,7 @@ class Run:
                  f"{len({(s.get('code') or '').upper() for s in replaced if s.get('code')})} code(s)")
         log.info(f"Fleet subtitles: {'left out' if cfg.skip_fleet else 'carried'} (codes {', '.join(cfg.fleet_codes)})")
         log.info(f"Refine line by line: {cfg.refine} (window +-{rc.WINDOW:g} s)")
+        log.info(f"Left out as source copies: {', '.join(([cfg.mount[0]] if cfg.mount else []) + cfg.source_dirs)}")
         for name, tool in (("ffmpeg", cfg.ffmpeg), ("alass", cfg.alass)):
             found = shutil.which(os.path.expanduser(tool))
             log.info(f"{name}: {found or 'NOT FOUND'} ({tool})")
@@ -586,7 +598,7 @@ class Run:
         scenes = self.scenes_with_code(code)
         old_scenes = [s for s in scenes if (s.get("files") or [{}])[0].get("path")
                       and is_under(s["files"][0]["path"], cfg.trash_root)]
-        new_scenes = [s for s in scenes if s not in old_scenes]
+        new_scenes = [s for s in scenes if s not in old_scenes and (s.get("files") or [{}])[0].get("path")]
         olds = copies_of(old_scenes, code, cfg.ffmpeg)
         if not olds:
             log.info(f"{code}: no copy in {cfg.trash_root}; nothing to carry")
@@ -597,9 +609,15 @@ class Run:
         if not subs:
             log.info(f"{code}: the old copy ({best.label()}) has no subtitle files to carry")
             return []
-        targets = copies_of(new_scenes, code, cfg.ffmpeg)
+        sources = [s for s in new_scenes if cfg.is_source(s["files"][0]["path"])]
+        targets = copies_of([s for s in new_scenes if s not in sources], code, cfg.ffmpeg)
         if not targets:
-            log.info(f"{code}: no current copy to carry {len(subs)} subtitle file(s) to")
+            if sources:
+                log.info(f"{code}: only source copies ({len(sources)} scene(s): "
+                         f"{', '.join(sorted({s['files'][0]['path'].rsplit('/', 1)[-1] for s in sources}))}); "
+                         f"nothing to carry {len(subs)} subtitle file(s) to until the restoration is in")
+            else:
+                log.info(f"{code}: no current copy to carry {len(subs)} subtitle file(s) to")
             return []
         work = [(c, self.missing(c, sorted(subs))) for c in targets]
         for c, miss in work:
@@ -637,7 +655,7 @@ class Run:
             merged[suf] = sc.merge(files, offs_a)
         touched: List[str] = []
         for group in groups:
-            rep = min((c for c, _ in group), key=lambda c: (cfg.on_mount(c.folder), c.size))
+            rep = min((c for c, _ in group), key=lambda c: c.size)
             offs_b = rep.offsets()
             durs_b = [p.duration for p in rep.parts]
             key = cache_key(best, rep)
@@ -646,14 +664,10 @@ class Run:
                 log.info(f"{code}: {rep.label()}: matched before (cached)")
             else:
                 t0 = time.time()
-                sparse = cfg.on_mount(rep.folder)
-                log.info(f"{code}: matching the sound of {rep.label()}"
-                         + (f" (on {cfg.mount[0]}: read in windows)" if sparse else ""))
+                log.info(f"{code}: matching the sound of {rep.label()}")
                 if audio_a is None:
                     audio_a = self.decode_copy(best)
-                b_src = (ac.SparseB(rep.duration, self.fetcher(rep)) if sparse else self.decode_copy(rep))
-                al = ac.align(audio_a, b_src)
-                del b_src
+                al = ac.align(audio_a, self.decode_copy(rep))
                 self.cache.put(key, al)
                 log.info(f"{code}: read {al.read_b / 60:.0f} of {al.dur_b / 60:.0f} min of its audio in "
                          f"{time.time() - t0:.0f}s")
@@ -722,21 +736,6 @@ class Run:
             chunks.append(a[:n] if a.size >= n else np.concatenate([a, np.zeros(n - a.size, np.float32)]))
         return np.concatenate(chunks) if len(chunks) > 1 else chunks[0]
 
-    def fetcher(self, copy: Copy):
-        """fetch(start, duration) on the copy's joined timeline, for SparseB;
-        a window stops at the end of its part."""
-        offs = copy.offsets()
-
-        def fetch(start: float, duration: float) -> np.ndarray:
-            i = max(k for k, o in enumerate(offs) if o <= start + 1e-6)
-            part = copy.parts[i]
-            local = start - offs[i]
-            duration = min(duration, part.duration - local)
-            if duration <= 0:
-                return np.zeros(0, np.float32)
-            return ac.decode_audio(part.path, ffmpeg=self.cfg.ffmpeg, start=local, duration=duration)
-        return fetch
-
     def write_copy(self, code: str, old: Copy, copy: Copy, miss: List[str], results: dict,
                    al: ac.Alignment, notes: Optional[List[str]] = None) -> List[str]:
         cfg = self.cfg
@@ -797,6 +796,9 @@ class Run:
         scenes = ([self.stash.find_scene(i, fragment=SCENE_FRAGMENT) for i in cfg.scene_ids] if cfg.scene_ids
                   else self.scenes_tagged(cfg.resync_tag))
         scenes = [s for s in scenes if s]
+        for s in [s for s in scenes if cfg.is_source(((s.get("files") or [{}])[0] or {}).get("path") or "")]:
+            log.info(f"scene {s['id']}: left out, a source copy ({s['files'][0]['path']})")
+            scenes.remove(s)
         tid = self.tag_id(cfg.resync_tag)
         log.info(f"{len(scenes)} scene(s) to re-sync")
         folders: List[str] = []
@@ -836,8 +838,6 @@ class Run:
                      + (f" besides the reference {cfg.reference}" if ref else ""))
             return True
         against = ref or video
-        if not ref and cfg.on_mount(video):
-            log.info(f"scene {scene['id']}: alass reads the whole video from {cfg.mount[0]}")
         env = dict(os.environ)
         ff = shutil.which(os.path.expanduser(cfg.ffmpeg))
         if ff:
