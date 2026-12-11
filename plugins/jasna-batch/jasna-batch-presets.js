@@ -4,8 +4,8 @@
 // The form is drawn from Jasna's own options: the plugin's "options" mode
 // (runPluginOperation) asks the first bridge that answers for GET /options,
 // which parses `jasna --help`, so a new Jasna's options appear without a
-// plugin release. The plugin's own wrapper flags (--upscale bare,
-// --auto-lut) get switches of their own; anything the form does not show is
+// plugin release. The plugin's own wrapper flags (--pre-upscale,
+// --auto-lut; a bare --upscale is the old spelling of --pre-upscale) get switches of their own; anything the form does not show is
 // kept as typed in "Other flags". Saving writes the same
 // "name = flags # comment; ..." text the setting always held, after the
 // plugin's "check_presets" mode has read it the way every task does.
@@ -104,6 +104,8 @@
       let tok = tokens[i], inline;
       if (tok.startsWith("-") && tok.includes("=")) { inline = tok.slice(tok.indexOf("=") + 1); tok = tok.slice(0, tok.indexOf("=")); }
       if (tok === "--auto-lut" || tok === "-auto-lut") { p.autoLut = true; continue; }
+      if ((tok === "--pre-upscale" || tok === "-pre-upscale") && inline === undefined) { p.upscale = true; continue; }
+      // Before 0.18.0 the wrapper's switch was a bare --upscale; with a value it is Jasna's own.
       if ((tok === "--upscale" || tok === "-upscale") && inline === undefined && !looksLikeValue(tokens[i + 1])) { p.upscale = true; continue; }
       const hit = index[tok];
       if (hit && hit.opt.kind === "bool" && inline === undefined) { p.values[hit.opt.flag] = !hit.negated; continue; }
@@ -143,8 +145,7 @@
       else parts.push(o.flag, shellQuote(v));
     }
     if (p.extra.trim()) parts.push(p.extra.trim());
-    // The wrapper's bare --upscale: last, or before --auto-lut, so no value follows it.
-    if (p.upscale) parts.push("--upscale");
+    if (p.upscale) parts.push("--pre-upscale");
     if (p.autoLut) parts.push("--auto-lut");
     return parts.join(" ");
   }
@@ -387,8 +388,8 @@
     };
     box.append(el("details", { class: "jbp-group", open: true, "data-always": "1" },
       el("summary", {}, "jasna-batch", el("span", { class: "jbp-muted" }, " · done by the bridge's batch.wrapper, not Jasna")),
-      sw("upscale", "--upscale", "(bare) upscale the source 2x first",
-        "QTGMC 2x before Jasna, for sources of 720p and below. Not Jasna's own --upscale <method> (Upscale whole video), which runs after restoring."),
+      sw("upscale", "--pre-upscale", "upscale the source 2x first",
+        "QTGMC + Compact 2x before Jasna, for sources up to 720p (480p comes out 960p). Not Jasna's own --upscale <method> (Upscale whole video), which runs after restoring. Older presets spell it as a bare --upscale."),
       sw("autoLut", "--auto-lut", "per-video colour LUT",
         "Measures each source and blends a LUT against yellow / warm casts. Not with --lut.")));
 

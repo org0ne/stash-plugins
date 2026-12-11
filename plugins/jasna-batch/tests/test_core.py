@@ -415,23 +415,28 @@ class NodeTests(unittest.TestCase):
 
 class Upscale(unittest.TestCase):
     def test_preset_flag(self):
-        presets, problems = core.parse_presets("Plain = --codec hevc; A = --upscale --codec hevc; B = -upscale --codec hevc")
+        presets, problems = core.parse_presets("Plain = --codec hevc; A = --pre-upscale --codec hevc; "
+                                               "B = -pre-upscale --codec hevc; Old = --upscale --codec hevc; "
+                                               "Old1 = -upscale --codec hevc")
         self.assertEqual(problems, [])
-        self.assertEqual([p.upscale for p in presets], [False, True, True])
+        self.assertEqual([p.upscale for p in presets], [False, True, True, True, True])
+        self.assertEqual(presets[3].wrapper_flags, ["--pre-upscale"])
 
     def test_jasnas_own_upscale_is_left_alone(self):
-        presets, _ = core.parse_presets("J = --upscale span --upscale-height 1080; Both = --upscale --upscale span")
-        self.assertEqual([p.upscale for p in presets], [False, True])
-        argv = ["jasna", "--input", "a.avi", "--upscale", "--upscale", "span", "--cq", "24"]
-        self.assertEqual(upscale.jasna_command(argv, "up.mkv"),
-                         ["jasna", "--input", "up.mkv", "--upscale", "span", "--cq", "24"])
+        presets, _ = core.parse_presets("J = --upscale span --upscale-height 1080; Both = --upscale --upscale span; "
+                                        "New = --pre-upscale --upscale span")
+        self.assertEqual([p.upscale for p in presets], [False, True, True])
+        for ours in ("--upscale", "--pre-upscale"):
+            argv = ["jasna", "--input", "a.avi", ours, "--upscale", "span", "--cq", "24"]
+            self.assertEqual(upscale.jasna_command(argv, "up.mkv"),
+                             ["jasna", "--input", "up.mkv", "--upscale", "span", "--cq", "24"])
 
     def test_sidecar_names_the_method(self):
         self.assertNotIn("Upscale", core.command_sidecar({"flags": ["--codec", "hevc"]}, None, "0"))
         self.assertIn(f"Upscale          : {core.UPSCALE_METHOD}", core.command_sidecar({"flags": ["--upscale"]}, None, "0"))
 
     def test_jasna_command_swaps_the_input(self):
-        for flag in core.UPSCALE_FLAGS:
+        for flag in core.UPSCALE_FLAGS + core.LEGACY_UPSCALE_FLAGS:
             argv = ["jasna", "--input", "a.avi", "--output", "o.mp4", flag, "--cq", "24"]
             self.assertEqual(upscale.jasna_command(argv, "up.mkv"),
                              ["jasna", "--input", "up.mkv", "--output", "o.mp4", "--cq", "24"])
@@ -510,7 +515,7 @@ class StaleFlags(unittest.TestCase):
     def test_unknown_options_are_named(self):
         known = core.help_options(self.HELP)
         _, _, unknown = core.update_flags(["--input", "a", "--bogus", "1", "--lut=/x.cube", "--cq", "-0.5",
-                                           "--ltx-over", "17", "--upscale", "--auto-lut"], known)
+                                           "--ltx-over", "17", "--upscale", "--pre-upscale", "--auto-lut"], known)
         # a value is not an option, a prefix is (argparse takes it), the wrapper's flags are ours
         self.assertEqual(unknown, ["--bogus", "--lut"])
 
@@ -533,7 +538,7 @@ class AutoLut(unittest.TestCase):
         presets, _ = core.parse_presets("LTX = --codec hevc; LTX auto = -auto-lut --codec hevc; "
                                         "LTX 2x auto = --upscale --auto-lut")
         self.assertEqual([p.auto_lut for p in presets], [False, True, True])
-        self.assertEqual([p.wrapper_flags for p in presets], [[], ["--auto-lut"], ["--upscale", "--auto-lut"]])
+        self.assertEqual([p.wrapper_flags for p in presets], [[], ["--auto-lut"], ["--pre-upscale", "--auto-lut"]])
 
     def test_sidecar_points_at_the_lut_record(self):
         text = core.command_sidecar({"preset": "LTX auto", "flags": ["--auto-lut"], "command": []}, None, "x")

@@ -252,8 +252,9 @@ versions, the form shows that one node's options.
 - Only what differs from Jasna's default is written: a field left at
   "default" adds no flag.
 - **jasna-batch** at the top holds this plugin's own flags, which Jasna's
-  help does not list: the bare `--upscale` (2x before restoring) and
-  `--auto-lut`. Jasna's own `--upscale <method>` is under *Upscale whole
+  help does not list: `--pre-upscale` (2x before restoring) and
+  `--auto-lut`. A preset with the old bare `--upscale` loads with the
+  switch on and is written as `--pre-upscale` once you change it. Jasna's own `--upscale <method>` is under *Upscale whole
   video*.
 - **Other flags** keeps, as typed, every flag the form does not show: the
   ones it leaves out (`--device`, `--log-level`, streaming, activation,
@@ -275,13 +276,16 @@ versions, the form shows that one node's options.
 
 ## Upscaling before Jasna
 
-Add `--upscale` to a custom preset to upscale the source 2x first:
+Add `--pre-upscale` to a custom preset to upscale the source 2x first:
 
 ```
-LTX 2x = --upscale --restoration-model-name ltx --codec hevc --cq 24
+LTX 2x = --pre-upscale --restoration-model-name ltx --codec hevc --cq 24
 ```
 
-The flag is a plain switch (`-upscale` works too). The method is set in the plugin
+The flag is a plain switch (`-pre-upscale` works too). Until 0.18.0 it was a
+bare `--upscale`; presets and queued jobs that still say that keep working.
+The output is twice the source's size: 480p comes out 960p, 720p comes out
+1440p. The method is set in the plugin
 (`UPSCALE_METHOD` in `jasna_batch_core.py`, `METHODS` in
 `jasna_batch_upscale.py`): `qtgmc-compact-2x`, QTGMC deshimmer and the
 2xNomosUni Compact model from
@@ -293,11 +297,13 @@ fails at the start if the scratch disk may not hold it, estimated
 pessimistically from the frame count and output size.
 
 Jasna 0.12.3 has an `--upscale` of its own, which takes a model and runs
-after restore: `--upscale span --upscale-height 1080`. Followed by a value
-the flag is Jasna's and goes to Jasna unchanged; only the bare switch is
-this plugin's. A preset can use both.
+after restore: `--upscale span --upscale-height 1080`. That is why this
+plugin's switch is called `--pre-upscale`. An `--upscale` followed by a value
+is Jasna's and goes to Jasna unchanged; a bare one is read as the old
+spelling of `--pre-upscale`. A preset can use both.
 
-- **720p and below.** A taller source is not queued: the scene goes to
+- **Sources up to 720p.** The limit is the source's height, not the
+  output's. A taller source is not queued: the scene goes to
   `Jasna-Batch Status: Failed` and loses its trigger tag.
 - **Every frame goes where its time says.** The upscale writes a constant
   frame rate and Jasna takes the audio from the source, so since 0.7.0 the
@@ -412,14 +418,14 @@ files.
   folder and is used but not kept. The job log says so.
 - **Not with `--lut`.** A preset with both is refused by *Check settings* and
   by the wrapper.
-- **Bridge setup.** This uses the same `batch.wrapper` as `--upscale`. It
+- **Bridge setup.** This uses the same `batch.wrapper` as `--pre-upscale`. It
   also needs a Python with numpy: the wrapper uses `JASNA_LUT_PYTHON` if set,
   else its own Python if that has numpy, else upscale-toolkit's venv. It
   needs the base LUT at
   `~/Applications/JasnaCubemaps/Bombadil_LUTs/Bombadil MIGD-358.cube` (or
   `JASNA_LUT_BASE`), and a Jasna that has `--lut` (0.12.x does). Nodes
   without a wrapper are skipped for these presets.
-- **Can be combined with `--upscale`.** The LUT is measured on the original
+- **Can be combined with `--pre-upscale`.** The LUT is measured on the original
   source first, so an unreadable source fails within a minute instead of
   after the upscale.
 

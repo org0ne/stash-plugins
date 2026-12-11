@@ -7,9 +7,9 @@ The bridge calls this with Jasna's whole command line:
   jasna_batch_upscale.py /path/to/jasna --input SRC --output OUT
       --working-directory WORK ... flags
 
-With --upscale in the flags, the source is first upscaled into WORK with the
-method named by core.UPSCALE_METHOD, then this process becomes Jasna with
---upscale removed and --input pointing at the upscaled file. Without it, a
+With --pre-upscale in the flags (or the older bare --upscale), the source is
+first upscaled into WORK with the method named by core.UPSCALE_METHOD, then
+this process becomes Jasna with that flag removed and --input pointing at the upscaled file. Without it, a
 source whose audio an MP4 cannot hold (WMA Pro in a .wmv, seen 2026-11-03:
 Jasna copies the audio and failed at compose, 46 min in) is first remuxed
 into WORK with that audio as AAC and the video copied; any other source goes
@@ -80,8 +80,9 @@ def option(argv: List[str], name: str) -> Optional[str]:
 
 
 def jasna_command(argv: List[str], new_input: str) -> List[str]:
-    """Jasna's command line with the wrapper's --upscale gone and --input
-    replaced. Jasna's own `--upscale <model>` stays."""
+    """Jasna's command line with the wrapper's --pre-upscale (or bare
+    --upscale) gone and --input replaced. Jasna's own `--upscale <model>`
+    stays."""
     ours = set(core.wrapper_upscale_at(argv))
     out = [a for i, a in enumerate(argv) if i not in ours]
     out[out.index("--input") + 1] = new_input
@@ -278,7 +279,7 @@ def upscale(argv: List[str], audio: Optional[List[str]]) -> str:
         raise UpscaleError("--input and --working-directory are required")
     stream, container = probe(source)
     if int(stream["height"]) > core.UPSCALE_MAX_HEIGHT:
-        raise UpscaleError(f"source is {stream['height']}p; {core.UPSCALE_FLAG} takes {core.UPSCALE_MAX_HEIGHT}p and below")
+        raise UpscaleError(f"source is {stream['height']}p; {core.UPSCALE_FLAG} takes sources up to {core.UPSCALE_MAX_HEIGHT}p")
     # The queue page's first upscale step; vs_pipeline carries it on while
     # BestSource indexes the file (both read the whole source once).
     print("Upscale 1/2 read:   0%| source file", flush=True)

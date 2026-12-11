@@ -26,12 +26,14 @@ from xml.dom import minidom
 VIDEO_EXTS = {".mp4", ".mkv", ".avi", ".wmv", ".mov", ".m4v", ".ts", ".m2ts", ".mpg", ".mpeg", ".flv",
               ".webm", ".vob", ".iso", ".divx", ".rm", ".rmvb", ".3gp", ".ogv"}
 OUTPUT_EXT = ".mp4"
-# Preset flag that runs a 2x upscale before Jasna. Bare, it is not a Jasna
-# flag: the bridge's batch.wrapper (jasna_batch_upscale.py) removes it and does
-# the work. Followed by a value (`--upscale span`) it is Jasna's own upscale
-# after restore (0.12.3 and later), and passes through untouched.
-UPSCALE_FLAG = "--upscale"
-UPSCALE_FLAGS = (UPSCALE_FLAG, "-upscale")   # the one-hyphen spelling also works
+# Preset flag that upscales the source 2x before Jasna. Not a Jasna flag: the
+# bridge's batch.wrapper (jasna_batch_upscale.py) removes it and does the work.
+# Until 0.18.0 it was a bare `--upscale`, which still works (LEGACY_UPSCALE_FLAGS)
+# when no value follows it; followed by a value (`--upscale span`) it is
+# Jasna's own upscale after restore (0.12.3 and later), and passes through.
+UPSCALE_FLAG = "--pre-upscale"
+UPSCALE_FLAGS = (UPSCALE_FLAG, "-pre-upscale")   # the one-hyphen spelling also works
+LEGACY_UPSCALE_FLAGS = ("--upscale", "-upscale")
 UPSCALE_METHOD = "qtgmc-compact-2x"
 UPSCALE_MAX_HEIGHT = 720
 # Preset flag for a per-video colour LUT (jasna_batch_lut.py). Also not a
@@ -106,10 +108,12 @@ class Preset:
 
 
 def wrapper_upscale_at(flags: List[str]) -> List[int]:
-    """Positions of the wrapper's bare --upscale: one not followed by a value,
-    which would make it Jasna's own --upscale."""
+    """Positions of the wrapper's --pre-upscale, and of the older bare
+    --upscale: one not followed by a value, which would make it Jasna's own
+    --upscale."""
     return [i for i, f in enumerate(flags)
-            if f in UPSCALE_FLAGS and (i + 1 == len(flags) or flags[i + 1].startswith("-"))]
+            if f in UPSCALE_FLAGS
+            or (f in LEGACY_UPSCALE_FLAGS and (i + 1 == len(flags) or flags[i + 1].startswith("-")))]
 
 
 def has_upscale(flags: Iterable[str]) -> bool:
@@ -152,7 +156,7 @@ def update_flags(flags: List[str], known: Optional[set] = None) -> Tuple[List[st
         notes.append(f"{arg} -> {' '.join(added) or 'removed'} (renamed in a newer Jasna)")
     unknown: List[str] = []
     if known is not None:
-        ours = set(AUTO_LUT_FLAGS) | {out[i] for i in wrapper_upscale_at(out)}
+        ours = set(AUTO_LUT_FLAGS) | set(UPSCALE_FLAGS) | {out[i] for i in wrapper_upscale_at(out)}
         for arg in out:
             name = option_name(arg)
             # argparse also takes an unambiguous prefix of an option

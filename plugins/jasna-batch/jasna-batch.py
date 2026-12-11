@@ -43,7 +43,7 @@ from stashapi.stashapp import StashInterface
 import jasna_batch_core as core
 
 PLUGIN_ID = "jasna-batch"
-PLUGIN_VERSION = "0.17.0"
+PLUGIN_VERSION = "0.18.0"
 
 PARENT_TAG = core.TAG_PREFIX
 STATUS_TAGS = {
@@ -756,7 +756,7 @@ class Run:
             log.info(f"{label}: has {len(scene['files'])} files; the primary one is restored")
         height = (scene["files"][0].get("height") or 0) if preset.upscale else 0
         if height > core.UPSCALE_MAX_HEIGHT:
-            why = f"{height}p source; {core.UPSCALE_FLAG} takes {core.UPSCALE_MAX_HEIGHT}p and below"
+            why = f"{height}p source; {core.UPSCALE_FLAG} takes sources up to {core.UPSCALE_MAX_HEIGHT}p"
             log.error(f"{label}: not queued for preset {preset.name!r}: {why}")
             self.counts["errors"] += 1
             self.set_status(scene, "failed", [preset.tag], why)
