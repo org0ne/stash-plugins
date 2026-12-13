@@ -269,7 +269,12 @@ versions, the form shows that one node's options.
   bigger files. It needs an RTX 40-series or newer card: on an older one
   Jasna switches to the CPU encoder, which refuses `preset=p7` and
   `multipass`. Switching it off removes the codec, the CQ and its three
-  settings.
+  settings. While it is on, the codec stays `av1` (switch it off to pick
+  another), and the form never offers the `cpu` encoder next to NVENC-only
+  settings (`preset=p1`…`p7`, `multipass`), whoever typed them. Preset
+  text written into the setting by hand is checked on Save: `cpu` with
+  those settings is refused, and a leftover `--cq 38` on HEVC or H.264 is
+  flagged.
 - **Other flags** keeps, as typed, every flag the form does not show: the
   ones it leaves out (`--device`, `--log-level`, streaming, activation,
   Topaz and image-only options), a bare `--retarget-high-fps` (a choice

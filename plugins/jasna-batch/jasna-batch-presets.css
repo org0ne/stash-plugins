@@ -62,6 +62,7 @@ body.jbp-noscroll { overflow: hidden; }
    text and background the same colour. */
 .jbp-dialog .form-control, .jbp-dialog .form-control:focus { color: var(--jbp-field-fg); background-color: var(--jbp-field); border: 1px solid var(--jbp-field-line); }
 .jbp-dialog .form-control:focus { border-color: var(--jbp-accent); outline: 0; box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--jbp-accent) 25%, transparent); }
+.jbp-dialog .form-control:disabled { opacity: .55; cursor: not-allowed; }
 .jbp-dialog .form-control::placeholder { color: var(--jbp-muted); opacity: 1; }
 .jbp-dialog select.form-control option { color: var(--jbp-field-fg); background-color: var(--jbp-field); }
 .jbp-footer { border-top: 1px solid var(--jbp-line); padding: 12px 20px; background: var(--jbp-panel); display: flex; flex-direction: column; gap: 8px; }

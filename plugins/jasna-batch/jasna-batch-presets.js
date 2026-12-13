@@ -178,6 +178,36 @@
     return pairs.map(([k, v]) => k + "=" + v).join(",");
   }
 
+  // NVENC-only keys in --encoder-settings (skin-tuned AV1 writes them); the
+  // CPU encoders (SVT-AV1, x264, x265) refuse them. As "key=value" strings.
+  function nvencOnlySettings(p) {
+    const pairs = parseEncoderSettings(p.values["--encoder-settings"]) || [];
+    return pairs.filter(([k, v]) => k === "multipass" || (k === "preset" && /^p[1-7]$/i.test(v))).map(([k, v]) => k + "=" + v);
+  }
+
+  // The form never offers a combination Jasna would refuse: while skin-tuned
+  // AV1 is on the codec stays av1 (switch it off to change it), and the CPU
+  // encoder cannot be picked next to NVENC-only settings. Runs on every
+  // change, so typing into --encoder-settings updates both at once.
+  function applyLocks(p) {
+    const box = ui && ui.formBox;
+    if (!box || !p) return;
+    const codec = box.querySelector("#jbp-codec");
+    if (codec) {
+      const locked = skinAv1On(p);
+      codec.disabled = locked;
+      codec.title = locked ? "Set by skin-tuned AV1: switch it off to pick another codec" : "";
+    }
+    const skin = box.querySelector("#jbp-skin-av1");
+    if (skin) skin.checked = skinAv1On(p);
+    const cpu = box.querySelector("#jbp-video-encoder option[value=cpu]");
+    if (cpu) {
+      const nv = nvencOnlySettings(p);
+      cpu.disabled = nv.length > 0 && p.values["--video-encoder"] !== "cpu";
+      cpu.textContent = cpu.disabled ? "cpu (not with " + nv.join(", ") + ")" : "cpu";
+    }
+  }
+
   function skinAv1Available(index) {
     return ["--codec", "--cq", "--encoder-settings"].every((f) => index[f]);
   }
@@ -245,6 +275,19 @@
         else if (known.size && !known.has(f) && ![...known].some((k) => k.startsWith(f))) where(f + " is not an option of this Jasna");
       }
       if (p.autoLut && (extraFlags.includes("--lut") || p.values["--lut"])) where("has both --auto-lut and --lut; use one");
+      // The form prevents both cases below; they catch preset text typed into the setting by hand.
+      const nvencOnly = nvencOnlySettings(p);
+      if (p.values["--video-encoder"] === "cpu" && nvencOnly.length) {
+        where("--video-encoder cpu refuses " + nvencOnly.join(" and ") + " in --encoder-settings (NVENC settings, as skin-tuned AV1 writes them); use the GPU encoder or remove them");
+      }
+      // The switch's CQ left behind after the codec changed: a warning, not
+      // a refusal, since a high CQ may be meant.
+      const codec = p.values["--codec"] || "hevc";
+      const cqDefault = { h264: 25, hevc: 28 }[codec];
+      if (codec !== SKIN_AV1.codec && cqDefault && String(p.values["--cq"]) === SKIN_AV1.cq) {
+        out.push({ preset: p, warn: true, text: label + ": --cq " + SKIN_AV1.cq + " is skin-tuned AV1's value; with --codec " + codec
+          + " it means much lower quality (NVIDIA's default is " + cqDefault + "). Lower --cq, or clear it" });
+      }
     });
     return out;
   }
@@ -566,15 +609,18 @@
 
   function refresh() {
     renderListLabels();
+    applyLocks(ui.presets[ui.sel]);
     ui.previewBox.replaceChildren(...ui.presets.map((p, i) => el("div", { class: i === ui.sel ? "jbp-cur" : "" }, presetEntry(p, ui.groups) + (i < ui.presets.length - 1 ? ";" : ""))));
     const problems = problemsOf(ui.presets, ui.groups, ui.known, ui.denied);
     const p = ui.presets[ui.sel];
-    const lines = problems.map((x) => el("div", { class: "jbp-bad" }, "! " + x.text));
-    if (p && !problems.some((x) => x.preset === p)) {
+    // Warnings show, but only the other problems stop a save.
+    const blocking = problems.filter((x) => !x.warn);
+    const lines = problems.map((x) => el("div", { class: "jbp-bad" }, (x.warn ? "⚠ " : "! ") + x.text));
+    if (p && !blocking.some((x) => x.preset === p)) {
       lines.unshift(el("div", { class: "jbp-ok" }, "✓ " + p.name.trim() + ": trigger tag \"Jasna-Batch Queue: " + p.name.trim() + "\", output {file}_" + slug(p.name) + "_jasna.mp4"));
     }
     ui.problemBox.replaceChildren(...lines);
-    ui.saveBtn.disabled = problems.length > 0 || !ui.presets.length;
+    ui.saveBtn.disabled = blocking.length > 0 || !ui.presets.length;
   }
 
   async function save() {
