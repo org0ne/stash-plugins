@@ -49,6 +49,14 @@ measuring again. Set "manual": true and your own "blend" (0 = no LUT, 1 =
 full base LUT) and "wb" (0 = none, 1 = the whole measured cast) to override a
 video (a manual record without "wb" gets none); delete the .lut.json to measure again.
 
+A manual record can also turn skin hues: "skin_hue" in degrees (+ = toward
+red, - = toward yellow; 0 or absent = none; never set by the measurement).
+It runs last, on the LUT's output: hues 0-55 deg (full 12-38) at moderate
+saturation turn about the grey axis, luminance kept, so greys and strong
+colours stay put (wood and beige walls move a little with the skin). Judged
+blind on 2026-12-13 (CPM-06, DLD-013: yellow skin at hue 25-28 deg read as
+"green"): 3-6 deg won 8 of 12 frames, 10 never.
+
 Needs numpy, so the wrapper runs this with a Python that has it (see
 jasna_batch_upscale.lut_python). By hand, to measure ahead and review the
 sidecars before queueing:
@@ -86,6 +94,7 @@ BLACK_MIN = 29.0     # black floor (TV-range luma, as black_floor() reads it) fr
                      # the A/B winners read >= 30.4, the 24-29 group <= 27.7 (raw Y reads ~1-2 higher)
 BLACK_TARGET = 18.0  # where the floor lands (IESP-390's clean master: 19)
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
+SKIN_HUE_MAX = 15.0  # degrees either way for a manual "skin_hue"
 Y601 = np.array([0.299, 0.587, 0.114], np.float32)   # ffmpeg's YUV -> RGB is BT.601 for these sources
 
 
@@ -110,6 +119,33 @@ def white_balance(rgb: np.ndarray, rg: float, bg: float, k: float) -> np.ndarray
     out = lin * gains
     out *= ((lin @ LUMA.astype(np.float64)) / np.maximum(out @ LUMA.astype(np.float64), 1e-9))[..., None]
     return np.clip(out, 0, 1) ** (1 / GAMMA)
+
+
+def skin_hue(rgb: np.ndarray, deg: float) -> np.ndarray:
+    """(N,3) RGB 0..1 with skin-like hues turned `deg` degrees toward red
+    (negative: toward yellow). Hue as skin_redness() reads it, atan2(sqrt3 (G-B),
+    2R-G-B): full weight 12-38 deg, gone by 0 and 55; saturation weight from
+    0.06 to 0.18 and back off from 0.70 to 0.85. Turned about the grey axis,
+    then scaled back to the pixel's own luminance."""
+    if not deg:
+        return rgb
+    x = np.clip(np.asarray(rgb, np.float64), 0, 1)
+    r, g, b = x.T
+    a, c = 2 * r - g - b, np.sqrt(3) * (g - b)
+    hue = np.degrees(np.arctan2(c, a))
+    wh = np.where((hue > 0) & (hue < 55),
+                  np.where(hue < 12, np.sin(np.pi / 2 * hue / 12) ** 2,
+                           np.where(hue <= 38, 1.0, np.cos(np.pi / 2 * (hue - 38) / 17) ** 2)), 0.0)
+    mx, mn = x.max(1), x.min(1)
+    sat = (mx - mn) / np.maximum(mx, 1e-3)
+    ws = np.clip((sat - 0.06) / 0.12, 0, 1) * np.clip((0.85 - sat) / 0.15, 0, 1)
+    th = -np.radians(deg) * wh * ws
+    a2, c2 = a * np.cos(th) - c * np.sin(th), a * np.sin(th) + c * np.cos(th)
+    m = x.mean(1)
+    out = np.clip(np.stack([m + a2 / 3, m - a2 / 6 + c2 / (2 * np.sqrt(3)), m - a2 / 6 - c2 / (2 * np.sqrt(3))], 1), 0, 1)
+    lum = LUMA.astype(np.float64)
+    out *= ((x @ lum) / np.maximum(out @ lum, 1e-9))[:, None]
+    return np.clip(out, 0, 1)
 
 
 def read_cube(path: str) -> np.ndarray:
@@ -182,9 +218,19 @@ def apply_lut(lut: np.ndarray, rgb: np.ndarray) -> np.ndarray:
     return out
 
 
-def build_lut(base: np.ndarray, blend: float, black_floor: Optional[float], wb: Optional[tuple] = None) -> np.ndarray:
+def build_lut(base: np.ndarray, blend: float, black_floor: Optional[float], wb: Optional[tuple] = None,
+              skin: float = 0.0) -> np.ndarray:
     """One LUT on base's grid: the white balance (wb = (rg, bg, strength)),
-    the black curve (when black_floor is given), then base blended by `blend`."""
+    the black curve (when black_floor is given), base blended by `blend`,
+    then the skin hue turn (`skin` degrees) on the output."""
+    lut = _build_lut(base, blend, black_floor, wb)
+    if not skin:
+        return lut
+    n = lut.shape[0]
+    return skin_hue(lut.reshape(-1, 3), skin).reshape(n, n, n, 3).astype(np.float32)
+
+
+def _build_lut(base: np.ndarray, blend: float, black_floor: Optional[float], wb: Optional[tuple]) -> np.ndarray:
     lut = blend_lut(base, blend)
     if black_floor is None and not (wb and wb[2]):
         return lut
@@ -217,6 +263,18 @@ def wb_of(record: dict) -> Optional[tuple]:
         k = wb_for(record.get("warmth"))
     k = min(WB_MAX, max(0.0, k))
     return (float(record["rg"]), float(record["bg"]), k) if k else None
+
+
+def skin_hue_of(record: dict) -> float:
+    """A manual record's "skin_hue" in degrees (clamped), else 0: the
+    measurement never turns skin."""
+    if not record.get("manual"):
+        return 0.0
+    try:
+        deg = float(record.get("skin_hue") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return min(SKIN_HUE_MAX, max(-SKIN_HUE_MAX, deg))
 
 
 def black_fix_floor(record: dict) -> Optional[float]:
@@ -352,7 +410,8 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
         how = "manual" if record.get("manual") else "earlier measurement"
         log(f"using {os.path.basename(json_path)} ({how}): blend {float(record['blend']):.2f}"
             + (f", white balance {wb_of(record)[2]:.2f}" if wb_of(record) else "")
-            + (f", black fix from {black_fix_floor(record):.0f}" if black_fix_floor(record) else ""))
+            + (f", black fix from {black_fix_floor(record):.0f}" if black_fix_floor(record) else "")
+            + (f", skin hue {skin_hue_of(record):+.1f} deg" if skin_hue_of(record) else ""))
     else:
         if record and not current:
             log(f"{os.path.basename(json_path)} is from an older measurement (no black level): measuring again")
@@ -367,7 +426,8 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
         record = {
             "blend": round(m["blend"], 4), "wb": m["wb"], "manual": False, "base_lut": os.path.basename(BASE_LUT),
             "_help": 'to override, set "manual": true, your own "blend" (0 = no colour change, 1 = full base LUT), '
-                     '"wb" (white balance: 0 = none, 1 = the whole measured cast) and "black_fix" (true/false; corrects from "black_floor"); delete this file to measure again',
+                     '"wb" (white balance: 0 = none, 1 = the whole measured cast), "black_fix" (true/false; corrects from "black_floor") '
+                     'and "skin_hue" (degrees, + = skin toward red); delete this file to measure again',
             "date": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
             "made_by": "jasna-batch jasna_batch_lut.py",
             "source": os.path.basename(source), **{k: m[k] for k in ("size", "frames", "frames_measured")},
@@ -393,11 +453,12 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
     lut_path = None
     floor = black_fix_floor(record)
     wb = wb_of(record)
-    if blend > 0 or floor is not None or wb:
+    skin = skin_hue_of(record)
+    if blend > 0 or floor is not None or wb or skin:
         base_name = os.path.basename(BASE_LUT)
         if blend > 0 and record.get("base_lut") and record["base_lut"] != base_name:
             log(f"note: {os.path.basename(json_path)} was made for {record['base_lut']}; applying {base_name}")
-        save_cube(target_cube, build_lut(read_cube(BASE_LUT), blend, floor, wb))
+        save_cube(target_cube, build_lut(read_cube(BASE_LUT), blend, floor, wb, skin))
         lut_path = target_cube
     elif os.path.exists(target_cube):
         os.remove(target_cube)   # a stale LUT from an earlier, higher blend
@@ -408,7 +469,7 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
         f.write("\n")
     os.replace(tmp, target_json)
     log(f"{'LUT ' + lut_path if lut_path else 'no LUT needed'} ({how})")
-    return {"lut": lut_path, "blend": blend, "wb": wb[2] if wb else 0.0, "how": how}
+    return {"lut": lut_path, "blend": blend, "wb": wb[2] if wb else 0.0, "skin_hue": skin, "how": how}
 
 
 def main(argv: List[str]) -> int:

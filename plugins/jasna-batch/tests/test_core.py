@@ -705,6 +705,50 @@ class LutBlend(unittest.TestCase):
             self.assertTrue(result["lut"])
             self.assertEqual(result["wb"], lut.WB_STRENGTH)
 
+    def test_skin_hue_turns_skin_only(self):
+        # blind A/B 2026-12-13 (CPM-06, DLD-013): skin at hue ~25-28 deg turned a few degrees toward red
+        hue = lambda c: float(np.degrees(np.arctan2(np.sqrt(3) * (c[1] - c[2]), 2 * c[0] - c[1] - c[2])))  # noqa: E731
+        skin = np.array([[0.80, 0.62, 0.48]])                                 # hue ~26 deg, sat 0.4
+        out = lut.skin_hue(skin, 6)[0]
+        self.assertAlmostEqual(hue(skin[0]) - hue(out), 6.0, places=3)
+        y = lambda c: float(c @ lut.LUMA.astype(np.float64))                  # noqa: E731
+        self.assertAlmostEqual(y(out), y(skin[0]), places=6)                  # brightness kept
+        self.assertLess(hue(lut.skin_hue(skin, -4)[0]) - hue(skin[0]) - 4, 1e-6)
+        for still in ([0.5, 0.5, 0.5], [0.52, 0.5, 0.49],                     # greys and near-greys
+                      [0.9, 0.1, 0.1], [0.2, 0.3, 0.8], [0.3, 0.7, 0.2],      # strong red, blue, green
+                      [1.0, 0.75, 0.0]):                                      # saturated orange (sat 1)
+            self.assertTrue(np.allclose(lut.skin_hue(np.array([still]), 10), [still]), still)
+        self.assertIs(lut.skin_hue(skin, 0), skin)
+
+    def test_skin_hue_only_from_manual_records(self):
+        self.assertEqual(lut.skin_hue_of({"skin_hue": 5}), 0.0)               # the measurement never turns skin
+        self.assertEqual(lut.skin_hue_of({"manual": True, "skin_hue": 3}), 3.0)
+        self.assertEqual(lut.skin_hue_of({"manual": True}), 0.0)
+        self.assertEqual(lut.skin_hue_of({"manual": True, "skin_hue": 40}), lut.SKIN_HUE_MAX)
+        self.assertEqual(lut.skin_hue_of({"manual": True, "skin_hue": "x"}), 0.0)
+
+    def test_skin_hue_alone_makes_a_cube_applied_last(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "C.avi")
+            open(src, "w").close()
+            with open(os.path.join(d, "C.lut.json"), "w") as f:
+                json.dump({"blend": 0.0, "wb": 0.0, "manual": True, "method": lut.METHOD, "warmth": 0.05,
+                           "rg": 0.02, "bg": -0.03, "black_floor": 20.0, "black_fix": False, "skin_hue": 3}, f)
+            base = os.path.join(d, "base.cube")
+            lut.save_cube(base, lut.blend_lut(np.zeros((9, 9, 9, 3), np.float32), 0.0))
+            with unittest.mock.patch.object(lut, "BASE_LUT", base), unittest.mock.patch("builtins.print"):
+                result = lut.run(src)
+            self.assertTrue(result["lut"])
+            self.assertEqual(result["skin_hue"], 3.0)
+            cube = lut.read_cube(os.path.join(d, "C.lut.cube"))
+        ident = lut.blend_lut(np.zeros((9, 9, 9, 3), np.float32), 0.0)
+        self.assertTrue(np.allclose(cube.reshape(-1, 3), lut.skin_hue(ident.reshape(-1, 3), 3), atol=1e-5))
+        # after the base LUT: build_lut's output is skin_hue(the cube without it)
+        rng = np.random.default_rng(3).random((5, 5, 5, 3)).astype(np.float32)
+        plain = lut.build_lut(rng, 0.7, 35.0, (0.1, -0.1, 0.5))
+        self.assertTrue(np.allclose(lut.build_lut(rng, 0.7, 35.0, (0.1, -0.1, 0.5), 6).reshape(-1, 3),
+                                    lut.skin_hue(plain.reshape(-1, 3), 6), atol=1e-6))
+
     def test_blend_ends(self):
         base = np.random.default_rng(1).random((4, 4, 4, 3)).astype(np.float32)
         ident = lut.blend_lut(base, 0.0)

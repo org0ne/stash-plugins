@@ -430,7 +430,19 @@ blacks are left alone: in a blind test the fix won 9 of 9 videos at 30 and
 above but looked artificial on most at 24-29, mainly modern releases. MIGD-358
 itself moves blacks only 1-4 levels.
 
-All go into one LUT (white balance, then the black curve, then MIGD-358). A source that needs neither goes
+**Skin hue** (0.27, manual only). Some old titles read "green" although their
+greys are neutral: the skin is yellow (hue 25-28 degrees, where most sit near
+20). A manual record's `"skin_hue"` turns skin-like hues that many degrees
+toward red (negative: toward yellow; at most 15 either way), after MIGD-358.
+Only hues from 0 to 55 degrees at moderate saturation move, about the grey
+axis with brightness kept, so greys, whites and strong colours stay put; wood
+and beige walls move a little with the skin. In a blind test on CPM-06 and
+DLD-013 (2026-12-13, 12 frames, 0/3/6/10 degrees) a turn won 8 of 12: 3
+degrees most often, 6 sometimes, 10 never. Evenly removing green instead
+turned the walls pink first. The measurement never sets it: two videos are
+too few for a rule.
+
+All go into one LUT (white balance, then the black curve, then MIGD-358, then the skin hue). A source that needs neither goes
 to Jasna without one.
 Otherwise the flag becomes Jasna's `--lut`, which Jasna applies on the GPU to
 the restored frames before encoding.
@@ -452,7 +464,8 @@ files.
   the white balance rule from its warmth, without measuring again. To change one video, set `"manual": true`, a
   `"blend"` of your own (0 = no colour change, 1 = full MIGD-358), a `"wb"`
   (0 = no white balance, 1 = whites fully neutral; a manual record without
-  one gets none) and `"black_fix"` (true or false; it corrects from `"black_floor"`) in its
+  one gets none), `"black_fix"` (true or false; it corrects from `"black_floor"`)
+  and, if you like, `"skin_hue"` (degrees, + = skin toward red) in its
   `.lut.json`, then queue it again. Delete the `.lut.json` to have it
   measured again. To look before anything runs,
   measure ahead on the bridge host:
@@ -513,13 +526,15 @@ follows any change to the setting without parsing flags itself. With a
 `presets` draft it checks that draft, as the preset builder always has.
 
 **Adjusting** (0.22.0). `preview` takes an `adjust` argument (JSON
-`{"blend", "wb", "black_fix", "black_floor"}`, blend 0–1.5, wb 0–1 since 0.23) for an `--auto-lut`
+`{"blend", "wb", "black_fix", "black_floor", "skin_hue"}`, blend 0–1.5, wb 0–1 since 0.23,
+skin_hue ±15 degrees since 0.27) for an `--auto-lut`
 preset: the frames are rendered with a cube built from those values by the
 job's own `build_lut`, and the sidecar is left alone. The answer's `colour`
 block carries what the caller needs to redraw live: the measured values, the
 automatic and applied ones (`source` auto, manual or adjusted), the cut-offs,
 and the base LUT's cube data; each frame has `stats` (warmth, darkest 1 % as
-TV luma, mean luma, skin R/G) before and after.
+TV luma, mean luma, skin R/G, skin hue in degrees since 0.27) before and after;
+`colour.skin_hue_max` says the skin hue step is there.
 
 `lut_save` (`scene_id`, `adjust`) writes those values to the scene's
 `.lut.json` as a manual record (`manual: true`, the measurement kept under

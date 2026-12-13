@@ -1982,8 +1982,8 @@ def preview_mode(stash: StashInterface, cfg: Config, args: dict, server: dict) -
 
 
 def lut_mode(stash: StashInterface, args: dict, mode: str) -> dict:
-    """lut_save: the Jasna tab's adjustment ("adjust": blend, black_fix,
-    black_floor) as the scene's manual .lut.json, used by every job;
+    """lut_save: the Jasna tab's adjustment ("adjust": blend, wb, black_fix,
+    black_floor, skin_hue) as the scene's manual .lut.json, used by every job;
     lut_reset: back to the measured values (0.22)."""
     import jasna_batch_preview as pv
     sid = str(args.get("scene_id") or "").strip()
@@ -2004,7 +2004,7 @@ def lut_mode(stash: StashInterface, args: dict, mode: str) -> dict:
     except (pv.PreviewError, L.LutError, OSError, ValueError) as err:
         return {"error": str(err), "path": source}
     log.info(f"scene {sid}: {'manual LUT values saved' if mode == 'lut_save' else 'LUT back to the measured values'}: "
-             f"blend {out.get('blend')}")
+             f"blend {out.get('blend')}" + (f", skin hue {out['skin_hue']:+g} deg" if out.get("skin_hue") else ""))
     return dict(out, path=source)
 
 

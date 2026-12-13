@@ -31,8 +31,8 @@ Not shown: the restoration itself, an upscale (--pre-upscale runs before
 Jasna and changes size, not colour) and deinterlacing.
 
 Manual adjustment (0.22): a preview can be rendered with the user's own
-colour strength ("blend"), white balance ("wb", 0.23), black fix and black
-floor instead of the measured ones, and save_manual() writes them as a manual .lut.json, which every job
+colour strength ("blend"), white balance ("wb", 0.23), black fix, black
+floor and skin hue ("skin_hue", degrees, 0.27) instead of the measured ones, and save_manual() writes them as a manual .lut.json, which every job
 then uses as it stands (jasna_batch_lut.run() reads a manual record as is);
 reset_auto() puts the measured values back. Each preview also answers what
 helps choose them: the whole video's measurement with the cut-offs, each
@@ -190,7 +190,8 @@ def sidecar_from_color_cast(L, source: str, m: dict) -> dict:
         "manual": False,
         "base_lut": os.path.basename(L.BASE_LUT),
         "_help": 'to override, set "manual": true, your own "blend" (0 = no colour change, 1 = full base LUT), '
-                 '"wb" (white balance: 0 = none, 1 = the whole measured cast) and "black_fix" (true/false; corrects from "black_floor"); delete this file to measure again',
+                 '"wb" (white balance: 0 = none, 1 = the whole measured cast), "black_fix" (true/false; corrects from "black_floor") '
+                 'and "skin_hue" (degrees, + = skin toward red); delete this file to measure again',
         "date": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "made_by": "jasna-batch preview, from the color-cast plugin's measurement (jasna_batch_lut.measure)",
         "source": os.path.basename(source), **{k: m.get(k) for k in ("size", "frames", "frames_measured")},
@@ -317,7 +318,21 @@ def frame_stats(L, rgb) -> dict:
     skin = L.skin_redness([rgb])
     r = lambda v, n=3: None if v is None else round(float(v), n)  # noqa: E731
     return {"warmth": r(cast[0] - cast[1]) if cast else None, "black": r(np.percentile(y, 1), 1),
-            "luma": r(y.mean(), 1), "skin_rg": r(skin)}
+            "luma": r(y.mean(), 1), "skin_rg": r(skin), "skin_hue": r(skin_hue_deg(rgb), 1)}
+
+
+def skin_hue_deg(rgb) -> Optional[float]:
+    """Median hue (degrees, 0 = red, 60 = yellow) of the pixels skin_redness()
+    counts as skin; None if there are too few."""
+    import numpy as np
+    px = rgb.reshape(-1, 3).astype(np.float64)
+    r, g, b = px.T
+    mx, mn = px.max(1), px.min(1)
+    sat = (mx - mn) / np.maximum(mx, 1e-3)
+    hue = np.degrees(np.arctan2(np.sqrt(3) * (g - b), 2 * r - g - b))
+    skin = (r > g) & (g > b) & (sat > 0.15) & (sat < 0.65) & (hue > 5) & (hue < 45) \
+        & (px @ np.array([0.2126, 0.7152, 0.0722]) > 0.2) & (mx < 0.97)
+    return float(np.median(hue[skin])) if skin.sum() >= 200 else None
 
 
 def _rgb(L, png: str, vf: Optional[str], w: int, h: int, run: Callable[[List[str]], bytes]):
@@ -337,15 +352,16 @@ def auto_values(L, rec: dict) -> dict:
     if rec.get("manual") and isinstance(rec.get("auto"), dict):
         a = rec["auto"]
         return {"blend": a.get("blend"), "black_floor": a.get("black_floor"), "black_fix": bool(a.get("black_fix")),
-                "wb": a["wb"] if a.get("wb") is not None else _wb_rule(L, rec.get("warmth"))}
+                "wb": a["wb"] if a.get("wb") is not None else _wb_rule(L, rec.get("warmth")), "skin_hue": 0.0}
     floor = rec.get("black_floor")
     blend = L.blend_for(rec["warmth"], rec.get("skin_rg")) if rec.get("warmth") is not None else rec.get("blend")
     return {"blend": None if blend is None else round(float(blend), 4), "black_floor": floor,
-            "black_fix": floor is not None and float(floor) >= L.BLACK_MIN, "wb": _wb_rule(L, rec.get("warmth"))}
+            "black_fix": floor is not None and float(floor) >= L.BLACK_MIN, "wb": _wb_rule(L, rec.get("warmth")),
+            "skin_hue": 0.0}
 
 
 def clean_adjust(adjust) -> Optional[dict]:
-    """{"blend", "wb", "black_fix", "black_floor"} from the caller, checked."""
+    """{"blend", "wb", "black_fix", "black_floor", "skin_hue"} from the caller, checked."""
     if not adjust:
         return None
     if isinstance(adjust, str):
@@ -353,6 +369,7 @@ def clean_adjust(adjust) -> Optional[dict]:
     try:
         blend = float(adjust["blend"])
         wb = float(adjust.get("wb") or 0)
+        skin = float(adjust.get("skin_hue") or 0)
         fix = str(adjust.get("black_fix")).lower() in ("1", "true", "yes")
         floor = float(adjust["black_floor"]) if adjust.get("black_floor") not in (None, "") else None
     except (KeyError, TypeError, ValueError) as err:
@@ -361,13 +378,17 @@ def clean_adjust(adjust) -> Optional[dict]:
         raise PreviewError(f"colour strength {blend} is outside 0-{BLEND_MAX}")
     if not 0 <= wb <= WB_MAX:
         raise PreviewError(f"white balance {wb} is outside 0-{WB_MAX}")
+    if not -SKIN_HUE_MAX <= skin <= SKIN_HUE_MAX:
+        raise PreviewError(f"skin hue {skin} is outside +-{SKIN_HUE_MAX:g} degrees")
     if fix and (floor is None or not 16 <= floor <= 120):
         raise PreviewError("the black fix needs a black floor between 16 and 120")
-    return {"blend": round(blend, 4), "wb": round(wb, 4), "black_fix": fix, "black_floor": None if floor is None else round(floor, 2)}
+    return {"blend": round(blend, 4), "wb": round(wb, 4), "black_fix": fix, "black_floor": None if floor is None else round(floor, 2),
+            "skin_hue": round(skin, 2)}
 
 
 BLEND_MAX = 1.5
 WB_MAX = 1.0
+SKIN_HUE_MAX = 15.0   # jasna_batch_lut.SKIN_HUE_MAX
 
 
 def base_lut(L) -> dict:
@@ -418,8 +439,10 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
             colour["measured"]["black_floor"] = (colour["auto"] or {}).get("black_floor")
             rec_wb = L.wb_of(rec) if rec and hasattr(L, "wb_of") else None
             colour["wb"] = rec_wb[2] if rec_wb else 0.0
+            skin_of = getattr(L, "skin_hue_of", lambda r: 0.0)
             colour["applied"] = {"blend": res.get("blend"), "wb": colour["wb"], "black_fix": colour["black_fix"],
-                                 "black_floor": L.black_fix_floor(rec) if rec else None, "source": "manual" if rec.get("manual") else "auto"}
+                                 "black_floor": L.black_fix_floor(rec) if rec else None,
+                                 "skin_hue": skin_of(rec) if rec else 0.0, "source": "manual" if rec.get("manual") else "auto"}
             if adjust is not None:
                 floor = adjust["black_floor"] if adjust["black_fix"] else None
                 lut = None
@@ -428,9 +451,12 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
                     if rec.get("rg") is None or rec.get("bg") is None:
                         raise PreviewError("the .lut.json has no cast measurement (rg/bg) for a white balance")
                     wb = (float(rec["rg"]), float(rec["bg"]), adjust["wb"])
-                if adjust["blend"] > 0 or floor is not None or wb:
+                if adjust["skin_hue"] and not hasattr(L, "skin_hue"):
+                    raise PreviewError("this jasna_batch_lut has no skin hue step")
+                if adjust["blend"] > 0 or floor is not None or wb or adjust["skin_hue"]:
                     lut = os.path.join(work, "adjusted.cube")
-                    L.save_cube(lut, L.build_lut(L.read_cube(L.BASE_LUT), adjust["blend"], floor, wb))
+                    extra = (adjust["skin_hue"],) if adjust["skin_hue"] else ()
+                    L.save_cube(lut, L.build_lut(L.read_cube(L.BASE_LUT), adjust["blend"], floor, wb, *extra))
                 colour["applied"] = dict(adjust, source="adjusted (not saved)")
             if not lut:
                 notes.append("no colour change: the LUT leaves this video as it is" if adjust is not None
@@ -441,6 +467,7 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
                                  "wb_strength": getattr(L, "WB_STRENGTH", 0.0), "gamma": getattr(L, "GAMMA", 2.2)}
             colour["blend_max"] = BLEND_MAX
             colour["wb_max"] = WB_MAX
+            colour["skin_hue_max"] = SKIN_HUE_MAX if hasattr(L, "skin_hue") else 0
             try:
                 colour["base_lut"] = base_lut(L)
             except Exception as err:  # noqa: BLE001  (the live view is a nicety)
@@ -503,7 +530,7 @@ def _store(L, source: str, rec: dict) -> dict:
     except OSError as err:
         raise PreviewError(f"can't write {json_path}: {err}")
     res = L.run(source)
-    return {"blend": res.get("blend"), "wb": res.get("wb"), "lut": bool(res.get("lut")), "how": res.get("how"),
+    return {"blend": res.get("blend"), "wb": res.get("wb"), "skin_hue": res.get("skin_hue", 0.0), "lut": bool(res.get("lut")), "how": res.get("how"),
             "record": rec}
 
 
@@ -516,7 +543,7 @@ def save_manual(L, source: str, adjust) -> dict:
     if not rec.get("manual") or not isinstance(rec.get("auto"), dict):
         rec["auto"] = auto_values(L, rec)
     floor = adj["black_floor"] if adj["black_floor"] is not None else rec["auto"].get("black_floor")
-    rec.update(manual=True, blend=adj["blend"], wb=adj["wb"], black_fix=adj["black_fix"], black_floor=floor,
+    rec.update(manual=True, blend=adj["blend"], wb=adj["wb"], black_fix=adj["black_fix"], black_floor=floor, skin_hue=adj["skin_hue"],
                manual_date=datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                manual_by="jav-scout's Jasna tab")
     return _store(L, source, rec)
@@ -537,7 +564,7 @@ def reset_auto(L, source: str) -> dict:
         else auto.get("blend", rec.get("blend"))
     rec["black_fix"] = rec.get("black_floor") is not None and float(rec["black_floor"]) >= L.BLACK_MIN
     rec["wb"] = _wb_rule(L, rec.get("warmth"))
-    for k in ("manual_date", "manual_by"):
+    for k in ("manual_date", "manual_by", "skin_hue"):
         rec.pop(k, None)
     return _store(L, source, rec)
 

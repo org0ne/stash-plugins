@@ -311,7 +311,7 @@ class AdjustTest(unittest.TestCase):
         self.assertEqual(out["colour"]["base_lut"]["size"], 4)
         self.assertEqual(len(out["colour"]["base_lut"]["rows"]), 4 ** 3 * 3)
         st = out["frames"][0]["stats"]
-        self.assertEqual(set(st["before"]), {"warmth", "black", "luma", "skin_rg"})
+        self.assertEqual(set(st["before"]), {"warmth", "black", "luma", "skin_rg", "skin_hue"})
         self.assertNotEqual(st["before"]["warmth"], st["after"]["warmth"])
         after = load(LUT.sidecar_paths(self.src)[0])
         self.assertEqual({k: after[k] for k in ("blend", "manual", "black_floor")},
@@ -327,7 +327,7 @@ class AdjustTest(unittest.TestCase):
         rec = load(LUT.sidecar_paths(self.src)[0])
         self.assertEqual((rec["manual"], rec["blend"], rec["black_floor"], rec["black_fix"]), (True, 0.3, 40, True))
         self.assertEqual(rec["auto"], {"blend": round(LUT.blend_for(0.15, 0.2), 4), "black_floor": 31.0, "black_fix": True,
-                                       "wb": LUT.WB_STRENGTH})
+                                       "wb": LUT.WB_STRENGTH, "skin_hue": 0.0})
         self.assertEqual(rec["wb"], 0.0)                 # the adjustment had no white balance
         self.assertEqual(out["how"], "manual")
         self.assertTrue(os.path.exists(LUT.sidecar_paths(self.src)[1]))
@@ -343,6 +343,28 @@ class AdjustTest(unittest.TestCase):
         self.assertEqual((rec["manual"], rec["black_floor"], "auto" in rec), (False, 31.0, False))
         self.assertEqual(rec["wb"], LUT.WB_STRENGTH)
         self.assertEqual(rec["blend"], round(LUT.blend_for(0.15, 0.2), 4))
+
+    def test_skin_hue_adjustment_save_and_reset(self):
+        plain = pv.preview(LUT, self.src, self.auto, frames=1, adjust={"blend": 0, "wb": 0, "black_fix": False})
+        turned = pv.preview(LUT, self.src, self.auto, frames=1,
+                            adjust={"blend": 0, "wb": 0, "black_fix": False, "skin_hue": 6})
+        self.assertEqual(turned["colour"]["applied"]["skin_hue"], 6.0)
+        self.assertEqual(turned["colour"]["skin_hue_max"], pv.SKIN_HUE_MAX)
+        self.assertEqual(plain["colour"]["applied"]["skin_hue"], 0.0)
+        self.assertIn("skin_hue", turned["frames"][0]["stats"]["after"])
+        with self.assertRaises(pv.PreviewError):
+            pv.clean_adjust({"blend": 0, "black_fix": False, "skin_hue": 20})
+        out = pv.save_manual(LUT, self.src, {"blend": 0, "wb": 0, "black_fix": False, "skin_hue": 3})
+        self.assertEqual((load(LUT.sidecar_paths(self.src)[0])["skin_hue"], out["skin_hue"], out["lut"]), (3.0, 3.0, True))
+        self.assertEqual(pv.preview(LUT, self.src, self.auto, frames=1)["colour"]["applied"]["skin_hue"], 3.0)
+        pv.reset_auto(LUT, self.src)
+        self.assertNotIn("skin_hue", load(LUT.sidecar_paths(self.src)[0]))
+
+    def test_skin_hue_deg(self):
+        import numpy as np
+        skin = np.tile(np.array([0.80, 0.62, 0.48]), (400, 1))
+        self.assertAlmostEqual(pv.skin_hue_deg(skin), 25.9, delta=0.2)
+        self.assertIsNone(pv.skin_hue_deg(np.full((400, 3), 0.5)))
 
     def test_white_balance_adjustment(self):
         plain = pv.preview(LUT, self.src, self.auto, frames=1, adjust={"blend": 0, "wb": 0, "black_fix": False})
