@@ -201,3 +201,36 @@ class RealFfmpegTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LivePresetsTest(unittest.TestCase):
+    """0.21.1: check_presets without a draft lists the live setting for
+    jav-scout's Jasna tab, with what it needs to know of each preset."""
+
+    def setUp(self):
+        import importlib.util
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        spec = importlib.util.spec_from_file_location("jasna_batch_plugin", os.path.join(here, "jasna-batch.py"))
+        self.jb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.jb)
+
+    def run_for(self, settings):
+        return self.jb.Run(object(), self.jb.Config(dict(settings, targetRoot="/out"), {}))
+
+    def test_the_live_setting_with_each_presets_traits(self):
+        run = self.run_for({"presets": "A = --codec h264; B = -pre-upscale --auto-lut --codec h264; "
+                                       "C = --upscale --lut /l/x.cube; D = --upscale 2 --codec h264; bad",
+                            "bridgeUrl": "one = http://a:1/jasna only=A; two = http://b:1/jasna only=B, C"})
+        out = run.check_presets(None)
+        by = {p["name"]: p for p in out["presets"]}
+        self.assertEqual([(by[n]["upscale"], by[n]["auto_lut"], by[n]["lut"]) for n in "ABCD"],
+                         [(False, False, None), (True, True, None), (True, False, "/l/x.cube"), (False, False, None)])
+        self.assertEqual(by["B"]["tag"], "Jasna-Batch Queue: B")
+        self.assertEqual((by["A"]["nodes"], by["C"]["nodes"], by["D"]["nodes"]), (["one"], ["two"], []))
+        self.assertTrue(any("'bad'" in p for p in out["problems"]))
+        self.assertTrue(any("'D': no bridge node takes it" in p for p in out["problems"]))
+        self.assertEqual(out["upscale_max_height"], core.UPSCALE_MAX_HEIGHT)
+
+    def test_a_draft_is_still_read_as_given(self):
+        out = self.run_for({"presets": "A = --codec h264"}).check_presets("Z = --codec hevc")
+        self.assertEqual([p["name"] for p in out["presets"]], ["Z"])

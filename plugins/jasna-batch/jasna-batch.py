@@ -1678,16 +1678,31 @@ class Run:
         return {"node": "", "version": "", "groups": [], "known": [], "denied": sorted(core.FLAG_DENYLIST),
                 "errors": errors or ["no bridge configured"]}
 
-    def check_presets(self, text: str) -> dict:
+    def check_presets(self, text: Optional[str]) -> dict:
         """The preset builder's draft, read the way every task reads the
         setting: the presets as parsed, and every problem that would make a
-        task skip one."""
-        presets, problems = core.parse_presets(text)
+        task skip one. Without a draft (text None): the live setting, as this
+        run's Config read it, which jav-scout's Jasna tab lists (0.21.1).
+        Each preset also says what the tab needs to know about it, so the tab
+        never parses flags itself: its trigger tag, whether it upscales first
+        or uses the auto LUT, a fixed --lut, and the nodes that take it."""
+        if text is None:
+            presets, problems = list(self.cfg.presets), list(self.cfg.preset_problems)
+        else:
+            presets, problems = core.parse_presets(text)
+        out = []
         for p in presets:
-            if p.auto_lut and any(f == "--lut" or f.startswith("--lut=") for f in p.flags):
+            fixed = next((f.split("=", 1)[1] if "=" in f else (p.flags[i + 1] if i + 1 < len(p.flags) else "")
+                          for i, f in enumerate(p.flags) if f == "--lut" or f.startswith("--lut=")), None)
+            if p.auto_lut and fixed is not None:
                 problems.append(f"{p.name!r}: has both {core.AUTO_LUT_FLAG} and --lut; use one")
-        return {"presets": [{"name": p.name, "flags": p.flags, "comment": p.comment} for p in presets],
-                "problems": problems, "text": core.presets_text(presets)}
+            takers = [n.name for n in self.cfg.nodes if n.accepts(p.name)]
+            if not takers:
+                problems.append(f"{p.name!r}: no bridge node takes it (their only= lists leave it out)")
+            out.append({"name": p.name, "flags": p.flags, "comment": p.comment, "tag": p.tag,
+                        "upscale": p.upscale, "auto_lut": p.auto_lut, "lut": fixed, "nodes": takers})
+        return {"presets": out, "problems": problems, "text": core.presets_text(presets),
+                "upscale_max_height": core.UPSCALE_MAX_HEIGHT}
 
     def check(self) -> None:
         cfg, raw = self.cfg, self.cfg.raw
@@ -1993,7 +2008,7 @@ def main() -> None:
         elif cfg.mode == "options":
             output = run.builder_options()
         elif cfg.mode == "check_presets":
-            output = run.check_presets(str(args.get("presets") or ""))
+            output = run.check_presets(str(args.get("presets") or "") if "presets" in args else None)
         elif cfg.mode == "preview":
             output = preview_mode(stash, cfg, args, payload.get("server_connection") or {})
         else:

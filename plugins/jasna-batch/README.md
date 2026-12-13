@@ -492,6 +492,14 @@ use (6 seeks, plus 80 for the measurement when the file has none; 15–35 MB a
 seek). A job measures its NAS copy of a PikPak file without using quota, so a
 measurement made by a preview is extra.
 
+**The live presets** (0.21.1). The `check_presets` mode without a `presets`
+argument answers the live setting as every task reads it (skipped presets in
+`problems`), and for each preset its trigger tag, `upscale`, `auto_lut`, a
+fixed `lut`, and the bridge `nodes` that take it (none is a problem too), plus
+`upscale_max_height`. jav-scout's Jasna tab lists presets from this, so it
+follows any change to the setting without parsing flags itself. With a
+`presets` draft it checks that draft, as the preset builder always has.
+
 **Calibration.** Jasna applies `--lut` and `--sharpen` on the GPU. How ffmpeg
 reproduces that (YUV-to-RGB matrix and range, the LUT's interpolation, the
 order of the two steps) is set in `CALIBRATION` in `jasna_batch_preview.py`.
