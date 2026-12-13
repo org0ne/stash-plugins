@@ -20,7 +20,7 @@ from it as the scan creates it; this plugin does nothing NFO -> Stash.
 
 Invoked by Stash with a JSON payload on stdin:
   {"server_connection": {...},
-   "args": {"mode": "check"|"queue"|"sync"|"refresh"|"restored"|"archive"|"options"|"preview", "dry_run": bool, "job_id": str}
+   "args": {"mode": "check"|"queue"|"sync"|"refresh"|"restored"|"archive"|"options"|"preview"|"lut_save"|"lut_reset", "dry_run": bool, "job_id": str}
         or {"hookContext": {"id": ..., "type": "Scene.Update.Post", ...}}}
 
 Everything that needs no Stash lives in jasna_batch_core.py.
@@ -1972,12 +1972,40 @@ def preview_mode(stash: StashInterface, cfg: Config, args: dict, server: dict) -
     try:
         # jasna_batch_lut logs to stdout, which is this plugin's answer: keep it out
         with contextlib.redirect_stdout(sys.stderr):
-            out = pv.preview(L, source, preset, scene_id=sid, oshash=oshash, state_db=state_db, allow_pikpak=allow)
-    except (pv.PreviewError, L.LutError, OSError) as err:
+            out = pv.preview(L, source, preset, scene_id=sid, oshash=oshash, state_db=state_db, allow_pikpak=allow,
+                             adjust=args.get("adjust") or None)
+    except (pv.PreviewError, L.LutError, OSError, ValueError) as err:
         return {"error": str(err), "path": source}
     if "frames" in out:
         log.info(f"scene {sid}: preview of preset {preset.name!r}, {len(out['frames'])} frames ({out['colour']})")
     return out
+
+
+def lut_mode(stash: StashInterface, args: dict, mode: str) -> dict:
+    """lut_save: the Jasna tab's adjustment ("adjust": blend, black_fix,
+    black_floor) as the scene's manual .lut.json, used by every job;
+    lut_reset: back to the measured values (0.22)."""
+    import jasna_batch_preview as pv
+    sid = str(args.get("scene_id") or "").strip()
+    if not sid.isdigit():
+        return {"error": "no scene_id"}
+    scene = stash.find_scene(int(sid), fragment="id files { path }")
+    source = scene_primary_path(scene or {})
+    if not source:
+        return {"error": f"scene {sid} has no file"}
+    try:
+        import jasna_batch_lut as L
+    except ImportError as err:
+        return {"error": f"the LUT code can't load in Stash's Python ({err}); it needs numpy"}
+    L.log = lambda message: log.info(f"[lut] {message}")
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            out = pv.save_manual(L, source, args.get("adjust")) if mode == "lut_save" else pv.reset_auto(L, source)
+    except (pv.PreviewError, L.LutError, OSError, ValueError) as err:
+        return {"error": str(err), "path": source}
+    log.info(f"scene {sid}: {'manual LUT values saved' if mode == 'lut_save' else 'LUT back to the measured values'}: "
+             f"blend {out.get('blend')}")
+    return dict(out, path=source)
 
 
 def main() -> None:
@@ -2009,6 +2037,8 @@ def main() -> None:
             output = run.builder_options()
         elif cfg.mode == "check_presets":
             output = run.check_presets(str(args.get("presets") or "") if "presets" in args else None)
+        elif cfg.mode in ("lut_save", "lut_reset"):
+            output = lut_mode(stash, args, cfg.mode)
         elif cfg.mode == "preview":
             output = preview_mode(stash, cfg, args, payload.get("server_connection") or {})
         else:

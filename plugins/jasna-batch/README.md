@@ -500,6 +500,22 @@ fixed `lut`, and the bridge `nodes` that take it (none is a problem too), plus
 follows any change to the setting without parsing flags itself. With a
 `presets` draft it checks that draft, as the preset builder always has.
 
+**Adjusting** (0.22.0). `preview` takes an `adjust` argument (JSON
+`{"blend", "black_fix", "black_floor"}`, blend 0–1.5) for an `--auto-lut`
+preset: the frames are rendered with a cube built from those values by the
+job's own `build_lut`, and the sidecar is left alone. The answer's `colour`
+block carries what the caller needs to redraw live: the measured values, the
+automatic and applied ones (`source` auto, manual or adjusted), the cut-offs,
+and the base LUT's cube data; each frame has `stats` (warmth, darkest 1 % as
+TV luma, mean luma, skin R/G) before and after.
+
+`lut_save` (`scene_id`, `adjust`) writes those values to the scene's
+`.lut.json` as a manual record (`manual: true`, the measurement kept under
+`auto`, `manual_date`/`manual_by`) and rebuilds the `.lut.cube`; jobs use a
+manual record as it is. `lut_reset` (`scene_id`) puts the measured values
+back. Both work on the sidecar a preview wrote (none yet is an error) and
+read no video, so neither uses PikPak quota.
+
 **Calibration.** Jasna applies `--lut` and `--sharpen` on the GPU. How ffmpeg
 reproduces that (YUV-to-RGB matrix and range, the LUT's interpolation, the
 order of the two steps) is set in `CALIBRATION` in `jasna_batch_preview.py`.

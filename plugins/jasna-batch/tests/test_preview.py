@@ -234,3 +234,68 @@ class LivePresetsTest(unittest.TestCase):
     def test_a_draft_is_still_read_as_given(self):
         out = self.run_for({"presets": "A = --codec h264"}).check_presets("Z = --codec hevc")
         self.assertEqual([p["name"] for p in out["presets"]], ["Z"])
+
+
+@unittest.skipUnless(LUT and HAVE_FFMPEG, "needs numpy and ffmpeg")
+class AdjustTest(unittest.TestCase):
+    """0.22: render with the user's values, frame statistics, manual save and reset."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d)
+        self.src = os.path.join(self.d, "clip.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=10:duration=3",
+                        "-pix_fmt", "yuv420p", self.src], check=True)
+        base = os.path.join(self.d, "base.cube")
+        n = 4
+        with open(base, "w") as f:                    # warms nothing, cools a little: any change will do
+            f.write(f"LUT_3D_SIZE {n}\n")
+            for b in range(n):
+                for g in range(n):
+                    for r in range(n):
+                        f.write(f"{r / (n - 1) * 0.9:.4f} {g / (n - 1):.4f} {min(1, b / (n - 1) * 1.1):.4f}\n")
+        self.old_base, LUT.BASE_LUT = LUT.BASE_LUT, base
+        self.addCleanup(setattr, LUT, "BASE_LUT", self.old_base)
+        with open(LUT.sidecar_paths(self.src)[0], "w") as f:
+            json.dump({"blend": 0.5, "manual": False, "method": LUT.METHOD, "warmth": 0.15, "skin_rg": 0.2,
+                       "rg": 0.1, "bg": -0.05, "black_floor": 31.0, "black_fix": True, "frames_measured": 80}, f)
+        self.auto = core.Preset("A", ["--auto-lut", "--sharpen", "0.1"])
+
+    def test_a_render_with_the_users_values_saves_nothing(self):
+        before = load(LUT.sidecar_paths(self.src)[0])
+        out = pv.preview(LUT, self.src, self.auto, frames=2,
+                         adjust={"blend": 0.2, "black_fix": False, "black_floor": None})
+        self.assertEqual(out["colour"]["applied"]["source"], "adjusted (not saved)")
+        self.assertEqual(out["colour"]["auto"]["black_fix"], True)
+        self.assertEqual(out["colour"]["base_lut"]["size"], 4)
+        self.assertEqual(len(out["colour"]["base_lut"]["rows"]), 4 ** 3 * 3)
+        st = out["frames"][0]["stats"]
+        self.assertEqual(set(st["before"]), {"warmth", "black", "luma", "skin_rg"})
+        self.assertNotEqual(st["before"]["warmth"], st["after"]["warmth"])
+        after = load(LUT.sidecar_paths(self.src)[0])
+        self.assertEqual({k: after[k] for k in ("blend", "manual", "black_floor")},
+                         {k: before[k] for k in ("blend", "manual", "black_floor")})
+        with self.assertRaises(pv.PreviewError):
+            pv.preview(LUT, self.src, core.Preset("N", ["--codec", "h264"]), frames=1,
+                       adjust={"blend": 0.2, "black_fix": False})
+        with self.assertRaises(pv.PreviewError):
+            pv.clean_adjust({"blend": 3, "black_fix": False})
+
+    def test_save_manual_then_reset(self):
+        out = pv.save_manual(LUT, self.src, {"blend": 0.3, "black_fix": True, "black_floor": 40})
+        rec = load(LUT.sidecar_paths(self.src)[0])
+        self.assertEqual((rec["manual"], rec["blend"], rec["black_floor"], rec["black_fix"]), (True, 0.3, 40, True))
+        self.assertEqual(rec["auto"], {"blend": round(LUT.blend_for(0.15, 0.2), 4), "black_floor": 31.0, "black_fix": True})
+        self.assertEqual(out["how"], "manual")
+        self.assertTrue(os.path.exists(LUT.sidecar_paths(self.src)[1]))
+        # a second save keeps the measured values, not the first save's
+        pv.save_manual(LUT, self.src, {"blend": 0.0, "black_fix": False, "black_floor": None})
+        self.assertEqual(load(LUT.sidecar_paths(self.src)[0])["auto"]["black_floor"], 31.0)
+        # and the preview shows what the job will use now
+        prev = pv.preview(LUT, self.src, self.auto, frames=1)
+        self.assertEqual(prev["colour"]["applied"]["source"], "manual")
+        self.assertEqual(prev["colour"]["auto"]["black_floor"], 31.0)
+        pv.reset_auto(LUT, self.src)
+        rec = load(LUT.sidecar_paths(self.src)[0])
+        self.assertEqual((rec["manual"], rec["black_floor"], "auto" in rec), (False, 31.0, False))
+        self.assertEqual(rec["blend"], round(LUT.blend_for(0.15, 0.2), 4))
