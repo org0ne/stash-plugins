@@ -90,10 +90,18 @@ class PlanTest(unittest.TestCase):
     def test_the_filter_follows_the_calibration(self):
         cal = dict(pv.CALIBRATION)
         self.assertEqual(pv.grade_filter(cal, "/a b/c:d.cube", 0.1),
-                         "lut3d=file='/a b/c\\:d.cube':interp=tetrahedral,cas=strength=0.1")
-        self.assertEqual(pv.grade_filter(dict(cal, order=("sharpen", "lut"), interp="trilinear"), "/c.cube", 0.2),
-                         "cas=strength=0.2,lut3d=file='/c.cube':interp=trilinear")
+                         "lut3d=file='/a b/c\\:d.cube':interp=trilinear,cas=strength=0.6425")
+        self.assertEqual(pv.grade_filter(dict(cal, order=("sharpen", "lut"), interp="tetrahedral", cas=(0, 1)),
+                                         "/c.cube", 0.2),
+                         "cas=strength=0.2,lut3d=file='/c.cube':interp=tetrahedral")
+        self.assertTrue(cal["calibrated"])
         self.assertIsNone(pv.grade_filter(cal, None, 0))
+
+    def test_players_matrix(self):
+        self.assertEqual(pv.player_matrix("bt709", 480), "bt709")
+        self.assertEqual(pv.player_matrix("smpte170m", 1080), "bt601")
+        self.assertEqual(pv.player_matrix(None, 480), "bt601")
+        self.assertEqual(pv.player_matrix("unknown", 720), "bt709")
 
     def test_frames_spread_over_the_middle(self):
         self.assertEqual(pv.times(100, 3), [10.0, 50.0, 90.0])
@@ -123,7 +131,7 @@ class PreviewTest(unittest.TestCase):
         self.assertTrue(out["colour"]["black_fix"])
         self.assertEqual(len(out["frames"]), pv.FRAMES)
         self.assertEqual(base64.b64decode(out["frames"][0]["after"]), b"img")
-        self.assertFalse(out["calibrated"])
+        self.assertTrue(out["calibrated"])
         # one seek per frame: the graded frame is made from the decoded PNG, not the source again
         self.assertEqual(sum(1 for c in self.calls if self.src in c), pv.FRAMES)
         self.assertIn("this video needs no colour change: the auto LUT leaves it as it is", out["notes"])
@@ -183,7 +191,11 @@ class RealFfmpegTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, d)
         src = os.path.join(d, "clip.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=3",
-                        "-pix_fmt", "yuv420p", src], check=True)
+                        "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
+                        "-color_trc", "bt709", src], check=True)
+        sd = os.path.join(d, "sd.mp4")                              # untagged SD: BT.601 to players
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=3",
+                        "-pix_fmt", "yuv420p", sd], check=True)
         cube = os.path.join(d, "warm.cube")
         n = 2
         with open(cube, "w") as f:
@@ -197,6 +209,10 @@ class RealFfmpegTest(unittest.TestCase):
         self.assertNotEqual(out["frames"][0]["before"], out["frames"][0]["after"])
         self.assertEqual(same["frames"][0]["before"], same["frames"][0]["after"])
         self.assertEqual(out["size"], "160x120")
+        shifted = pv.preview(LUT, sd, core.Preset("N", ["--codec", "h264"]), frames=1)
+        self.assertNotEqual(shifted["frames"][0]["before"], shifted["frames"][0]["after"])   # Jasna reads it as BT.709
+        self.assertEqual(shifted["colour"]["matrix"], {"source": "bt601", "jasna": "bt709"})
+        self.assertTrue(any("BT.709" in n for n in shifted["notes"]))
 
 
 if __name__ == "__main__":

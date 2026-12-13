@@ -15,9 +15,13 @@ faithful it changes nothing a job would do differently:
   - frames come from the source itself, at full resolution.
 
 What Jasna does on the GPU (YUV to RGB, the LUT's interpolation, then
-sharpening) is reproduced here with ffmpeg as set in CALIBRATION. Until that
-is checked against Jasna's own output on the same frames, previews say they
-are uncalibrated.
+sharpening) is reproduced here with ffmpeg as set in CALIBRATION, which was
+measured against Jasna 0.13.0's own output (--restoration-model-name none,
+--codec ffv1) on four clips on 2026-12-13: within ~1 level on average.
+Jasna reads every source as BT.709, whatever its tag, so the "after" side is
+decoded that way, while "before" is decoded the way players show the source
+(its tag; untagged: BT.601 below 720 lines, BT.709 from 720). For a BT.601
+source the two differ even with no LUT: that shift is real in Jasna's output.
 
 Not shown: the restoration itself, an upscale (--pre-upscale runs before
 Jasna and changes size, not colour) and deinterlacing.
@@ -55,14 +59,22 @@ PIKPAK_ROOT = "/mnt/pikpak/"
 # read-ahead; Stash's cover grabs measured ~15-35 MB each).
 SEEK_MB = (15, 35)
 
-# How ffmpeg reproduces Jasna's colour path. Set from a side-by-side run of
-# Jasna itself (only --lut/--sharpen) on the same frames; see the README.
+# How ffmpeg reproduces Jasna's colour path, measured 2026-12-13 against
+# Jasna 0.13.0 run with only --lut/--sharpen (--restoration-model-name none,
+# lossless ffv1) on four clips (720p/1080p H.264 tagged BT.709, 406p/480p
+# MPEG-4 untagged): identity LUT within 0.1-0.2 level with BT.709 in and a
+# 16-bit intermediate (BT.601: 1-2.5 off, also when the source is tagged
+# BT.601); with the LUT 0.6-0.8 (trilinear a hair better than tetrahedral,
+# order makes no difference); Jasna's --sharpen 0.1 and 0.5 both match cas
+# at ~0.64-0.67 on detail energy (cas at the same number is much weaker).
 CALIBRATION: Dict[str, object] = {
-    "calibrated": False,
-    "in_color_matrix": "auto",      # YUV -> RGB matrix: auto = the stream's tag, else ffmpeg's default
-    "in_range": "auto",
-    "interp": "tetrahedral",        # lut3d interpolation
-    "order": ("lut", "sharpen"),    # Jasna: "applied on GPU before encoding", both
+    "calibrated": True,
+    "jasna": "0.13.0",
+    "after_matrix": "bt709",        # Jasna decodes every source as BT.709 (tags ignored)
+    "after_range": "tv",
+    "interp": "trilinear",          # lut3d interpolation
+    "order": ("lut", "sharpen"),    # no measurable difference either way
+    "cas": (0.635, 0.075),          # cas strength = a + b * Jasna's --sharpen (fitted at 0.1 and 0.5)
 }
 
 
@@ -184,15 +196,37 @@ def times(duration: float, frames: int = FRAMES) -> List[float]:
     return [duration * (0.1 + 0.8 * k / (frames - 1)) for k in range(frames)]
 
 
-def decode_filter(cal: dict) -> str:
-    return f"scale=in_color_matrix={cal['in_color_matrix']}:in_range={cal['in_range']}:flags=accurate_rnd+full_chroma_int,format=rgb24"
+def player_matrix(space: Optional[str], height: int) -> str:
+    """The matrix players show a stream with: its tag, else BT.601 below 720
+    lines and BT.709 from 720 (mpv, browsers)."""
+    space = (space or "").lower()
+    if space in ("bt709",):
+        return "bt709"
+    if space in ("smpte170m", "bt470bg", "bt601"):
+        return "bt601"
+    return "bt709" if height >= 720 else "bt601"
+
+
+def stream_matrix(source: str) -> Optional[str]:
+    done = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_space",
+                           "-of", "csv=p=0", source], capture_output=True, text=True)
+    return (done.stdout.strip() or None) if not done.returncode else None
+
+
+def decode_filter(matrix: str, range_: str = "auto", fmt: str = "rgb24") -> str:
+    return f"scale=in_color_matrix={matrix}:in_range={range_}:flags=accurate_rnd+full_chroma_int,format={fmt}"
+
+
+def cas_strength(cal: dict, sharpen: float) -> float:
+    a, b = cal.get("cas") or (0.0, 1.0)
+    return round(min(0.99, max(0.0, a + b * sharpen)), 4)
 
 
 def grade_filter(cal: dict, lut: Optional[str], sharpen: float) -> Optional[str]:
     """The ffmpeg filter for Jasna's colour steps on an RGB frame, or None when
     the preset changes nothing."""
     steps = {"lut": f"lut3d=file={_esc(lut)}:interp={cal['interp']}" if lut else None,
-             "sharpen": f"cas=strength={sharpen:g}" if sharpen > 0 else None}
+             "sharpen": f"cas=strength={cas_strength(cal, sharpen):g}" if sharpen > 0 else None}
     chain = [steps[s] for s in cal["order"] if steps.get(s)]
     return ",".join(chain) if chain else None
 
@@ -210,14 +244,27 @@ def _run(cmd: List[str]) -> bytes:
 
 
 def frame_pair(source: str, t: float, workdir: str, n: int, graded: Optional[str], cal: dict,
-               run: Callable[[List[str]], bytes] = _run) -> Dict[str, bytes]:
-    """One seek: the frame as decoded (PNG, lossless), then the preset's
-    colour steps on that same frame; both as JPEG."""
-    png = os.path.join(workdir, f"f{n}.png")
-    run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", source, "-frames:v", "1",
-         "-vf", decode_filter(cal), png])
-    out = {}
-    for side, vf in (("before", None), ("after", graded)):
+               run: Callable[[List[str]], bytes] = _run, before_matrix: str = "bt709") -> Dict[str, object]:
+    """One seek: the frame as players show it (PNG, lossless) and as Jasna
+    reads it (16-bit PNG), then the preset's colour steps on the latter;
+    both as JPEG. When both reads are the same and nothing is graded, the
+    two sides are the same picture."""
+    before_png = os.path.join(workdir, f"f{n}.png")
+    same = before_matrix == cal["after_matrix"]
+    after_png = before_png if same else os.path.join(workdir, f"f{n}-jasna.png")
+    if same:
+        run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", source, "-frames:v", "1",
+             "-vf", decode_filter(before_matrix, cal["after_range"], "rgb48be"), before_png])
+    else:
+        run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", source, "-frames:v", "1",
+             "-filter_complex", f"[0:v]split[a][b];[a]{decode_filter(before_matrix, 'auto', 'rgb48be')}[pa];"
+                                f"[b]{decode_filter(cal['after_matrix'], cal['after_range'], 'rgb48be')}[pb]",
+             "-map", "[pa]", "-frames:v", "1", before_png, "-map", "[pb]", "-frames:v", "1", after_png])
+    out: Dict[str, object] = {"before_png": before_png, "after_png": after_png}
+    for side, png, vf in (("before", before_png, None), ("after", after_png, graded)):
+        if side == "after" and same and not vf:
+            out["after"] = out["before"]
+            break
         jpg = os.path.join(workdir, f"f{n}-{side}.jpg")
         run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", png] + (["-vf", vf] if vf else [])
             + ["-q:v", "2", jpg])
@@ -380,16 +427,21 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
             notes.append("the upscale is not shown (it changes size, not colour)")
         graded = grade_filter(cal, lut, plan["sharpen"])
         info = L.video_info(source)
+        before_matrix = player_matrix(stream_matrix(source), info["h"])
+        if before_matrix != cal["after_matrix"]:
+            notes.append(f"Jasna reads this video as {cal['after_matrix'].upper().replace('BT', 'BT.')}, but it is "
+                         f"{before_matrix.upper().replace('BT', 'BT.')}: its colours shift a little (slightly redder, "
+                         "less blue) even where nothing else changes, and the preview shows that")
+        colour["matrix"] = {"source": before_matrix, "jasna": cal["after_matrix"]}
         shots = []
         stats = hasattr(L, "bright_cast")
         for n, t in enumerate(times(info["duration"], frames)):
-            pair = frame_pair(source, t, work, n, graded, cal, run)
+            pair = frame_pair(source, t, work, n, graded, cal, run, before_matrix)
             shot = {"t": round(t, 2), "before": base64.b64encode(pair["before"]).decode(),
                     "after": base64.b64encode(pair["after"]).decode()}
             if stats:
-                png = os.path.join(work, f"f{n}.png")
                 st = {}
-                for side, vf in (("before", None), ("after", graded)):
+                for side, png, vf in (("before", pair["before_png"], None), ("after", pair["after_png"], graded)):
                     rgb = _rgb(L, png, vf, info["w"], info["h"], run)
                     st[side] = frame_stats(L, rgb) if rgb is not None else None
                 shot["stats"] = st
