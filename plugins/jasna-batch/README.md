@@ -461,6 +461,43 @@ files.
   source first, so an unreadable source fails within a minute instead of
   after the upscale.
 
+## Previewing a preset's colours
+
+The `preview` mode (no task: jav-scout's Jasna tab runs it through Stash's
+`runPluginOperation` with `mode: preview`, `scene_id`, `preset` and
+`allow_pikpak`) answers before/after frames of what a preset will do to a
+scene's colours. It changes nothing a job would do differently:
+
+- **The job's LUT.** For an `--auto-lut` preset it runs `jasna_batch_lut.run()`
+  on the file a job restores (the scene's primary file). That reuses the
+  `.lut.json` beside it, or measures and writes one, so the job later reads the
+  measurement the preview showed (the bridge copies the sidecars along with a
+  PikPak source). When there is no sidecar but the color-cast plugin has a
+  current result for that file (same method tag and oshash), that result is
+  written as the sidecar, with today's cut-offs, instead of measuring again.
+  A fixed `--lut` file is used as it is. A preset with neither changes no
+  colours.
+- **`--sharpen`** is applied too, with ffmpeg's `cas` (Jasna's help says its
+  sharpen matches that filter).
+- **Six frames from the source itself**, spread over 10–90 % of it, at full
+  resolution. Each is decoded once to a lossless RGB frame, and the colour
+  steps are applied to that frame, so there is one seek per frame.
+
+Not shown: the restoration, an upscale (`--pre-upscale` changes size, not
+colour) and deinterlacing.
+
+A PikPak file isn't read until the caller says yes: the first answer is
+`{"confirm": {"seeks", "low", "high", "measure"}}`, the download quota it would
+use (6 seeks, plus 80 for the measurement when the file has none; 15–35 MB a
+seek). A job measures its NAS copy of a PikPak file without using quota, so a
+measurement made by a preview is extra.
+
+**Calibration.** Jasna applies `--lut` and `--sharpen` on the GPU. How ffmpeg
+reproduces that (YUV-to-RGB matrix and range, the LUT's interpolation, the
+order of the two steps) is set in `CALIBRATION` in `jasna_batch_preview.py`.
+Until it has been checked against Jasna's own output on the same frames,
+`calibrated` is false and the preview says so.
+
 ## Archiving restored sources
 
 Tags keep restored sources out of the next pick, but you may also want them

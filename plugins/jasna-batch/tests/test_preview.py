@@ -1,0 +1,203 @@
+"""Tests for jasna_batch_preview (the Jasna tab's colour preview):
+python3 -m unittest discover -s tests  (the real-LUT test needs numpy)."""
+import base64
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import jasna_batch_core as core  # noqa: E402
+import jasna_batch_preview as pv  # noqa: E402
+
+try:
+    import numpy  # noqa: F401
+    import jasna_batch_lut as LUT
+except ImportError:
+    LUT = None
+
+HAVE_FFMPEG = bool(shutil.which("ffmpeg"))
+
+
+def load(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def preset(flags):
+    return core.Preset("P", flags.split())
+
+
+class FakeL:
+    """jasna_batch_lut's surface, without numpy or measuring."""
+    FRAMES, SAMPLE_W, METHOD = 80, 320, 2
+    WARM_LO, WARM_HI, WARM_MIN, SKIN_FULL, SKIN_NONE, BLACK_MIN, BLACK_TARGET = .06, .18, .12, .28, .30, 29.0, 18.0
+    BASE_LUT = "/x/Base.cube"
+    LutError = RuntimeError
+
+    def __init__(self):
+        self.runs = []
+
+    @staticmethod
+    def sidecar_paths(source):
+        stem = os.path.splitext(source)[0]
+        return stem + ".lut.json", stem + ".lut.cube"
+
+    @staticmethod
+    def blend_for(warmth, skin):
+        return 0.5 if warmth >= 0.12 else 0.0
+
+    @staticmethod
+    def black_fix_floor(rec):
+        f = rec.get("black_floor")
+        return f if f is not None and f >= 29 else None
+
+    def run(self, source, fallback_dir=None, remeasure=False):
+        j, _ = self.sidecar_paths(source)
+        how = "earlier measurement" if os.path.exists(j) else "measured"
+        if not os.path.exists(j):
+            with open(j, "w") as f:
+                json.dump({"blend": 0.4, "method": 2, "black_floor": 31}, f)
+        self.runs.append(source)
+        return {"lut": None, "blend": load(j)["blend"], "how": how}
+
+    @staticmethod
+    def video_info(path):
+        return {"w": 64, "h": 48, "duration": 10.0}
+
+
+def fake_ffmpeg(calls):
+    def run(cmd):
+        calls.append(cmd)
+        with open(cmd[-1], "wb") as f:
+            f.write(b"img")
+        return b""
+    return run
+
+
+class PlanTest(unittest.TestCase):
+    def test_what_a_preset_does_to_colours(self):
+        self.assertEqual(pv.colour_plan(preset("--codec h264 --auto-lut --sharpen 0.1")),
+                         {"kind": "auto-lut", "lut": None, "sharpen": 0.1})
+        self.assertEqual(pv.colour_plan(preset("--lut=/a/b.cube --codec h264")),
+                         {"kind": "lut", "lut": "/a/b.cube", "sharpen": 0.0})
+        self.assertEqual(pv.colour_plan(preset("--codec h264"))["kind"], "none")
+
+    def test_the_filter_follows_the_calibration(self):
+        cal = dict(pv.CALIBRATION)
+        self.assertEqual(pv.grade_filter(cal, "/a b/c:d.cube", 0.1),
+                         "lut3d=file='/a b/c\\:d.cube':interp=tetrahedral,cas=strength=0.1")
+        self.assertEqual(pv.grade_filter(dict(cal, order=("sharpen", "lut"), interp="trilinear"), "/c.cube", 0.2),
+                         "cas=strength=0.2,lut3d=file='/c.cube':interp=trilinear")
+        self.assertIsNone(pv.grade_filter(cal, None, 0))
+
+    def test_frames_spread_over_the_middle(self):
+        self.assertEqual(pv.times(100, 3), [10.0, 50.0, 90.0])
+        with self.assertRaises(pv.PreviewError):
+            pv.times(0)
+
+    def test_pikpak_cost(self):
+        self.assertIsNone(pv.cost("/storage/a.mp4", False))
+        c = pv.cost("/mnt/pikpak/Scraped/a.mp4", False)
+        self.assertEqual((c["seeks"], c["measure"]), (86, True))
+        self.assertEqual(pv.cost("/mnt/pikpak/Scraped/a.mp4", True)["seeks"], 6)
+
+
+class PreviewTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.src = os.path.join(self.dir, "ABC-001.mp4")
+        open(self.src, "wb").close()
+        self.L = FakeL()
+        self.calls = []
+
+    def test_auto_lut_measures_like_the_job_and_shows_frames(self):
+        out = pv.preview(self.L, self.src, preset("--auto-lut --sharpen 0.1"), run=fake_ffmpeg(self.calls))
+        self.assertEqual(self.L.runs, [self.src])
+        self.assertEqual(out["colour"]["how"], "measured")
+        self.assertTrue(out["colour"]["black_fix"])
+        self.assertEqual(len(out["frames"]), pv.FRAMES)
+        self.assertEqual(base64.b64decode(out["frames"][0]["after"]), b"img")
+        self.assertFalse(out["calibrated"])
+        # one seek per frame: the graded frame is made from the decoded PNG, not the source again
+        self.assertEqual(sum(1 for c in self.calls if self.src in c), pv.FRAMES)
+        self.assertIn("this video needs no colour change: the auto LUT leaves it as it is", out["notes"])
+
+    def test_a_preset_without_a_lut_changes_nothing(self):
+        out = pv.preview(self.L, self.src, preset("--codec h264"), run=fake_ffmpeg(self.calls))
+        self.assertEqual(self.L.runs, [])
+        self.assertIsNone(out["filter"])
+        self.assertIn("this preset has no LUT: colours stay as they are", out["notes"])
+
+    def test_pikpak_asks_first_with_the_cost(self):
+        src = "/mnt/pikpak/Scraped/X/x.mp4"
+        orig = os.path.exists
+        os.path.exists = lambda p: True if p == src else orig(p)
+        try:
+            out = pv.preview(self.L, src, preset("--auto-lut"), run=fake_ffmpeg(self.calls))
+        finally:
+            os.path.exists = orig
+        self.assertEqual(out["confirm"]["seeks"], 86)
+        self.assertEqual(self.calls, [])
+
+    def _color_cast_db(self, **over):
+        db = os.path.join(self.dir, "state.sqlite")
+        con = sqlite3.connect(db)
+        con.execute("CREATE TABLE results (scene_id INTEGER PRIMARY KEY, path TEXT, oshash TEXT, method TEXT,"
+                    " status TEXT, scanned_at REAL, data TEXT)")
+        row = dict(path=self.src, oshash="abc", method="80f@320m2", status="ok",
+                   data=json.dumps({"warmth": 0.15, "skin_rg": 0.2, "rg": 0.1, "bg": -0.05, "black_floor": 25,
+                                    "blend": 0.9, "size": "64x48", "frames": 80, "frames_measured": 80,
+                                    "source": "measured"}))
+        row.update(over)
+        con.execute("INSERT INTO results VALUES (7, :path, :oshash, :method, :status, 0, :data)", row)
+        con.commit()
+        con.close()
+        return db
+
+    def test_color_cast_measurement_becomes_the_sidecar(self):
+        db = self._color_cast_db()
+        out = pv.preview(self.L, self.src, preset("--auto-lut"), scene_id="7", oshash="abc", state_db=db,
+                         run=fake_ffmpeg(self.calls))
+        rec = load(self.L.sidecar_paths(self.src)[0])
+        self.assertEqual(rec["blend"], 0.5)          # today's cut-offs, not the stored 0.9
+        self.assertFalse(rec["black_fix"])
+        self.assertEqual(out["colour"]["how"], "color-cast's measurement")
+
+    def test_a_stale_color_cast_result_is_not_used(self):
+        for over in ({"oshash": "other"}, {"method": "80f@320m1"}, {"status": "error"}):
+            db = self._color_cast_db(**over)
+            self.assertIsNone(pv.color_cast_record(self.L, db, "7", self.src, "abc"))
+            os.remove(db)
+
+
+@unittest.skipUnless(LUT and HAVE_FFMPEG, "needs numpy and ffmpeg")
+class RealFfmpegTest(unittest.TestCase):
+    def test_a_lut_changes_the_frame_and_none_keeps_it(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        src = os.path.join(d, "clip.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=3",
+                        "-pix_fmt", "yuv420p", src], check=True)
+        cube = os.path.join(d, "warm.cube")
+        n = 2
+        with open(cube, "w") as f:
+            f.write(f"LUT_3D_SIZE {n}\n")
+            for b in range(n):
+                for g in range(n):
+                    for r in range(n):
+                        f.write(f"{r * 0.5:.3f} {g:.3f} {b:.3f}\n")     # halves red
+        out = pv.preview(LUT, src, core.Preset("L", ["--lut", cube]), frames=2)
+        same = pv.preview(LUT, src, core.Preset("N", ["--codec", "h264"]), frames=2)
+        self.assertNotEqual(out["frames"][0]["before"], out["frames"][0]["after"])
+        self.assertEqual(same["frames"][0]["before"], same["frames"][0]["after"])
+        self.assertEqual(out["size"], "160x120")
+
+
+if __name__ == "__main__":
+    unittest.main()

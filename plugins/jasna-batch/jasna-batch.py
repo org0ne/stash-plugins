@@ -20,7 +20,7 @@ from it as the scan creates it; this plugin does nothing NFO -> Stash.
 
 Invoked by Stash with a JSON payload on stdin:
   {"server_connection": {...},
-   "args": {"mode": "check"|"queue"|"sync"|"refresh"|"restored"|"archive", "dry_run": bool, "job_id": str}
+   "args": {"mode": "check"|"queue"|"sync"|"refresh"|"restored"|"archive"|"options"|"preview", "dry_run": bool, "job_id": str}
         or {"hookContext": {"id": ..., "type": "Scene.Update.Post", ...}}}
 
 Everything that needs no Stash lives in jasna_batch_core.py.
@@ -28,6 +28,7 @@ Everything that needs no Stash lives in jasna_batch_core.py.
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import os
 import shutil
@@ -1929,6 +1930,41 @@ def _same_size(src: str, dst: str) -> bool:
         return False
 
 
+def preview_mode(stash: StashInterface, cfg: Config, args: dict, server: dict) -> dict:
+    """Before/after frames of a preset's colour change on a scene (jav-scout's
+    Jasna tab). args: scene_id, preset, allow_pikpak (1 = the user said yes to
+    the cost). Answers {"error": ...} rather than failing, so the caller can
+    show why."""
+    import jasna_batch_preview as pv
+    sid = str(args.get("scene_id") or "").strip()
+    preset = cfg.preset(str(args.get("preset") or ""))
+    if not sid.isdigit():
+        return {"error": "no scene_id"}
+    if preset is None:
+        return {"error": f"no preset named {args.get('preset')!r} in jasna-batch"}
+    scene = stash.find_scene(int(sid), fragment="id files { path fingerprint(type: \"oshash\") }")
+    source = scene_primary_path(scene or {})
+    if not source:
+        return {"error": f"scene {sid} has no file"}
+    oshash = next((f.get("fingerprint") for f in scene["files"] if f.get("path") == source), None)
+    try:
+        import jasna_batch_lut as L
+    except ImportError as err:
+        return {"error": f"the LUT code can't load in Stash's Python ({err}); it needs numpy"}
+    L.log = lambda message: log.info(f"[lut] {message}")
+    state_db = os.path.join(server.get("Dir") or "", "plugin-data", "color-cast", "state.sqlite") if server.get("Dir") else ""
+    allow = str(args.get("allow_pikpak") or "").strip().lower() in ("1", "true", "yes")
+    try:
+        # jasna_batch_lut logs to stdout, which is this plugin's answer: keep it out
+        with contextlib.redirect_stdout(sys.stderr):
+            out = pv.preview(L, source, preset, scene_id=sid, oshash=oshash, state_db=state_db, allow_pikpak=allow)
+    except (pv.PreviewError, L.LutError, OSError) as err:
+        return {"error": str(err), "path": source}
+    if "frames" in out:
+        log.info(f"scene {sid}: preview of preset {preset.name!r}, {len(out['frames'])} frames ({out['colour']})")
+    return out
+
+
 def main() -> None:
     payload = json.loads(sys.stdin.read() or "{}")
     stash = StashInterface(payload.get("server_connection") or {})
@@ -1958,6 +1994,8 @@ def main() -> None:
             output = run.builder_options()
         elif cfg.mode == "check_presets":
             output = run.check_presets(str(args.get("presets") or ""))
+        elif cfg.mode == "preview":
+            output = preview_mode(stash, cfg, args, payload.get("server_connection") or {})
         else:
             raise SystemExit(f"Unknown task mode {cfg.mode!r}.")
     except SystemExit as exc:
