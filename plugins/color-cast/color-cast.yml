@@ -1,10 +1,11 @@
 name: Color Cast
 description: >-
-  Finds scenes with a yellow/warm colour cast that jasna-batch's auto LUT
-  (Bombadil MIGD-358) would correct, using the same measurement as
-  --auto-lut, and tags them "Color: warm cast" so they can be queued with an
-  --auto-lut preset. Runs per library; PikPak paths are never read.
-version: 0.1.1
+  Finds scenes that jasna-batch's --auto-lut would correct, using the same
+  measurement: a yellow/warm colour cast ("Color: warm cast", Bombadil
+  MIGD-358) and lifted, milky blacks ("Color: lifted blacks"), so they can be
+  queued with an --auto-lut preset. Runs per library; PikPak paths are never
+  read.
+version: 0.2.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/color-cast
 exec:
   - python
@@ -22,10 +23,11 @@ settings:
   minBlend:
     displayName: Minimum Blend
     description: >-
-      Tag a scene when the LUT strength --auto-lut would use is at least this
-      (0-1). 0 or blank means 0.5. The strength is jasna-batch's: none below
-      warmth 0.06, full from 0.18, and none when skin is already red. After
-      changing it run "Retag From Stored Results".
+      "Color: warm cast" goes on every scene --auto-lut gives the colour LUT
+      (0 or blank). A value here (0-1) tags only scenes whose LUT strength is
+      at least that. The strength is jasna-batch's: none below warmth 0.12,
+      full from 0.18, and none when skin is already red. After changing it
+      run "Retag From Stored Results".
     type: NUMBER
   tagOrangeSkin:
     displayName: Tag Orange Skin
@@ -37,8 +39,9 @@ settings:
   writeSidecars:
     displayName: Write .lut.json Sidecars
     description: >-
-      Write jasna-batch's <video>.lut.json beside each tagged video, so
-      --auto-lut uses this measurement instead of measuring again. Off: no
+      Write jasna-batch's <video>.lut.json beside each video tagged warm cast
+      or lifted blacks, so --auto-lut uses this measurement instead of
+      measuring again. Off: no
       file is written anywhere. Manual sidecars are always read, never
       written.
     type: BOOLEAN

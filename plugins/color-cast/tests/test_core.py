@@ -47,9 +47,9 @@ class Tags(unittest.TestCase):
         self.assertEqual(self.tags(ok(warmth=0.03, skin_rg=0.2)), set())
 
     def test_threshold(self):
-        mid = ok(warmth=0.10, skin_rg=0.2)      # blend 1/3
-        self.assertEqual(self.tags(mid), set())
-        self.assertEqual(self.tags(mid, min_blend=0.3), {P + "warm cast"})
+        mid = ok(warmth=0.13, skin_rg=0.2)      # blend 0.58
+        self.assertEqual(self.tags(mid, min_blend=0.6), set())
+        self.assertEqual(self.tags(mid, min_blend=0.5), {P + "warm cast"})
 
     def test_orange_skin(self):
         r = ok(warmth=0.25, skin_rg=0.40)
@@ -59,6 +59,22 @@ class Tags(unittest.TestCase):
     def test_manual_blend_wins(self):
         self.assertEqual(self.tags(dict(status="ok", manual=True, blend=0, warmth=0.3, skin_rg=0.2)), set())
         self.assertEqual(self.tags(dict(status="ok", manual=True, blend=0.8)), {P + "warm cast"})
+
+    def test_weak_cast_untagged(self):
+        self.assertEqual(self.tags(ok(warmth=0.11, skin_rg=0.2), min_blend=0), set())
+        self.assertEqual(self.tags(ok(warmth=0.13, skin_rg=0.2), min_blend=0), {P + "warm cast"})
+
+    def test_oned913_tagged_by_default(self):   # blend 0.36, wanted the LUT
+        self.assertEqual(self.tags(ok(warmth=0.240, skin_rg=0.293), min_blend=0), {P + "warm cast"})
+
+    def test_lifted_blacks(self):
+        r = ok(warmth=0.03, skin_rg=0.2, black_floor=33.2)     # CSDX-004-like: blacks only
+        self.assertEqual(self.tags(r), {P + "lifted blacks"})
+        self.assertEqual(self.tags(ok(warmth=0.03, skin_rg=0.2, black_floor=27.7)), set())
+        both = ok(warmth=0.25, skin_rg=0.25, black_floor=50.3)
+        self.assertEqual(self.tags(both), {P + "warm cast", P + "lifted blacks"})
+        manual_off = dict(status="ok", manual=True, blend=0.8, black_floor=45, black_fix=False)
+        self.assertEqual(self.tags(manual_off), {P + "warm cast"})
 
     def test_errors_untagged(self):
         self.assertEqual(self.tags({"status": "error"}), set())

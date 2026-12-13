@@ -16,9 +16,10 @@ from typing import Iterable, List, Optional
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIKPAK_ROOTS = ("/mnt/pikpak",)   # PikPak bills every byte read: never measured
 DEFAULT_PREFIX = "Color: "
-DEFAULT_MIN_BLEND = 0.5
+DEFAULT_MIN_BLEND = 0.0   # tag whenever --auto-lut applies the colour LUT (its own WARM_MIN decides)
 WARM_TAG = "warm cast"
 ORANGE_TAG = "orange skin"
+BLACKS_TAG = "lifted blacks"
 
 
 def jasna_lut_module():
@@ -28,10 +29,12 @@ def jasna_lut_module():
     folder = next((c for c in candidates if os.path.exists(os.path.join(c, "jasna_batch_lut.py"))), candidates[0])
     if not os.path.exists(os.path.join(folder, "jasna_batch_lut.py")):
         raise ImportError(f"jasna-batch's jasna_batch_lut.py not found in {folder} "
-                          "(install jasna-batch 0.6+ beside this plugin, or set JASNA_BATCH_DIR)")
+                          "(install jasna-batch 0.19+ beside this plugin, or set JASNA_BATCH_DIR)")
     if folder not in sys.path:
         sys.path.insert(0, folder)
     import jasna_batch_lut  # noqa: E402
+    if not hasattr(jasna_batch_lut, "black_fix_floor"):
+        raise ImportError(f"jasna-batch in {folder} is older than 0.19 (no black-level measurement); update it")
     return jasna_batch_lut
 
 
@@ -91,7 +94,9 @@ def sidecar_record(L, video: str, m: dict) -> dict:
         "made_by": "color-cast plugin (jasna_batch_lut.measure)",
         "source": os.path.basename(video), **{k: m[k] for k in ("size", "frames", "frames_measured")},
         "warmth": m["warmth"], "skin_rg": m["skin_rg"], "rg": m["rg"], "bg": m["bg"],
-        "cutoffs": {"warm_lo": L.WARM_LO, "warm_hi": L.WARM_HI, "skin_full": L.SKIN_FULL, "skin_none": L.SKIN_NONE},
+        "black_floor": m.get("black_floor"), "black_fix": m.get("black_fix"), "method": m.get("method"),
+        "cutoffs": {"warm_lo": L.WARM_LO, "warm_hi": L.WARM_HI, "warm_min": L.WARM_MIN, "skin_full": L.SKIN_FULL,
+                    "skin_none": L.SKIN_NONE, "black_min": L.BLACK_MIN, "black_target": L.BLACK_TARGET},
         "lut": None,
     }
 
@@ -121,6 +126,8 @@ def wanted_tags(L, result: Optional[dict], prefix: str, min_blend: float, tag_or
     blend = blend_of(L, result)
     if blend is not None and blend > 0 and blend >= min_blend:
         out.add(prefix + WARM_TAG)
+    if L.black_fix_floor(result) is not None:   # --auto-lut will correct the blacks
+        out.add(prefix + BLACKS_TAG)
     # warm enough for the LUT, but skin already red: MIGD-358 would make it
     # worse, a cooling correction is what it needs (none exists yet)
     skin = result.get("skin_rg")

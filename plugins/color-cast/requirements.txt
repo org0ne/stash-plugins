@@ -1,5 +1,5 @@
 # Install into the Python that Stash runs plugins with (Settings -> System
 # -> Python path), e.g.:  /srv/stash/.venv/bin/pip install -r requirements.txt
-# ffmpeg and ffprobe must be on that Python's PATH. jasna-batch (0.6+) must
+# ffmpeg and ffprobe must be on that Python's PATH. jasna-batch (0.19+) must
 # sit beside this plugin: its jasna_batch_lut.py does the measuring.
 numpy>=1.26

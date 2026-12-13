@@ -1,9 +1,13 @@
 # Color Cast
 
-Finds scenes with a yellow/warm colour cast and tags them `Color: warm cast`.
-These are the scenes that jasna-batch's auto LUT (Bombadil MIGD-358 blended by
-strength) would correct. In Stash, filter on the tag, check a few by eye, then
-bulk-add the trigger tag of a jasna-batch preset that has `--auto-lut`.
+Finds the scenes jasna-batch's `--auto-lut` would correct and tags them:
+
+- `Color: warm cast`: a yellow/warm cast that gets Bombadil MIGD-358 (blended by strength),
+- `Color: lifted blacks`: milky blacks that get taken down to true black.
+
+In Stash, filter on a tag, check a few by eye, then bulk-add the trigger tag
+of a jasna-batch preset that has `--auto-lut`. That one flag applies both
+corrections, each only where it is needed.
 
 The measurement is jasna-batch's own (`jasna_batch_lut.measure`), imported from
 the jasna-batch plugin folder. The tags therefore always agree with what
@@ -12,11 +16,20 @@ the jasna-batch plugin folder. The tags therefore always agree with what
 - **warmth**: ln(R/G) − ln(B/G) of the brightest unclipped, not strongly
   saturated pixels (walls, sheets, clothing).
 - **skin**: median ln(R/G) of skin-like pixels.
+- **black floor**: video luma of the darkest 1% of each frame (16 is true
+  black), the 10th percentile over the frames.
 
-Strength = ramp(warmth 0.06 → 0.18) × ramp(skin 0.30 → 0.28). With the
-default *Minimum Blend* of 0.5, a scene is tagged at warmth ≥ 0.12 when its
-skin is not already red. KISD-019 measures warmth 0.26 and skin 0.274, so it
-gets the full LUT.
+Colour strength = ramp(warmth 0.06 → 0.18) × ramp(skin 0.30 → 0.28), and none
+below warmth 0.12. `Color: warm cast` goes on every scene with a strength
+above 0 (*Minimum Blend* can raise that). KISD-019 measures warmth 0.26 and
+skin 0.274, so it gets the full LUT.
+
+`Color: lifted blacks` goes on scenes with a black floor of 29 or more, which
+`--auto-lut` takes down to 18 with whites kept. Both thresholds come from
+blind A/B tests on 2026-12-12. The black fix won 9 of 9 at 30 and above, but
+looked artificial on most videos at 24–29, mainly modern releases. The
+weakest casts judged (warmth 0.13) were preferred with the LUT, and nothing
+weaker was tested.
 
 `Color: orange skin` (optional, on by default) marks scenes that are warm but
 whose skin is already red (skin ≥ 0.30). MIGD-358 makes these worse. They need
@@ -38,8 +51,8 @@ every 100 videos. A stopped scan resumes where it left off, and changing
 
 ## jasna-batch sidecars
 
-A `<video>.lut.json` from jasna-batch beside the video is read instead of
-measuring:
+A `<video>.lut.json` from jasna-batch 0.19 or later beside the video is read
+instead of measuring (older ones have no black floor):
 
 - a manual one (`"manual": true`) always, with its own blend deciding the tag;
 - an earlier measurement unless you run *Rescan All Scenes*.
@@ -63,6 +76,6 @@ A single scene: `runPluginTask(plugin_id:"color-cast", task_name:"Scan New Scene
 ## Install
 
 numpy in Stash's Python (`requirements.txt`), ffmpeg/ffprobe on its PATH, and
-jasna-batch 0.6+ in the same plugins folder (or set `JASNA_BATCH_DIR`).
+jasna-batch 0.19+ in the same plugins folder (or set `JASNA_BATCH_DIR`).
 
 Tests: `python -m unittest discover -s tests`, from this folder.

@@ -182,7 +182,7 @@ class Config:
 
         self.prefix = pick("tagPrefix", core.DEFAULT_PREFIX)
         # Stash shows an unset NUMBER setting as 0, and saving that stores 0:
-        # 0 means the default for both numbers
+        # 0 means the default for both numbers (for minBlend: no extra filter)
         try:
             self.min_blend = float(pick("minBlend", 0)) or core.DEFAULT_MIN_BLEND
         except (TypeError, ValueError):
@@ -206,8 +206,10 @@ def measure_job(job):
     sid, path, remeasure = job
     L = core.jasna_lut_module()
     rec = core.read_sidecar(path)
-    if rec and (rec.get("manual") or (not remeasure and rec.get("warmth") is not None)):
-        keep = {k: rec.get(k) for k in ("blend", "manual", "warmth", "skin_rg", "rg", "bg", "size")}
+    current = rec and (rec.get("method") or 1) >= L.METHOD and rec.get("warmth") is not None
+    if rec and (rec.get("manual") or (not remeasure and current)):
+        keep = {k: rec.get(k) for k in ("blend", "manual", "warmth", "skin_rg", "rg", "bg", "size",
+                                        "black_floor", "black_fix", "method")}
         return sid, "ok", dict(keep, source="sidecar")
     try:
         m = L.measure(path)
@@ -219,7 +221,8 @@ def measure_job(job):
 
 
 def method_tag(L):
-    return f"{L.FRAMES}f@{L.SAMPLE_W}"
+    """Changes when jasna-batch measures differently, so old results are measured again."""
+    return f"{L.FRAMES}f@{L.SAMPLE_W}m{getattr(L, 'METHOD', 1)}"
 
 
 class Tagger:
@@ -278,13 +281,17 @@ def measure_scenes(stash, state, cfg, L, scenes, remeasure):
                 log(f"scene {sid} ({os.path.basename(path)}): {data.get('error')}", "warning")
             else:
                 blend = core.blend_of(L, data)
+                black = L.black_fix_floor(data)
                 log(f"{os.path.basename(path)}: warmth {data.get('warmth') or 0:+.3f}, skin "
                     + (f"{data['skin_rg']:+.3f}" if data.get("skin_rg") is not None else "n/a")
                     + f", blend {blend:.2f}{' (manual)' if data.get('manual') else ''}"
+                    + (f", black floor {data['black_floor']:.0f}" if data.get("black_floor") is not None else "")
+                    + (" -> black fix" if black is not None else "")
                     + (" [sidecar]" if data.get("source") == "sidecar" else ""),
-                    "info" if blend is not None and blend > 0 and blend >= cfg.min_blend else "debug")
+                    "info" if (blend is not None and blend > 0 and blend >= cfg.min_blend) or black is not None
+                    else "debug")
                 if (cfg.sidecars and not cfg.dry and data.get("source") == "measured"
-                        and blend is not None and blend >= cfg.min_blend and blend > 0):
+                        and ((blend is not None and blend >= cfg.min_blend and blend > 0) or black is not None)):
                     try:
                         core.write_sidecar(core.sidecar_json(path), core.sidecar_record(L, path, data))
                         sidecars += 1
@@ -332,8 +339,10 @@ def run_task(stash, state, settings, args):
     mode = args.get("mode", "new")
     if cfg.dry:
         log("Dry run: nothing will be tagged or written")
-    log(f"Tagging {cfg.prefix}{core.WARM_TAG} at blend >= {cfg.min_blend:.2f} "
-        f"(jasna-batch cut-offs: warmth {L.WARM_LO}-{L.WARM_HI}, skin {L.SKIN_FULL}-{L.SKIN_NONE})")
+    log(f"Tagging {cfg.prefix}{core.WARM_TAG} when --auto-lut applies the colour LUT"
+        + (f" at blend >= {cfg.min_blend:.2f}" if cfg.min_blend > 0 else "")
+        + f", {cfg.prefix}{core.BLACKS_TAG} when it corrects blacks (jasna-batch cut-offs: warmth >= {L.WARM_MIN}, "
+        f"full at {L.WARM_HI}, skin {L.SKIN_FULL}-{L.SKIN_NONE}, black floor >= {L.BLACK_MIN:.0f})")
 
     if mode in ("new", "all"):
         roots = target_roots(stash, cfg, args)
