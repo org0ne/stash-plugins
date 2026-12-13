@@ -661,6 +661,50 @@ class LutBlend(unittest.TestCase):
                 rec = json.load(f)
             self.assertEqual((rec["black_floor"], rec["black_fix"], rec["method"]), (40.0, True, lut.METHOD))
 
+    def test_white_balance_rule(self):
+        # blind A/B 2026-12-13: ~55% of the cast, nothing below WARM_MIN
+        self.assertEqual(lut.wb_for(0.31), lut.WB_STRENGTH)
+        self.assertEqual(lut.wb_for(0.13), lut.WB_STRENGTH)
+        self.assertEqual(lut.wb_for(0.10), 0.0)
+        self.assertEqual(lut.wb_for(None), 0.0)
+        auto = {"rg": 0.12, "bg": -0.18, "warmth": 0.30, "manual": False}
+        self.assertEqual(lut.wb_of(auto), (0.12, -0.18, lut.WB_STRENGTH))   # older records: the rule
+        self.assertEqual(lut.wb_of(dict(auto, wb=0.8)), (0.12, -0.18, 0.8))
+        self.assertIsNone(lut.wb_of(dict(auto, manual=True)))                 # manual without "wb": none
+        self.assertIsNone(lut.wb_of(dict(auto, warmth=0.08)))
+        self.assertIsNone(lut.wb_of({"warmth": 0.3}))                          # no rg/bg measured
+
+    def test_white_balance_cancels_the_cast(self):
+        rg, bg = 0.13, -0.18                    # CPM-06's bright neutrals
+        grey = np.array([[0.7 * np.exp(rg), 0.7, 0.7 * np.exp(bg)]])
+        full = lut.white_balance(grey, rg, bg, 1.0)[0]
+        self.assertAlmostEqual(full[0] / full[1], 1.0, places=3)
+        self.assertAlmostEqual(full[2] / full[1], 1.0, places=3)
+        half = lut.white_balance(grey, rg, bg, 0.55)[0]
+        self.assertTrue(1.0 < half[0] / half[1] < grey[0, 0] / grey[0, 1])
+        y = lambda c: (c ** lut.GAMMA) @ lut.LUMA                             # noqa: E731
+        self.assertAlmostEqual(float(y(full)), float(y(grey[0])), places=4)   # luminance kept
+        self.assertTrue(np.array_equal(lut.white_balance(grey, rg, bg, 0), grey))
+        # and build_lut puts it in front of the black curve and the base LUT
+        base = lut.blend_lut(np.zeros((8, 8, 8, 3), np.float32), 0.0)
+        cube = lut.build_lut(base, 0.0, None, (rg, bg, 1.0))
+        out = lut.apply_lut(cube.astype(np.float64), grey)[0]
+        self.assertAlmostEqual(out[0] / out[1], 1.0, delta=0.02)
+
+    def test_white_balance_alone_makes_a_cube(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "B.avi")
+            open(src, "w").close()
+            with open(os.path.join(d, "B.lut.json"), "w") as f:      # orange skin: no blend, no black fix
+                json.dump({"blend": 0.0, "manual": False, "method": lut.METHOD, "warmth": 0.33, "skin_rg": 0.46,
+                           "rg": 0.15, "bg": -0.18, "black_floor": 20.0, "black_fix": False}, f)
+            base = os.path.join(d, "base.cube")
+            lut.save_cube(base, lut.blend_lut(np.zeros((4, 4, 4, 3), np.float32), 0.0))
+            with unittest.mock.patch.object(lut, "BASE_LUT", base), unittest.mock.patch("builtins.print"):
+                result = lut.run(src)
+            self.assertTrue(result["lut"])
+            self.assertEqual(result["wb"], lut.WB_STRENGTH)
+
     def test_blend_ends(self):
         base = np.random.default_rng(1).random((4, 4, 4, 3)).astype(np.float32)
         ident = lut.blend_lut(base, 0.0)

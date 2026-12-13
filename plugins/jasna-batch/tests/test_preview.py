@@ -285,7 +285,9 @@ class AdjustTest(unittest.TestCase):
         out = pv.save_manual(LUT, self.src, {"blend": 0.3, "black_fix": True, "black_floor": 40})
         rec = load(LUT.sidecar_paths(self.src)[0])
         self.assertEqual((rec["manual"], rec["blend"], rec["black_floor"], rec["black_fix"]), (True, 0.3, 40, True))
-        self.assertEqual(rec["auto"], {"blend": round(LUT.blend_for(0.15, 0.2), 4), "black_floor": 31.0, "black_fix": True})
+        self.assertEqual(rec["auto"], {"blend": round(LUT.blend_for(0.15, 0.2), 4), "black_floor": 31.0, "black_fix": True,
+                                       "wb": LUT.WB_STRENGTH})
+        self.assertEqual(rec["wb"], 0.0)                 # the adjustment had no white balance
         self.assertEqual(out["how"], "manual")
         self.assertTrue(os.path.exists(LUT.sidecar_paths(self.src)[1]))
         # a second save keeps the measured values, not the first save's
@@ -298,4 +300,17 @@ class AdjustTest(unittest.TestCase):
         pv.reset_auto(LUT, self.src)
         rec = load(LUT.sidecar_paths(self.src)[0])
         self.assertEqual((rec["manual"], rec["black_floor"], "auto" in rec), (False, 31.0, False))
+        self.assertEqual(rec["wb"], LUT.WB_STRENGTH)
         self.assertEqual(rec["blend"], round(LUT.blend_for(0.15, 0.2), 4))
+
+    def test_white_balance_adjustment(self):
+        plain = pv.preview(LUT, self.src, self.auto, frames=1, adjust={"blend": 0, "wb": 0, "black_fix": False})
+        cooled = pv.preview(LUT, self.src, self.auto, frames=1, adjust={"blend": 0, "wb": 1, "black_fix": False})
+        self.assertEqual(cooled["colour"]["applied"]["wb"], 1.0)
+        self.assertEqual(cooled["colour"]["wb_max"], 1.0)
+        self.assertLess(cooled["frames"][0]["stats"]["after"]["warmth"], plain["frames"][0]["stats"]["after"]["warmth"])
+        with self.assertRaises(pv.PreviewError):
+            pv.clean_adjust({"blend": 0, "wb": 2, "black_fix": False})
+        pv.save_manual(LUT, self.src, {"blend": 0, "wb": 0.8, "black_fix": False})
+        self.assertEqual(load(LUT.sidecar_paths(self.src)[0])["wb"], 0.8)
+        self.assertEqual(pv.preview(LUT, self.src, self.auto, frames=1)["colour"]["applied"]["wb"], 0.8)

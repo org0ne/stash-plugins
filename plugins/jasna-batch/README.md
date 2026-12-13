@@ -408,6 +408,16 @@ It samples 80 frames, which takes 15-40 seconds, and measures three things:
 - **black floor**: how dark the darkest parts get, as video luma (16 is true
   black).
 
+**White balance** (0.23). From warmth 0.12, 55% of the measured cast is taken
+out: per-channel gains in linear light that move the bright near-neutrals
+toward grey, with each pixel's brightness kept. MIGD-358 is a fixed look, not
+a white balance (it moves greys toward magenta and blue), so on its own a
+strong yellow cast came out redder (CPM-06). In a blind test on 23 videos
+(2026-12-13, three versions each) a white balance won 17. Cancelling about
+55% fitted the verdicts best, whatever the skin; full neutral looked too
+cold. It runs whether or not MIGD-358 does, so warm videos with already-red
+skin, which get no MIGD-358, are now cooled too.
+
 **Colour.** Bombadil MIGD-358 is blended with no change at all. A cast
 below warmth 0.12 gets no colour change; from there the blend rises to the
 full LUT at 0.18. MIGD-358 also adds red to skin, so the blend drops to
@@ -420,7 +430,7 @@ blacks are left alone: in a blind test the fix won 9 of 9 videos at 30 and
 above but looked artificial on most at 24-29, mainly modern releases. MIGD-358
 itself moves blacks only 1-4 levels.
 
-Both go into one LUT (black curve first). A source that needs neither goes
+All go into one LUT (white balance, then the black curve, then MIGD-358). A source that needs neither goes
 to Jasna without one.
 Otherwise the flag becomes Jasna's `--lut`, which Jasna applies on the GPU to
 the restored frames before encoding.
@@ -438,9 +448,11 @@ files.
 
 - **Reviewing and overriding.** An existing `.lut.json` is used as it is, and
   the source is not measured again, unless it was written before 0.19
-  (it has no black floor). To change one video, set `"manual": true`, a
-  `"blend"` of your own (0 = no colour change, 1 = full MIGD-358) and
-  `"black_fix"` (true or false; it corrects from `"black_floor"`) in its
+  (it has no black floor). A record from before 0.23 has no `"wb"`: it gets
+  the white balance rule from its warmth, without measuring again. To change one video, set `"manual": true`, a
+  `"blend"` of your own (0 = no colour change, 1 = full MIGD-358), a `"wb"`
+  (0 = no white balance, 1 = whites fully neutral; a manual record without
+  one gets none) and `"black_fix"` (true or false; it corrects from `"black_floor"`) in its
   `.lut.json`, then queue it again. Delete the `.lut.json` to have it
   measured again. To look before anything runs,
   measure ahead on the bridge host:
@@ -501,7 +513,7 @@ follows any change to the setting without parsing flags itself. With a
 `presets` draft it checks that draft, as the preset builder always has.
 
 **Adjusting** (0.22.0). `preview` takes an `adjust` argument (JSON
-`{"blend", "black_fix", "black_floor"}`, blend 0–1.5) for an `--auto-lut`
+`{"blend", "wb", "black_fix", "black_floor"}`, blend 0–1.5, wb 0–1 since 0.23) for an `--auto-lut`
 preset: the frames are rendered with a cube built from those values by the
 job's own `build_lut`, and the sidecar is left alone. The answer's `colour`
 block carries what the caller needs to redraw live: the measured values, the

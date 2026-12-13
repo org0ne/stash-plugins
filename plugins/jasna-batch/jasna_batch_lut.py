@@ -11,9 +11,12 @@ each source this measures, over FRAMES frames,
   black   the black floor: TV-range luma (16 = black) of each frame's
           darkest 1%, the 10th percentile over the frames,
 
-and writes one LUT: a black-point curve, then BASE_LUT (Bombadil MIGD-358)
-blended with identity:
+and writes one LUT: a partial white balance, a black-point curve, then
+BASE_LUT (Bombadil MIGD-358) blended with identity:
 
+  wb      WB_STRENGTH of the measured cast taken out (0 below WARM_MIN): per-channel
+          gains in linear light that cancel that share of ln R/G and ln B/G
+          of the bright near-neutrals, luminance kept
   blend = ramp(warmth, WARM_LO -> WARM_HI) * ramp(skin, SKIN_NONE -> SKIN_FULL)
           (0 below WARM_MIN)
   black   floor >= BLACK_MIN: the floor is taken down to BLACK_TARGET, white
@@ -28,7 +31,12 @@ and rejected). WARM_MIN and BLACK_MIN were set from blind A/B tests on
 (modern releases, where it looked artificial); the weakest casts judged
 (warmth 0.13) were preferred with the LUT, nothing weaker was tested. A
 straight white-balance (per-channel gains) was tried first and looked
-washed out.
+washed out. MIGD-358 is a fixed look, not a white balance: it moves greys
+toward magenta/blue, so a strong yellow cast (CPM-06) came out redder. The
+partial white balance before it was judged blind on 2026-12-13 (23 videos,
+3 versions each): a white balance won 17 of 23, and cancelling ~55% of the
+cast fitted the verdicts best (skin redness made no difference; the weakest
+casts judged, warmth 0.13, wanted it too).
 
 Next to the source it writes
 
@@ -38,7 +46,8 @@ Next to the source it writes
 which the plugin's sidecar copy puts next to the restored file too. An
 existing <stem>.lut.json is reused as it is: its blend is applied without
 measuring again. Set "manual": true and your own "blend" (0 = no LUT, 1 =
-full base LUT) to override a video; delete the .lut.json to measure again.
+full base LUT) and "wb" (0 = none, 1 = the whole measured cast) to override a
+video (a manual record without "wb" gets none); delete the .lut.json to measure again.
 
 Needs numpy, so the wrapper runs this with a Python that has it (see
 jasna_batch_upscale.lut_python). By hand, to measure ahead and review the
@@ -70,6 +79,9 @@ METHOD = 2           # what measure() returns; records from an older method are 
 WARM_LO, WARM_HI = 0.06, 0.18
 WARM_MIN = 0.12      # weaker casts get no colour LUT at all
 SKIN_FULL, SKIN_NONE = 0.28, 0.30
+WB_STRENGTH = 0.55   # share of the measured cast the white balance takes out (blind A/B, 2026-12-13)
+WB_MAX = 1.0
+GAMMA = 2.2          # video-to-linear for the white balance gains
 BLACK_MIN = 29.0     # black floor (TV-range luma, as black_floor() reads it) from which blacks are corrected:
                      # the A/B winners read >= 30.4, the 24-29 group <= 27.7 (raw Y reads ~1-2 higher)
 BLACK_TARGET = 18.0  # where the floor lands (IESP-390's clean master: 19)
@@ -86,6 +98,19 @@ def log(message: str) -> None:
 
 
 # ---------------------------------------------------------------- .cube
+
+def white_balance(rgb: np.ndarray, rg: float, bg: float, k: float) -> np.ndarray:
+    """RGB 0..1 with k of the cast (ln R/G = rg, ln B/G = bg, in video
+    values) taken out: gains in linear light, then scaled back to the
+    pixel's own luminance so only the colour moves."""
+    if not k:
+        return rgb
+    lin = np.clip(rgb, 0, 1) ** GAMMA
+    gains = np.array([np.exp(-k * rg * GAMMA), 1.0, np.exp(-k * bg * GAMMA)])
+    out = lin * gains
+    out *= ((lin @ LUMA.astype(np.float64)) / np.maximum(out @ LUMA.astype(np.float64), 1e-9))[..., None]
+    return np.clip(out, 0, 1) ** (1 / GAMMA)
+
 
 def read_cube(path: str) -> np.ndarray:
     """3D .cube -> array [b][g][r][3] (file order: red changes fastest)."""
@@ -157,17 +182,41 @@ def apply_lut(lut: np.ndarray, rgb: np.ndarray) -> np.ndarray:
     return out
 
 
-def build_lut(base: np.ndarray, blend: float, black_floor: Optional[float]) -> np.ndarray:
-    """One LUT on base's grid: the black curve (when black_floor is given),
-    then base blended by `blend`."""
+def build_lut(base: np.ndarray, blend: float, black_floor: Optional[float], wb: Optional[tuple] = None) -> np.ndarray:
+    """One LUT on base's grid: the white balance (wb = (rg, bg, strength)),
+    the black curve (when black_floor is given), then base blended by `blend`."""
     lut = blend_lut(base, blend)
-    if black_floor is None:
+    if black_floor is None and not (wb and wb[2]):
         return lut
     n = lut.shape[0]
     i = np.linspace(0, 1, n)
     b, g, r = np.meshgrid(i, i, i, indexing="ij")
-    rgb = black_curve(np.stack([r, g, b], -1).reshape(-1, 3), black_floor)
+    rgb = np.stack([r, g, b], -1).reshape(-1, 3)
+    if wb and wb[2]:
+        rgb = white_balance(rgb, *wb)
+    if black_floor is not None:
+        rgb = black_curve(rgb, black_floor)
     return np.clip(apply_lut(lut.astype(np.float64), rgb), 0, 1).reshape(n, n, n, 3).astype(np.float32)
+
+
+def wb_for(warmth: Optional[float]) -> float:
+    """The white balance strength the rule picks."""
+    return WB_STRENGTH if warmth is not None and warmth >= WARM_MIN else 0.0
+
+
+def wb_of(record: dict) -> Optional[tuple]:
+    """(rg, bg, strength) for build_lut, or None: a record's own "wb", else the
+    rule from its warmth (a manual record without "wb" gets none)."""
+    if record.get("rg") is None or record.get("bg") is None:
+        return None
+    if "wb" in record and record["wb"] is not None:
+        k = float(record["wb"])
+    elif record.get("manual"):
+        k = 0.0
+    else:
+        k = wb_for(record.get("warmth"))
+    k = min(WB_MAX, max(0.0, k))
+    return (float(record["rg"]), float(record["bg"]), k) if k else None
 
 
 def black_fix_floor(record: dict) -> Optional[float]:
@@ -273,7 +322,7 @@ def measure(path: str, frames: int = FRAMES) -> dict:
     skin = skin_redness(shots)
     floor = black_floor(shots)
     return {"size": f"{info['w']}x{info['h']}", "frames": len(shots), "frames_measured": len(casts),
-            "rg": rg, "bg": bg, "warmth": rg - bg, "skin_rg": skin, "blend": blend_for(rg - bg, skin),
+            "rg": rg, "bg": bg, "warmth": rg - bg, "skin_rg": skin, "blend": blend_for(rg - bg, skin), "wb": wb_for(rg - bg),
             "black_floor": floor, "black_fix": floor is not None and floor >= BLACK_MIN, "method": METHOD}
 
 
@@ -302,28 +351,31 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
     if record and (record.get("manual") or (current and not remeasure)):
         how = "manual" if record.get("manual") else "earlier measurement"
         log(f"using {os.path.basename(json_path)} ({how}): blend {float(record['blend']):.2f}"
+            + (f", white balance {wb_of(record)[2]:.2f}" if wb_of(record) else "")
             + (f", black fix from {black_fix_floor(record):.0f}" if black_fix_floor(record) else ""))
     else:
         if record and not current:
             log(f"{os.path.basename(json_path)} is from an older measurement (no black level): measuring again")
         log(f"measuring {FRAMES} frames")
         m = measure(source)
+        m.setdefault("wb", wb_for(m.get("warmth")))
         log(f"warmth {m['warmth']:+.3f}, skin R/G "
-            + (f"{m['skin_rg']:+.3f}" if m["skin_rg"] is not None else "n/a") + f" -> blend {m['blend']:.2f}; "
+            + (f"{m['skin_rg']:+.3f}" if m["skin_rg"] is not None else "n/a") + f" -> white balance {m['wb']:.2f}, blend {m['blend']:.2f}; "
             + (f"black floor {m['black_floor']:.0f}" if m["black_floor"] is not None else "black floor n/a")
             + (f" -> black fix to {BLACK_TARGET:.0f}" if m["black_fix"] else ""))
         how = "measured"
         record = {
-            "blend": round(m["blend"], 4), "manual": False, "base_lut": os.path.basename(BASE_LUT),
-            "_help": 'to override, set "manual": true, your own "blend" (0 = no colour change, 1 = full base LUT) '
-                     'and "black_fix" (true/false; corrects from "black_floor"); delete this file to measure again',
+            "blend": round(m["blend"], 4), "wb": m["wb"], "manual": False, "base_lut": os.path.basename(BASE_LUT),
+            "_help": 'to override, set "manual": true, your own "blend" (0 = no colour change, 1 = full base LUT), '
+                     '"wb" (white balance: 0 = none, 1 = the whole measured cast) and "black_fix" (true/false; corrects from "black_floor"); delete this file to measure again',
             "date": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
             "made_by": "jasna-batch jasna_batch_lut.py",
             "source": os.path.basename(source), **{k: m[k] for k in ("size", "frames", "frames_measured")},
             "warmth": m["warmth"], "skin_rg": m["skin_rg"], "rg": m["rg"], "bg": m["bg"],
             "black_floor": m["black_floor"], "black_fix": m["black_fix"], "method": METHOD,
             "cutoffs": {"warm_lo": WARM_LO, "warm_hi": WARM_HI, "warm_min": WARM_MIN, "skin_full": SKIN_FULL,
-                        "skin_none": SKIN_NONE, "black_min": BLACK_MIN, "black_target": BLACK_TARGET},
+                        "skin_none": SKIN_NONE, "black_min": BLACK_MIN, "black_target": BLACK_TARGET,
+                        "wb_strength": WB_STRENGTH},
         }
     blend = max(0.0, float(record["blend"]))
 
@@ -340,11 +392,12 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
 
     lut_path = None
     floor = black_fix_floor(record)
-    if blend > 0 or floor is not None:
+    wb = wb_of(record)
+    if blend > 0 or floor is not None or wb:
         base_name = os.path.basename(BASE_LUT)
         if blend > 0 and record.get("base_lut") and record["base_lut"] != base_name:
             log(f"note: {os.path.basename(json_path)} was made for {record['base_lut']}; applying {base_name}")
-        save_cube(target_cube, build_lut(read_cube(BASE_LUT), blend, floor))
+        save_cube(target_cube, build_lut(read_cube(BASE_LUT), blend, floor, wb))
         lut_path = target_cube
     elif os.path.exists(target_cube):
         os.remove(target_cube)   # a stale LUT from an earlier, higher blend
@@ -355,7 +408,7 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
         f.write("\n")
     os.replace(tmp, target_json)
     log(f"{'LUT ' + lut_path if lut_path else 'no LUT needed'} ({how})")
-    return {"lut": lut_path, "blend": blend, "how": how}
+    return {"lut": lut_path, "blend": blend, "wb": wb[2] if wb else 0.0, "how": how}
 
 
 def main(argv: List[str]) -> int:

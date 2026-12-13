@@ -23,8 +23,8 @@ Not shown: the restoration itself, an upscale (--pre-upscale runs before
 Jasna and changes size, not colour) and deinterlacing.
 
 Manual adjustment (0.22): a preview can be rendered with the user's own
-colour strength ("blend"), black fix and black floor instead of the measured
-ones, and save_manual() writes them as a manual .lut.json, which every job
+colour strength ("blend"), white balance ("wb", 0.23), black fix and black
+floor instead of the measured ones, and save_manual() writes them as a manual .lut.json, which every job
 then uses as it stands (jasna_batch_lut.run() reads a manual record as is);
 reset_auto() puts the measured values back. Each preview also answers what
 helps choose them: the whole video's measurement with the cut-offs, each
@@ -137,15 +137,20 @@ def color_cast_record(L, state_db: str, scene_id: str, source: str, oshash: Opti
     return d
 
 
+def _wb_rule(L, warmth) -> float:
+    return float(L.wb_for(warmth)) if hasattr(L, "wb_for") else 0.0
+
+
 def sidecar_from_color_cast(L, source: str, m: dict) -> dict:
     """The record jasna_batch_lut.run() would have written had it measured
     `m` now: the blend is worked out with today's cut-offs."""
     import datetime
     return {
-        "blend": round(L.blend_for(m["warmth"], m.get("skin_rg")), 4), "manual": False,
+        "blend": round(L.blend_for(m["warmth"], m.get("skin_rg")), 4), "wb": _wb_rule(L, m["warmth"]),
+        "manual": False,
         "base_lut": os.path.basename(L.BASE_LUT),
-        "_help": 'to override, set "manual": true, your own "blend" (0 = no colour change, 1 = full base LUT) '
-                 'and "black_fix" (true/false; corrects from "black_floor"); delete this file to measure again',
+        "_help": 'to override, set "manual": true, your own "blend" (0 = no colour change, 1 = full base LUT), '
+                 '"wb" (white balance: 0 = none, 1 = the whole measured cast) and "black_fix" (true/false; corrects from "black_floor"); delete this file to measure again',
         "date": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "made_by": "jasna-batch preview, from the color-cast plugin's measurement (jasna_batch_lut.measure)",
         "source": os.path.basename(source), **{k: m.get(k) for k in ("size", "frames", "frames_measured")},
@@ -154,7 +159,8 @@ def sidecar_from_color_cast(L, source: str, m: dict) -> dict:
         "black_fix": m.get("black_floor") is not None and m["black_floor"] >= L.BLACK_MIN,
         "method": L.METHOD,
         "cutoffs": {"warm_lo": L.WARM_LO, "warm_hi": L.WARM_HI, "warm_min": L.WARM_MIN, "skin_full": L.SKIN_FULL,
-                    "skin_none": L.SKIN_NONE, "black_min": L.BLACK_MIN, "black_target": L.BLACK_TARGET},
+                    "skin_none": L.SKIN_NONE, "black_min": L.BLACK_MIN, "black_target": L.BLACK_TARGET,
+                    "wb_strength": getattr(L, "WB_STRENGTH", 0.0)},
         "lut": None,
     }
 
@@ -250,33 +256,38 @@ def auto_values(L, rec: dict) -> dict:
     "auto" block, else worked out from its numbers with today's cut-offs."""
     if rec.get("manual") and isinstance(rec.get("auto"), dict):
         a = rec["auto"]
-        return {"blend": a.get("blend"), "black_floor": a.get("black_floor"), "black_fix": bool(a.get("black_fix"))}
+        return {"blend": a.get("blend"), "black_floor": a.get("black_floor"), "black_fix": bool(a.get("black_fix")),
+                "wb": a["wb"] if a.get("wb") is not None else _wb_rule(L, rec.get("warmth"))}
     floor = rec.get("black_floor")
     blend = L.blend_for(rec["warmth"], rec.get("skin_rg")) if rec.get("warmth") is not None else rec.get("blend")
     return {"blend": None if blend is None else round(float(blend), 4), "black_floor": floor,
-            "black_fix": floor is not None and float(floor) >= L.BLACK_MIN}
+            "black_fix": floor is not None and float(floor) >= L.BLACK_MIN, "wb": _wb_rule(L, rec.get("warmth"))}
 
 
 def clean_adjust(adjust) -> Optional[dict]:
-    """{"blend", "black_fix", "black_floor"} from the caller, checked."""
+    """{"blend", "wb", "black_fix", "black_floor"} from the caller, checked."""
     if not adjust:
         return None
     if isinstance(adjust, str):
         adjust = json.loads(adjust)
     try:
         blend = float(adjust["blend"])
+        wb = float(adjust.get("wb") or 0)
         fix = str(adjust.get("black_fix")).lower() in ("1", "true", "yes")
         floor = float(adjust["black_floor"]) if adjust.get("black_floor") not in (None, "") else None
     except (KeyError, TypeError, ValueError) as err:
         raise PreviewError(f"bad adjustment: {err}")
     if not 0 <= blend <= BLEND_MAX:
         raise PreviewError(f"colour strength {blend} is outside 0-{BLEND_MAX}")
+    if not 0 <= wb <= WB_MAX:
+        raise PreviewError(f"white balance {wb} is outside 0-{WB_MAX}")
     if fix and (floor is None or not 16 <= floor <= 120):
         raise PreviewError("the black fix needs a black floor between 16 and 120")
-    return {"blend": round(blend, 4), "black_fix": fix, "black_floor": None if floor is None else round(floor, 2)}
+    return {"blend": round(blend, 4), "wb": round(wb, 4), "black_fix": fix, "black_floor": None if floor is None else round(floor, 2)}
 
 
 BLEND_MAX = 1.5
+WB_MAX = 1.0
 
 
 def base_lut(L) -> dict:
@@ -325,22 +336,31 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
             colour["auto"] = auto_values(L, rec) if rec else None
             colour["measured"] = {k: rec.get(k) for k in ("warmth", "skin_rg", "rg", "bg", "frames_measured", "size")}
             colour["measured"]["black_floor"] = (colour["auto"] or {}).get("black_floor")
-            colour["applied"] = {"blend": res.get("blend"), "black_fix": colour["black_fix"],
+            rec_wb = L.wb_of(rec) if rec and hasattr(L, "wb_of") else None
+            colour["wb"] = rec_wb[2] if rec_wb else 0.0
+            colour["applied"] = {"blend": res.get("blend"), "wb": colour["wb"], "black_fix": colour["black_fix"],
                                  "black_floor": L.black_fix_floor(rec) if rec else None, "source": "manual" if rec.get("manual") else "auto"}
             if adjust is not None:
                 floor = adjust["black_floor"] if adjust["black_fix"] else None
                 lut = None
-                if adjust["blend"] > 0 or floor is not None:
+                wb = None
+                if adjust["wb"] > 0:
+                    if rec.get("rg") is None or rec.get("bg") is None:
+                        raise PreviewError("the .lut.json has no cast measurement (rg/bg) for a white balance")
+                    wb = (float(rec["rg"]), float(rec["bg"]), adjust["wb"])
+                if adjust["blend"] > 0 or floor is not None or wb:
                     lut = os.path.join(work, "adjusted.cube")
-                    L.save_cube(lut, L.build_lut(L.read_cube(L.BASE_LUT), adjust["blend"], floor))
+                    L.save_cube(lut, L.build_lut(L.read_cube(L.BASE_LUT), adjust["blend"], floor, wb))
                 colour["applied"] = dict(adjust, source="adjusted (not saved)")
             if not lut:
                 notes.append("no colour change: the LUT leaves this video as it is" if adjust is not None
                              else "this video needs no colour change: the auto LUT leaves it as it is")
             colour["cutoffs"] = {"warm_lo": L.WARM_LO, "warm_hi": L.WARM_HI, "warm_min": L.WARM_MIN,
                                  "skin_full": L.SKIN_FULL, "skin_none": L.SKIN_NONE,
-                                 "black_min": L.BLACK_MIN, "black_target": L.BLACK_TARGET}
+                                 "black_min": L.BLACK_MIN, "black_target": L.BLACK_TARGET,
+                                 "wb_strength": getattr(L, "WB_STRENGTH", 0.0), "gamma": getattr(L, "GAMMA", 2.2)}
             colour["blend_max"] = BLEND_MAX
+            colour["wb_max"] = WB_MAX
             try:
                 colour["base_lut"] = base_lut(L)
             except Exception as err:  # noqa: BLE001  (the live view is a nicety)
@@ -399,7 +419,8 @@ def _store(L, source: str, rec: dict) -> dict:
     except OSError as err:
         raise PreviewError(f"can't write {json_path}: {err}")
     res = L.run(source)
-    return {"blend": res.get("blend"), "lut": bool(res.get("lut")), "how": res.get("how"), "record": rec}
+    return {"blend": res.get("blend"), "wb": res.get("wb"), "lut": bool(res.get("lut")), "how": res.get("how"),
+            "record": rec}
 
 
 def save_manual(L, source: str, adjust) -> dict:
@@ -411,7 +432,7 @@ def save_manual(L, source: str, adjust) -> dict:
     if not rec.get("manual") or not isinstance(rec.get("auto"), dict):
         rec["auto"] = auto_values(L, rec)
     floor = adj["black_floor"] if adj["black_floor"] is not None else rec["auto"].get("black_floor")
-    rec.update(manual=True, blend=adj["blend"], black_fix=adj["black_fix"], black_floor=floor,
+    rec.update(manual=True, blend=adj["blend"], wb=adj["wb"], black_fix=adj["black_fix"], black_floor=floor,
                manual_date=datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                manual_by="jav-scout's Jasna tab")
     return _store(L, source, rec)
@@ -431,6 +452,7 @@ def reset_auto(L, source: str) -> dict:
     rec["blend"] = round(float(L.blend_for(rec["warmth"], rec.get("skin_rg"))), 4) if rec.get("warmth") is not None \
         else auto.get("blend", rec.get("blend"))
     rec["black_fix"] = rec.get("black_floor") is not None and float(rec["black_floor"]) >= L.BLACK_MIN
+    rec["wb"] = _wb_rule(L, rec.get("warmth"))
     for k in ("manual_date", "manual_by"):
         rec.pop(k, None)
     return _store(L, source, rec)
