@@ -256,6 +256,20 @@ versions, the form shows that one node's options.
   `--auto-lut`. A preset with the old bare `--upscale` loads with the
   switch on and is written as `--pre-upscale` once you change it. Jasna's own `--upscale <method>` is under *Upscale whole
   video*.
+- **Encoding** starts with a **skin-tuned AV1 (NVENC)** switch. It writes
+  only Jasna's own flags: `--codec av1 --cq 38 --encoder-settings
+  preset=p7,multipass=fullres,aq-strength=5`, which the fields below it
+  then show. Other encoder settings stay. These are the settings picked in
+  an NVENC test (see `stash-jasna-notes/av1-nvenc-encoding for skin texture.md`). Jasna's
+  defaults already have spatial and temporal AQ, lookahead and B-frame
+  references, and AV1 comes out 10-bit; the switch adds the slowest preset,
+  a full-resolution second pass and gentler AQ, which keep skin texture.
+  Jasna takes no bitrate target, so CQ 38 stands in for the 2.5 Mbps pick
+  (about 2.6 Mbps on a 1080p test file); lower `--cq` gives more detail and
+  bigger files. It needs an RTX 40-series or newer card: on an older one
+  Jasna switches to the CPU encoder, which refuses `preset=p7` and
+  `multipass`. Switching it off removes the codec, the CQ and its three
+  settings.
 - **Other flags** keeps, as typed, every flag the form does not show: the
   ones it leaves out (`--device`, `--log-level`, streaming, activation,
   Topaz and image-only options), a bare `--retarget-high-fps` (a choice

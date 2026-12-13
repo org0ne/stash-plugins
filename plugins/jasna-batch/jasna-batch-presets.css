@@ -34,7 +34,8 @@ body.jbp-noscroll { overflow: hidden; }
 .jbp-row.jbp-set code { color: #8acbf5; font-weight: 600; }
 .jbp-row:last-child { margin-bottom: 8px; }
 .jbp-help { font-size: 12px; color: #a7b6c2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.jbp-row:hover .jbp-help, .jbp-row:focus-within .jbp-help { -webkit-line-clamp: unset; }
+/* Cut-off text shows whole in a tooltip (attachTips), so rows keep their height. */
+.jbp-tip { position: fixed; z-index: 1070; max-width: 420px; padding: 8px 10px; background: #10161b; color: #dbe4ea; border: 1px solid #3c4d5c; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.45); font-size: 12px; line-height: 1.45; white-space: pre-wrap; pointer-events: none; }
 .jbp-form .form-control { padding: 4px 8px; height: auto; }
 .jbp-footer { border-top: 1px solid #3c4d5c; padding: 12px 20px; background: #22303b; display: flex; flex-direction: column; gap: 8px; }
 .jbp-preview { margin: 0; background: #141c22; color: #c5d0d9; border-radius: 4px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 104px; overflow-y: auto; }

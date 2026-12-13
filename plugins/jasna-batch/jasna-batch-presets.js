@@ -16,6 +16,14 @@
   const BUTTON_CLASS = "jbp-open";
   const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,39}$/;
   const OPEN_GROUPS = ["Restoration", "Encoding"];
+  // "Skin-tuned AV1": the NVENC settings picked in the 2026-11-29 test
+  // (stash-jasna-notes/"av1-nvenc-encoding for skin texture.md"). Jasna's own NVENC defaults
+  // already carry spatial and temporal AQ, lookahead and B-frame references,
+  // and AV1 comes out 10-bit; the switch adds the slowest preset, a
+  // full-resolution second pass and AQ strength 5. Jasna takes no bitrate
+  // target, so CQ 38 stands in for the 2.5 Mbps pick (2.6 Mbps on the 1080p
+  // test file).
+  const SKIN_AV1 = { codec: "av1", cq: "38", settings: [["preset", "p7"], ["multipass", "fullres"], ["aq-strength", "5"]] };
 
   // ----- GraphQL -----
   async function gql(query, variables) {
@@ -150,6 +158,61 @@
     return parts.join(" ");
   }
 
+  // --encoder-settings as Jasna reads it: a JSON object, or key=value pairs
+  // split on ",". Returns [[key, value], ...], or null for JSON it cannot read.
+  function parseEncoderSettings(text) {
+    const s = String(text || "").trim();
+    if (!s) return [];
+    if (s.startsWith("{")) {
+      try {
+        const o = JSON.parse(s);
+        if (o && typeof o === "object" && !Array.isArray(o)) return Object.entries(o).map(([k, v]) => [k, String(v)]);
+      } catch (e) { /* not JSON after all */ }
+      return null;
+    }
+    return s.split(",").map((x) => x.trim()).filter(Boolean)
+      .map((x) => { const i = x.indexOf("="); return i < 0 ? [x, ""] : [x.slice(0, i).trim(), x.slice(i + 1).trim()]; });
+  }
+
+  function formatEncoderSettings(pairs) {
+    return pairs.map(([k, v]) => k + "=" + v).join(",");
+  }
+
+  function skinAv1Available(index) {
+    return ["--codec", "--cq", "--encoder-settings"].every((f) => index[f]);
+  }
+
+  function skinAv1On(p) {
+    if (p.values["--codec"] !== SKIN_AV1.codec) return false;
+    const pairs = parseEncoderSettings(p.values["--encoder-settings"]);
+    if (!pairs) return false;
+    const m = new Map(pairs);
+    return SKIN_AV1.settings.every(([k, v]) => m.get(k) === v);
+  }
+
+  // Turns the switch's flags on or off; the preset's other encoder settings stay.
+  // False when the encoder settings are JSON it cannot read (nothing changed).
+  function setSkinAv1(p, on) {
+    const pairs = parseEncoderSettings(p.values["--encoder-settings"]);
+    if (pairs === null) return false;
+    const ours = new Set(SKIN_AV1.settings.map(([k]) => k));
+    const kept = pairs.filter(([k]) => !ours.has(k));
+    if (on) {
+      p.values["--codec"] = SKIN_AV1.codec;
+      p.values["--cq"] = SKIN_AV1.cq;
+      // The CPU encoder (SVT-AV1) refuses preset=p7 and multipass.
+      if (p.values["--video-encoder"] === "cpu") delete p.values["--video-encoder"];
+      p.values["--encoder-settings"] = formatEncoderSettings(kept.concat(SKIN_AV1.settings));
+    } else {
+      if (p.values["--codec"] === SKIN_AV1.codec) delete p.values["--codec"];
+      // A CQ for AV1 means something else for the codec that follows.
+      delete p.values["--cq"];
+      if (kept.length) p.values["--encoder-settings"] = formatEncoderSettings(kept);
+      else delete p.values["--encoder-settings"];
+    }
+    return true;
+  }
+
   function presetEntry(p, groups) {
     const made = p.name.trim() + " = " + presetFlags(p, groups) + (p.comment.trim() ? " # " + p.comment.trim() : "");
     // A preset left as it was goes back exactly as typed: a queued job is
@@ -203,6 +266,38 @@
   // ----- the dialog -----
   let ui = null;   // state of the open dialog
 
+  // Help text is clamped to two lines and preset subtitles to one; hovering
+  // one that is cut off shows all of it in a tooltip, so rows never resize.
+  const TIP_SELECTOR = ".jbp-help, .jbp-item-sub";
+
+  function attachTips(root) {
+    const tip = el("div", { class: "jbp-tip", role: "tooltip", hidden: true });
+    root.append(tip);
+    let shownFor = null;
+    const hide = () => { tip.hidden = true; shownFor = null; };
+    root.addEventListener("mouseover", (e) => {
+      const t = e.target.closest && e.target.closest(TIP_SELECTOR);
+      if (t === shownFor) return;
+      hide();
+      if (!t) return;
+      t.removeAttribute("title");   // no native tooltip on top of this one
+      if (t.scrollHeight <= t.clientHeight + 1 && t.scrollWidth <= t.clientWidth + 1) return;
+      tip.textContent = t.textContent;
+      tip.hidden = false;
+      shownFor = t;
+      const r = t.getBoundingClientRect();
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+      // Below the text, or above it when there is no room underneath.
+      const top = r.bottom + 6 + h <= window.innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - h);
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    });
+    root.addEventListener("mouseleave", hide);
+    root.addEventListener("scroll", hide, true);
+    root.addEventListener("mousedown", hide, true);
+  }
+
   function close(force) {
     if (!ui) return;
     if (!force && ui.dirty && !window.confirm("Close without saving your preset changes?")) return;
@@ -220,6 +315,7 @@
     const dialog = el("div", { class: "jbp-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Edit presets",
       onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); close(false); } } });
     root.append(dialog);
+    attachTips(root);
     dialog.append(el("div", { class: "jbp-loading" }, "Reading Jasna's options from the bridge… (the first time after a Jasna update takes up to a minute)"));
     document.body.append(root);
     document.body.classList.add("jbp-noscroll");
@@ -349,7 +445,7 @@
     const row = el("div", { class: "jbp-row" + (v !== undefined ? " jbp-set" : "") + (o.kind === "flag" ? " jbp-row-check" : "") },
       el("label", { for: id }, el("code", {}, o.flag)),
       input,
-      el("div", { class: "jbp-help", title: o.help || "" }, o.help || ""));
+      el("div", { class: "jbp-help" }, o.help || ""));
     row.dataset.search = (o.flag + " " + (o.help || "")).toLowerCase();
     return row;
   }
@@ -393,8 +489,34 @@
       sw("autoLut", "--auto-lut", "per-video colour and black LUT",
         "Measures each source and builds a LUT against yellow / warm casts and lifted (milky) blacks; a source that needs neither gets none. Not with --lut.")));
 
+    // A shortcut over Jasna's own Encoding fields: it only writes Jasna flags.
+    const skinRow = () => {
+      const id = "jbp-skin-av1";
+      const on = skinAv1On(p);
+      const input = el("input", { type: "checkbox", id, onchange: (e) => {
+        if (!setSkinAv1(p, e.target.checked)) {
+          e.target.checked = !e.target.checked;
+          window.alert("--encoder-settings holds JSON the form cannot read; write it as key=value pairs first.");
+          return;
+        }
+        renderForm();
+        changed();
+      } });
+      input.checked = on;
+      const sets = "--codec " + SKIN_AV1.codec + " --cq " + SKIN_AV1.cq + " --encoder-settings " + formatEncoderSettings(SKIN_AV1.settings);
+      const help = "Sets " + sets + " (the fields below). NVENC's slowest preset with a full-resolution second pass and gentler AQ keeps skin texture; "
+        + "CQ " + SKIN_AV1.cq + " gave about 2.6 Mbps on a 1080p test file. Jasna takes no bitrate target: lower --cq for more detail and bigger files. "
+        + "Needs an RTX 40-series or newer card; on an older one Jasna switches to the CPU encoder, which refuses these settings. Off removes them again.";
+      const row = el("div", { class: "jbp-row jbp-row-check" + (on ? " jbp-set" : "") },
+        el("label", { for: id }, el("code", {}, "--codec av1"), " skin-tuned (NVENC)"), input,
+        el("div", { class: "jbp-help", title: help }, help));
+      row.dataset.search = ("skin-tuned av1 nvenc " + sets + " " + help).toLowerCase();
+      return row;
+    };
+
     for (const g of ui.groups) {
       const rows = g.options.map((o) => field(o, p));
+      if (g.title === "Encoding" && skinAv1Available(ui.index)) rows.unshift(skinRow());
       const anySet = g.options.some((o) => p.values[o.flag] !== undefined);
       const det = el("details", { class: "jbp-group", open: anySet || OPEN_GROUPS.includes(g.title) },
         el("summary", {}, g.title, el("span", { class: "jbp-muted" }, " · " + g.options.length + " option" + (g.options.length === 1 ? "" : "s"))), rows);
@@ -514,5 +636,6 @@
   placeButton();
 
   // For tests in a browser console.
-  window.__jasnaBatchPresets = { shellSplit, parsePresets, presetEntry, optionIndex, problemsOf };
+  window.__jasnaBatchPresets = { shellSplit, parsePresets, presetEntry, optionIndex, problemsOf,
+    parseEncoderSettings, skinAv1On, setSkinAv1, SKIN_AV1 };
 })();
