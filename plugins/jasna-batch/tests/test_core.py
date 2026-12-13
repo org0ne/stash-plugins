@@ -605,6 +605,62 @@ class LutBlend(unittest.TestCase):
             self.assertLess(lut.blend_for(w, s), 0.02, name)
         self.assertGreater(lut.blend_for(0.240, 0.293), 0, "ONED-913")
 
+    def test_weak_casts_get_no_colour_lut(self):
+        # 2026-12-12: the weakest casts judged (warmth 0.13) wanted the LUT; nothing weaker was tested
+        self.assertEqual(lut.blend_for(0.11, 0.25), 0.0)
+        for code, w in (("AVGP-046", 0.129), ("SODAH-002", 0.130), ("ONEZ-292", 0.130)):
+            self.assertGreater(lut.blend_for(w, 0.25), 0.5, code)
+
+    def test_black_fix_threshold_matches_the_blind_test(self):
+        # black_floor() readings, 2026-12-12: fix preferred / original preferred
+        fixed = {"IESP-390": 30.4, "CSDX-004": 33.2, "SAP-014": 38.3, "MIDD-170": 50.3}
+        left = {"ONEZ-292": 27.7, "KTRA-045": 27.4, "XVSR-907": 26.3, "TMCY-062": 22.4}
+        for code, f in fixed.items():
+            self.assertEqual(lut.black_fix_floor({"black_floor": f}), f, code)
+        for code, f in left.items():
+            self.assertIsNone(lut.black_fix_floor({"black_floor": f}), code)
+        self.assertIsNone(lut.black_fix_floor({"blend": 1.0}))          # records from before 0.19
+        self.assertIsNone(lut.black_fix_floor({"black_floor": 40, "manual": True, "black_fix": False}))
+        self.assertEqual(lut.black_fix_floor({"black_floor": 26, "manual": True, "black_fix": True}), 26)
+
+    def test_black_curve(self):
+        x = np.linspace(0, 1, 256)
+        y = lut.black_curve(x, 32.0)
+        self.assertAlmostEqual(y[0], 0.0, places=6)
+        self.assertAlmostEqual(y[-1], 1.0, places=6)
+        self.assertTrue(np.all(np.diff(y) > 0), "monotonic, nothing clipped flat")
+        floor_rgb = (32 - 16) / 219
+        self.assertAlmostEqual(float(lut.black_curve(np.array([floor_rgb]), 32.0)[0]),
+                               (lut.BLACK_TARGET - 16) / 219, places=4)
+        self.assertTrue(np.array_equal(lut.black_curve(x, 17.0), x), "a floor under the target is left alone")
+
+    def test_build_lut_without_black_is_the_blend(self):
+        base = np.random.default_rng(3).random((5, 5, 5, 3)).astype(np.float32)
+        self.assertTrue(np.allclose(lut.build_lut(base, 0.6, None), lut.blend_lut(base, 0.6)))
+        only_black = lut.build_lut(base, 0.0, 40.0)
+        self.assertTrue(np.allclose(only_black[0, 0, 0], 0, atol=1e-6))
+        self.assertTrue(np.allclose(only_black[-1, -1, -1], 1, atol=1e-6))
+
+    def test_old_record_is_measured_again(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "A.avi")
+            open(src, "w").close()
+            with open(os.path.join(d, "A.lut.json"), "w") as f:
+                json.dump({"blend": 1.0, "manual": False, "warmth": 0.25}, f)    # 0.6-0.18 record
+            base = os.path.join(d, "base.cube")
+            lut.save_cube(base, lut.blend_lut(np.zeros((3, 3, 3, 3), np.float32), 0.0))
+            m = {"size": "640x480", "frames": 80, "frames_measured": 80, "rg": 0.1, "bg": -0.1, "warmth": 0.2,
+                 "skin_rg": 0.25, "blend": 1.0, "black_floor": 40.0, "black_fix": True, "method": lut.METHOD}
+            with unittest.mock.patch.object(lut, "BASE_LUT", base), \
+                    unittest.mock.patch.object(lut, "measure", return_value=m) as measure, \
+                    unittest.mock.patch("builtins.print"):
+                result = lut.run(src)
+            measure.assert_called_once()
+            self.assertTrue(result["lut"])
+            with open(os.path.join(d, "A.lut.json")) as f:
+                rec = json.load(f)
+            self.assertEqual((rec["black_floor"], rec["black_fix"], rec["method"]), (40.0, True, lut.METHOD))
+
     def test_blend_ends(self):
         base = np.random.default_rng(1).random((4, 4, 4, 3)).astype(np.float32)
         ident = lut.blend_lut(base, 0.0)

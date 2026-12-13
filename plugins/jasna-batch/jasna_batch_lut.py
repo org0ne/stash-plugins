@@ -2,22 +2,33 @@
 """
 jasna_batch_lut.py -- per-video colour LUT for presets with --auto-lut.
 
-Older titles often have a yellow/warm cast. For each source this measures
+Older titles often have a yellow/warm cast and lifted (milky) blacks. For
+each source this measures, over FRAMES frames,
 
   warmth  ln(R/G) - ln(B/G) of the brightest unclipped, not-too-saturated
-          pixels (white-patch style; walls, sheets, clothing), and
-  skin    the median ln(R/G) of skin-like pixels,
+          pixels (white-patch style; walls, sheets, clothing),
+  skin    the median ln(R/G) of skin-like pixels, and
+  black   the black floor: TV-range luma (16 = black) of each frame's
+          darkest 1%, the 10th percentile over the frames,
 
-over FRAMES frames, and writes a LUT that is BASE_LUT (Bombadil MIGD-358)
+and writes one LUT: a black-point curve, then BASE_LUT (Bombadil MIGD-358)
 blended with identity:
 
   blend = ramp(warmth, WARM_LO -> WARM_HI) * ramp(skin, SKIN_NONE -> SKIN_FULL)
+          (0 below WARM_MIN)
+  black   floor >= BLACK_MIN: the floor is taken down to BLACK_TARGET, white
+          kept, with a soft toe below it (detail compresses, nothing clips)
 
-so a neutral video gets none, a warm one the full LUT, and one whose skin is
-already red gets none (MIGD-358 adds red to skin; MEYD-057 read too warm).
-The cut-offs were judged by eye on 25 videos (2026-11-06; 23 agreed, the
-other two are within measurement noise of ones that did). A straight
-white-balance (per-channel gains) was tried first and looked washed out.
+so a neutral video gets no colour change, a warm one the full LUT, and one
+whose skin is already red none (MIGD-358 adds red to skin; MEYD-057 read too
+warm). The colour cut-offs were judged by eye on 25 videos (2026-11-06) and
+checked blind on 18 more (2026-12-12; a Grayness Index gate was tried there
+and rejected). WARM_MIN and BLACK_MIN were set from blind A/B tests on
+2026-12-12: the black fix won 9 of 9 at a raw-Y floor >= 30 and lost mostly at 24-29
+(modern releases, where it looked artificial); the weakest casts judged
+(warmth 0.13) were preferred with the LUT, nothing weaker was tested. A
+straight white-balance (per-channel gains) was tried first and looked
+washed out.
 
 Next to the source it writes
 
@@ -55,9 +66,15 @@ import jasna_batch_core as core  # noqa: E402
 BASE_LUT = core.AUTO_LUT_BASE
 FRAMES = 80          # under ~30 the skin measurement wanders (6 frames got MEYD-057 wrong)
 SAMPLE_W = 320
+METHOD = 2           # what measure() returns; records from an older method are measured again
 WARM_LO, WARM_HI = 0.06, 0.18
+WARM_MIN = 0.12      # weaker casts get no colour LUT at all
 SKIN_FULL, SKIN_NONE = 0.28, 0.30
+BLACK_MIN = 29.0     # black floor (TV-range luma, as black_floor() reads it) from which blacks are corrected:
+                     # the A/B winners read >= 30.4, the 24-29 group <= 27.7 (raw Y reads ~1-2 higher)
+BLACK_TARGET = 18.0  # where the floor lands (IESP-390's clean master: 19)
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
+Y601 = np.array([0.299, 0.587, 0.114], np.float32)   # ffmpeg's YUV -> RGB is BT.601 for these sources
 
 
 class LutError(Exception):
@@ -110,6 +127,60 @@ def blend_lut(base: np.ndarray, k: float) -> np.ndarray:
     return np.clip(ident + k * (base - ident), 0, 1)
 
 
+def black_curve(x: np.ndarray, floor_y: float) -> np.ndarray:
+    """RGB 0..1 -> 0..1: the black floor (TV-range luma) to BLACK_TARGET,
+    1 kept at 1, 0 at 0. A softplus toe below the floor compresses shadow
+    detail instead of clipping it."""
+    b = (floor_y - 16) / 219
+    t = (BLACK_TARGET - 16) / 219
+    if b <= t:
+        return x
+    s = t / np.log(2)                               # softplus at the floor = t
+    f = lambda v: s * np.logaddexp(0, ((v - b) / (1 - b)) / s)  # noqa: E731
+    lo, hi = f(0.0), f(1.0)
+    return (f(x) - lo) / (hi - lo)
+
+
+def apply_lut(lut: np.ndarray, rgb: np.ndarray) -> np.ndarray:
+    """Trilinear lookup of (N,3) RGB in lut [b][g][r][3]."""
+    n = lut.shape[0]
+    x = np.clip(rgb, 0, 1) * (n - 1)
+    i = np.minimum(x.astype(int), n - 2)
+    f = x - i
+    out = np.zeros_like(rgb)
+    for db in (0, 1):
+        for dg in (0, 1):
+            for dr in (0, 1):
+                w = ((f[:, 2] if db else 1 - f[:, 2]) * (f[:, 1] if dg else 1 - f[:, 1])
+                     * (f[:, 0] if dr else 1 - f[:, 0]))
+                out += w[:, None] * lut[i[:, 2] + db, i[:, 1] + dg, i[:, 0] + dr]
+    return out
+
+
+def build_lut(base: np.ndarray, blend: float, black_floor: Optional[float]) -> np.ndarray:
+    """One LUT on base's grid: the black curve (when black_floor is given),
+    then base blended by `blend`."""
+    lut = blend_lut(base, blend)
+    if black_floor is None:
+        return lut
+    n = lut.shape[0]
+    i = np.linspace(0, 1, n)
+    b, g, r = np.meshgrid(i, i, i, indexing="ij")
+    rgb = black_curve(np.stack([r, g, b], -1).reshape(-1, 3), black_floor)
+    return np.clip(apply_lut(lut.astype(np.float64), rgb), 0, 1).reshape(n, n, n, 3).astype(np.float32)
+
+
+def black_fix_floor(record: dict) -> Optional[float]:
+    """The floor to correct from, or None: a measured floor >= BLACK_MIN,
+    or a manual record's own "black_floor" when its "black_fix" is true."""
+    floor = record.get("black_floor")
+    if floor is None:
+        return None
+    if record.get("manual") and "black_fix" in record:
+        return float(floor) if record["black_fix"] else None
+    return float(floor) if float(floor) >= BLACK_MIN else None
+
+
 # ---------------------------------------------------------------- measuring
 
 def ramp(x: float, zero_at: float, one_at: float) -> float:
@@ -117,6 +188,8 @@ def ramp(x: float, zero_at: float, one_at: float) -> float:
 
 
 def blend_for(warmth: float, skin: Optional[float]) -> float:
+    if warmth < WARM_MIN:
+        return 0.0
     k = ramp(warmth, WARM_LO, WARM_HI)
     if skin is not None:
         k *= ramp(skin, SKIN_NONE, SKIN_FULL)
@@ -133,6 +206,19 @@ def bright_cast(rgb: np.ndarray, top: float = 0.10, max_sat: float = 0.5):
     y = p @ LUMA
     p = p[y >= np.quantile(y, 1 - top)]
     return float(np.median(np.log(p[:, 0] / p[:, 1]))), float(np.median(np.log(p[:, 2] / p[:, 1]))), len(p)
+
+
+def black_floor(frames: List[np.ndarray]) -> Optional[float]:
+    """TV-range luma of each frame's darkest 1% (16 = video black), the 10th
+    percentile over frames, skipping black frames and fades. Below 16 it
+    reads 16 (RGB clips there), which is fine: only >= BLACK_MIN matters.
+    Within ~1 level of the raw Y plane on 44 videos (2026-12-12)."""
+    p1 = []
+    for f in frames:
+        y = f.reshape(-1, 3) @ Y601 * 219 + 16
+        if y.mean() > 20:
+            p1.append(float(np.percentile(y, 1)))
+    return float(np.percentile(p1, 10)) if len(p1) >= 10 else None
 
 
 def skin_redness(frames: List[np.ndarray]) -> Optional[float]:
@@ -185,8 +271,10 @@ def measure(path: str, frames: int = FRAMES) -> dict:
     rg = float(np.average(a[:, 0], weights=a[:, 2]))
     bg = float(np.average(a[:, 1], weights=a[:, 2]))
     skin = skin_redness(shots)
+    floor = black_floor(shots)
     return {"size": f"{info['w']}x{info['h']}", "frames": len(shots), "frames_measured": len(casts),
-            "rg": rg, "bg": bg, "warmth": rg - bg, "skin_rg": skin, "blend": blend_for(rg - bg, skin)}
+            "rg": rg, "bg": bg, "warmth": rg - bg, "skin_rg": skin, "blend": blend_for(rg - bg, skin),
+            "black_floor": floor, "black_fix": floor is not None and floor >= BLACK_MIN, "method": METHOD}
 
 
 # ---------------------------------------------------------------- sidecars
@@ -210,24 +298,32 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
         except (OSError, ValueError, KeyError, TypeError) as err:
             log(f"ignoring unreadable {os.path.basename(json_path)}: {err}")
             record = None
-    if record and (record.get("manual") or not remeasure):
+    current = record and (record.get("method") or 1) >= METHOD
+    if record and (record.get("manual") or (current and not remeasure)):
         how = "manual" if record.get("manual") else "earlier measurement"
-        log(f"using {os.path.basename(json_path)} ({how}): blend {float(record['blend']):.2f}")
+        log(f"using {os.path.basename(json_path)} ({how}): blend {float(record['blend']):.2f}"
+            + (f", black fix from {black_fix_floor(record):.0f}" if black_fix_floor(record) else ""))
     else:
+        if record and not current:
+            log(f"{os.path.basename(json_path)} is from an older measurement (no black level): measuring again")
         log(f"measuring {FRAMES} frames")
         m = measure(source)
         log(f"warmth {m['warmth']:+.3f}, skin R/G "
-            + (f"{m['skin_rg']:+.3f}" if m["skin_rg"] is not None else "n/a") + f" -> blend {m['blend']:.2f}")
+            + (f"{m['skin_rg']:+.3f}" if m["skin_rg"] is not None else "n/a") + f" -> blend {m['blend']:.2f}; "
+            + (f"black floor {m['black_floor']:.0f}" if m["black_floor"] is not None else "black floor n/a")
+            + (f" -> black fix to {BLACK_TARGET:.0f}" if m["black_fix"] else ""))
         how = "measured"
         record = {
             "blend": round(m["blend"], 4), "manual": False, "base_lut": os.path.basename(BASE_LUT),
-            "_help": 'set "manual": true and your own "blend" (0 = no LUT, 1 = full base LUT) to override; '
-                     "delete this file to measure again",
+            "_help": 'to override, set "manual": true, your own "blend" (0 = no colour change, 1 = full base LUT) '
+                     'and "black_fix" (true/false; corrects from "black_floor"); delete this file to measure again',
             "date": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
             "made_by": "jasna-batch jasna_batch_lut.py",
             "source": os.path.basename(source), **{k: m[k] for k in ("size", "frames", "frames_measured")},
             "warmth": m["warmth"], "skin_rg": m["skin_rg"], "rg": m["rg"], "bg": m["bg"],
-            "cutoffs": {"warm_lo": WARM_LO, "warm_hi": WARM_HI, "skin_full": SKIN_FULL, "skin_none": SKIN_NONE},
+            "black_floor": m["black_floor"], "black_fix": m["black_fix"], "method": METHOD,
+            "cutoffs": {"warm_lo": WARM_LO, "warm_hi": WARM_HI, "warm_min": WARM_MIN, "skin_full": SKIN_FULL,
+                        "skin_none": SKIN_NONE, "black_min": BLACK_MIN, "black_target": BLACK_TARGET},
         }
     blend = max(0.0, float(record["blend"]))
 
@@ -243,11 +339,12 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
         log(f"source folder not writable; the LUT goes to {fallback_dir} and is not kept")
 
     lut_path = None
-    if blend > 0:
+    floor = black_fix_floor(record)
+    if blend > 0 or floor is not None:
         base_name = os.path.basename(BASE_LUT)
-        if record.get("base_lut") and record["base_lut"] != base_name:
+        if blend > 0 and record.get("base_lut") and record["base_lut"] != base_name:
             log(f"note: {os.path.basename(json_path)} was made for {record['base_lut']}; applying {base_name}")
-        save_cube(target_cube, blend_lut(read_cube(BASE_LUT), blend))
+        save_cube(target_cube, build_lut(read_cube(BASE_LUT), blend, floor))
         lut_path = target_cube
     elif os.path.exists(target_cube):
         os.remove(target_cube)   # a stale LUT from an earlier, higher blend

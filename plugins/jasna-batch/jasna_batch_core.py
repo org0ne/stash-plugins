@@ -36,7 +36,7 @@ UPSCALE_FLAGS = (UPSCALE_FLAG, "-pre-upscale")   # the one-hyphen spelling also 
 LEGACY_UPSCALE_FLAGS = ("--upscale", "-upscale")
 UPSCALE_METHOD = "qtgmc-compact-2x"
 UPSCALE_MAX_HEIGHT = 720
-# Preset flag for a per-video colour LUT (jasna_batch_lut.py). Also not a
+# Preset flag for a per-video colour and black LUT (jasna_batch_lut.py). Also not a
 # Jasna flag: the wrapper measures the source, writes <stem>.lut.cube and
 # <stem>.lut.json next to it and passes --lut to Jasna (or nothing, for a
 # source that needs no LUT).
@@ -922,7 +922,7 @@ def command_sidecar(job: dict, preset: Optional[Preset], plugin_version: str) ->
         f"Preset           : {job.get('preset')}" + (f"  # {preset.comment}" if preset and preset.comment else ""),
         f"Preset flags     : {' '.join(job.get('flags') or [])}",
         *([f"Upscale          : {UPSCALE_METHOD}, before Jasna"] if has_upscale(job.get("flags") or []) else []),
-        *(["Colour LUT       : per video, see the .lut.json next to this file (and the job log)"]
+        *(["Colour LUT       : per video (colour cast, lifted blacks), see the .lut.json next to this file"]
           if has_auto_lut(job.get("flags") or []) else []),
         f"Source file      : {job.get('stash_source')}",
         f"Source size      : {(job.get('source_bytes') or 0) / 1e9:.2f} GB",

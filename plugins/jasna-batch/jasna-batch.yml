@@ -11,7 +11,7 @@ description: >
   marks the new scene. Every tag the plugin writes starts with "Jasna-Batch".
   Several bridges (one per GPU host) share the work.
 url: https://github.com/org0ne/stash-plugins
-version: 0.18.0
+version: 0.19.0
 
 exec:
   - python
@@ -175,7 +175,7 @@ settings:
       --input/--output: the bridge sets those. Add --pre-upscale to upscale the
       source 2x before Jasna (sources up to 720p, on nodes with batch.wrapper;
       a bare --upscale is its old spelling),
-      and --auto-lut for a per-video colour LUT against yellow/warm casts
+      and --auto-lut for a per-video LUT against yellow/warm casts and lifted blacks
       (also batch.wrapper; see the README).
     type: STRING
   targetRoot:

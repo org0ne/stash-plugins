@@ -373,25 +373,36 @@ Then fix the presets and run *Refresh queued jobs*.
 
 ## Per-video colour LUT
 
-Many older titles have a yellow or warm cast. Add `--auto-lut` to a preset
-to give each source its own colour LUT:
+Many older titles have a yellow or warm cast, and milky (lifted) blacks.
+Add `--auto-lut` to a preset to give each source its own correction LUT:
 
 ```
 LTX auto = --auto-lut --restoration-model-name ltx --codec hevc --cq 24
 ```
 
 Before Jasna starts, the wrapper runs `jasna_batch_lut.py` on the source.
-It samples 80 frames, which takes 15-40 seconds, and measures two things:
+It samples 80 frames, which takes 15-40 seconds, and measures three things:
 
 - **warmth**: how much redder than blue the brightest surfaces are (walls,
-  sheets, clothing), and
-- **skin**: how red the skin already is.
+  sheets, clothing),
+- **skin**: how red the skin already is, and
+- **black floor**: how dark the darkest parts get, as video luma (16 is true
+  black).
 
-The LUT is Bombadil MIGD-358 blended with no change at all. A neutral source
-(warmth 0.06 or less) gets nothing and a warm one (0.18 or more) gets the
-full LUT. MIGD-358 also adds red to skin, so the blend drops to nothing when
-skin is already red (0.28 full, 0.30 none). These cut-offs were judged by eye
-on 25 videos. A source that needs no LUT goes to Jasna without one.
+**Colour.** Bombadil MIGD-358 is blended with no change at all. A cast
+below warmth 0.12 gets no colour change; from there the blend rises to the
+full LUT at 0.18. MIGD-358 also adds red to skin, so the blend drops to
+nothing when skin is already red (0.28 full, 0.30 none). These cut-offs
+were judged by eye on 25 videos and checked blind on 18 more.
+
+**Blacks.** A black floor of 29 or more is taken down to 18, whites kept,
+with a soft toe so shadow detail is compressed rather than clipped. Below 29
+blacks are left alone: in a blind test the fix won 9 of 9 videos at 30 and
+above but looked artificial on most at 24-29, mainly modern releases. MIGD-358
+itself moves blacks only 1-4 levels.
+
+Both go into one LUT (black curve first). A source that needs neither goes
+to Jasna without one.
 Otherwise the flag becomes Jasna's `--lut`, which Jasna applies on the GPU to
 the restored frames before encoding.
 
@@ -399,18 +410,20 @@ Two files go next to the source:
 
 | File | What |
 |---|---|
-| `<stem>.lut.json` | what was measured, the blend, the cut-offs (always) |
-| `<stem>.lut.cube` | the LUT Jasna got (only when the blend is above 0) |
+| `<stem>.lut.json` | what was measured, the blend, the black fix, the cut-offs (always) |
+| `<stem>.lut.cube` | the LUT Jasna got (only when there is a colour or black correction) |
 
 They are sidecars, so ingest copies them next to the restored file under its
 new name (`CODE_LTX-auto_jasna.lut.json`), and the record stays with both
 files.
 
 - **Reviewing and overriding.** An existing `.lut.json` is used as it is, and
-  the source is not measured again. To change one video, set
-  `"manual": true` and a `"blend"` of your own (0 = no LUT, 1 = full
-  MIGD-358) in its `.lut.json`, then queue it again. Delete the
-  `.lut.json` to have it measured again. To look before anything runs,
+  the source is not measured again, unless it was written before 0.19
+  (it has no black floor). To change one video, set `"manual": true`, a
+  `"blend"` of your own (0 = no colour change, 1 = full MIGD-358) and
+  `"black_fix"` (true or false; it corrects from `"black_floor"`) in its
+  `.lut.json`, then queue it again. Delete the `.lut.json` to have it
+  measured again. To look before anything runs,
   measure ahead on the bridge host:
   `~/Applications/upscale-toolkit/.venv/bin/python jasna_batch_lut.py VIDEO...`
   (any Python with numpy works).

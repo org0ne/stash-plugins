@@ -390,8 +390,8 @@
       el("summary", {}, "jasna-batch", el("span", { class: "jbp-muted" }, " · done by the bridge's batch.wrapper, not Jasna")),
       sw("upscale", "--pre-upscale", "upscale the source 2x first",
         "QTGMC + Compact 2x before Jasna, for sources up to 720p (480p comes out 960p). Not Jasna's own --upscale <method> (Upscale whole video), which runs after restoring. Older presets spell it as a bare --upscale."),
-      sw("autoLut", "--auto-lut", "per-video colour LUT",
-        "Measures each source and blends a LUT against yellow / warm casts. Not with --lut.")));
+      sw("autoLut", "--auto-lut", "per-video colour and black LUT",
+        "Measures each source and builds a LUT against yellow / warm casts and lifted (milky) blacks; a source that needs neither gets none. Not with --lut.")));
 
     for (const g of ui.groups) {
       const rows = g.options.map((o) => field(o, p));
