@@ -1,0 +1,5 @@
+.cc-libraries { flex-wrap: wrap; }
+.cc-lib-list { display: flex; flex-direction: column; gap: .25rem; min-width: 50%; }
+.cc-lib { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.cc-lib label { margin: 0; word-break: break-all; }
+.cc-lib--off { opacity: .5; }

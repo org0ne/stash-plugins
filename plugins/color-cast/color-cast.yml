@@ -1,0 +1,89 @@
+name: Color Cast
+description: >-
+  Finds scenes with a yellow/warm colour cast that jasna-batch's auto LUT
+  (Bombadil MIGD-358) would correct, using the same measurement as
+  --auto-lut, and tags them "Color: warm cast" so they can be queued with an
+  --auto-lut preset. Runs per library; PikPak paths are never read.
+version: 0.1.0
+url: https://github.com/org0ne/stash-plugins/tree/main/plugins/color-cast
+exec:
+  - python
+  - "{pluginDir}/color-cast.py"
+interface: raw
+
+settings:
+  libraries:
+    displayName: Libraries
+    description: >-
+      Libraries the tasks below scan, ticked on this page (each also has its
+      own Scan button). None ticked means every library. PikPak libraries are
+      always skipped: every read there is billed.
+    type: STRING
+  minBlend:
+    displayName: Minimum Blend
+    description: >-
+      Tag a scene when the LUT strength --auto-lut would use is at least this
+      (0-1). Blank means 0.5. The strength is jasna-batch's: none below
+      warmth 0.06, full from 0.18, and none when skin is already red. After
+      changing it run "Retag From Stored Results".
+    type: NUMBER
+  tagOrangeSkin:
+    displayName: Tag Orange Skin
+    description: >-
+      Also tag "Color: orange skin": warm enough for the LUT, but with skin
+      already so red that MIGD-358 would make it worse (needs a cooling
+      correction, which does not exist yet). On by default.
+    type: BOOLEAN
+  writeSidecars:
+    displayName: Write .lut.json Sidecars
+    description: >-
+      Write jasna-batch's <video>.lut.json beside each tagged video, so
+      --auto-lut uses this measurement instead of measuring again. Off: no
+      file is written anywhere. Manual sidecars are always read, never
+      written.
+    type: BOOLEAN
+  tagPrefix:
+    displayName: Tag Prefix
+    description: >-
+      Prefix of the tags this plugin manages. Blank means "Color: ". Tags
+      with this prefix are added AND removed to match the latest result.
+    type: STRING
+  workers:
+    displayName: Worker Processes
+    description: >-
+      Videos measured at once. Blank means 4. Each takes 15-30 s of mostly
+      ffmpeg decoding (80 frames).
+    type: NUMBER
+  dryRun:
+    displayName: Dry Run
+    description: Measure and log what would be tagged, without changing any scene or writing a sidecar.
+    type: BOOLEAN
+
+ui:
+  javascript:
+    - color-cast-ui.js
+  css:
+    - color-cast-ui.css
+
+tasks:
+  - name: Scan New Scenes
+    description: >-
+      Measure every scene in the ticked libraries (all when none is ticked)
+      not measured yet or whose file changed, and bring tags in line.
+      A stopped run resumes where it left off.
+    defaultArgs:
+      mode: new
+  - name: Rescan All Scenes
+    description: >-
+      Measure the ticked libraries again from scratch (earlier jasna-batch
+      .lut.json measurements are ignored; manual ones are kept).
+    defaultArgs:
+      mode: all
+  - name: Retag From Stored Results
+    description: Re-apply tags after changing Minimum Blend, orange-skin tagging or the prefix. Nothing is measured.
+    defaultArgs:
+      mode: retag
+  - name: Remove All Color Tags
+    description: Remove every tag starting with the prefix from every scene.
+    defaultArgs:
+      mode: clear
