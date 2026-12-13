@@ -119,17 +119,36 @@ def blend_of(L, result: dict) -> Optional[float]:
     return L.blend_for(result["warmth"], result.get("skin_rg"))
 
 
+def wb_of(L, result: dict) -> float:
+    """The white balance strength --auto-lut applies (jasna-batch 0.23): a
+    manual sidecar's own "wb" (none when it has no such key), otherwise the
+    rule from warmth with jasna-batch's current cut-offs."""
+    if not hasattr(L, "wb_for"):
+        return 0.0
+    if result.get("manual"):
+        return float(result.get("wb") or 0)
+    return float(L.wb_for(result.get("warmth")))
+
+
+def changes_colour(L, result: dict, min_blend: float) -> bool:
+    """--auto-lut changes this video's colours: the MIGD blend (at least
+    min_blend when that is set), or, with no min_blend, the white balance."""
+    blend = blend_of(L, result)
+    if blend is not None and blend > 0 and blend >= min_blend:
+        return True
+    return not min_blend and wb_of(L, result) > 0
+
+
 def wanted_tags(L, result: Optional[dict], prefix: str, min_blend: float, tag_orange: bool) -> set:
     if not result or result.get("status") != "ok":
         return set()
     out = set()
-    blend = blend_of(L, result)
-    if blend is not None and blend > 0 and blend >= min_blend:
+    if changes_colour(L, result, min_blend):
         out.add(prefix + WARM_TAG)
     if L.black_fix_floor(result) is not None:   # --auto-lut will correct the blacks
         out.add(prefix + BLACKS_TAG)
-    # warm enough for the LUT, but skin already red: MIGD-358 would make it
-    # worse, a cooling correction is what it needs (none exists yet)
+    # warm, and skin already red: MIGD-358 gets no say, the white balance
+    # (jasna-batch 0.23) is what cools these
     skin = result.get("skin_rg")
     if (tag_orange and not result.get("manual") and result.get("warmth") is not None
             and result["warmth"] >= L.WARM_HI and skin is not None and skin >= L.SKIN_NONE):

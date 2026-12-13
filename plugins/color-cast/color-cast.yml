@@ -5,7 +5,7 @@ description: >-
   MIGD-358) and lifted, milky blacks ("Color: lifted blacks"), so they can be
   queued with an --auto-lut preset. Runs per library; PikPak paths are never
   read.
-version: 0.2.0
+version: 0.3.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/color-cast
 exec:
   - python
@@ -23,10 +23,11 @@ settings:
   minBlend:
     displayName: Minimum Blend
     description: >-
-      "Color: warm cast" goes on every scene --auto-lut gives the colour LUT
-      (0 or blank). A value here (0-1) tags only scenes whose LUT strength is
-      at least that. The strength is jasna-batch's: none below warmth 0.12,
-      full from 0.18, and none when skin is already red. After changing it
+      "Color: warm cast" goes on every scene whose colours --auto-lut changes
+      (0 or blank): from warmth 0.12 the white balance always does. A value
+      here (0-1) tags only scenes whose MIGD strength is at least that (the
+      white balance is then not counted). The strength is jasna-batch's: none
+      below warmth 0.12, full from 0.18, and none when skin is already red. After changing it
       run "Retag From Stored Results".
     type: NUMBER
   tagOrangeSkin:

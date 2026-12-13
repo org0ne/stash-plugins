@@ -52,9 +52,15 @@ class Tags(unittest.TestCase):
         self.assertEqual(self.tags(mid, min_blend=0.5), {P + "warm cast"})
 
     def test_orange_skin(self):
-        r = ok(warmth=0.25, skin_rg=0.40)
-        self.assertEqual(self.tags(r), {P + "orange skin"})
-        self.assertEqual(self.tags(r, orange=False), set())
+        r = ok(warmth=0.25, skin_rg=0.40)       # no MIGD: the white balance alone
+        self.assertEqual(self.tags(r, min_blend=0), {P + "warm cast", P + "orange skin"})
+        self.assertEqual(self.tags(r, min_blend=0, orange=False), {P + "warm cast"})
+        self.assertEqual(self.tags(r), {P + "orange skin"})          # min_blend set: MIGD strength only
+
+    def test_manual_white_balance(self):
+        self.assertEqual(self.tags(dict(status="ok", manual=True, blend=0, wb=0.6, warmth=0.3), min_blend=0),
+                         {P + "warm cast"})
+        self.assertEqual(self.tags(dict(status="ok", manual=True, blend=0, warmth=0.3), min_blend=0), set())
 
     def test_manual_blend_wins(self):
         self.assertEqual(self.tags(dict(status="ok", manual=True, blend=0, warmth=0.3, skin_rg=0.2)), set())

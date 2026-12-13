@@ -284,14 +284,14 @@ def measure_scenes(stash, state, cfg, L, scenes, remeasure):
                 black = L.black_fix_floor(data)
                 log(f"{os.path.basename(path)}: warmth {data.get('warmth') or 0:+.3f}, skin "
                     + (f"{data['skin_rg']:+.3f}" if data.get("skin_rg") is not None else "n/a")
-                    + f", blend {blend:.2f}{' (manual)' if data.get('manual') else ''}"
+                    + f", blend {blend:.2f}, white balance {core.wb_of(L, data):.2f}{' (manual)' if data.get('manual') else ''}"
                     + (f", black floor {data['black_floor']:.0f}" if data.get("black_floor") is not None else "")
                     + (" -> black fix" if black is not None else "")
                     + (" [sidecar]" if data.get("source") == "sidecar" else ""),
-                    "info" if (blend is not None and blend > 0 and blend >= cfg.min_blend) or black is not None
+                    "info" if core.changes_colour(L, data, cfg.min_blend) or black is not None
                     else "debug")
                 if (cfg.sidecars and not cfg.dry and data.get("source") == "measured"
-                        and ((blend is not None and blend >= cfg.min_blend and blend > 0) or black is not None)):
+                        and (core.changes_colour(L, data, cfg.min_blend) or black is not None)):
                     try:
                         core.write_sidecar(core.sidecar_json(path), core.sidecar_record(L, path, data))
                         sidecars += 1
@@ -339,8 +339,9 @@ def run_task(stash, state, settings, args):
     mode = args.get("mode", "new")
     if cfg.dry:
         log("Dry run: nothing will be tagged or written")
-    log(f"Tagging {cfg.prefix}{core.WARM_TAG} when --auto-lut applies the colour LUT"
-        + (f" at blend >= {cfg.min_blend:.2f}" if cfg.min_blend > 0 else "")
+    log(f"Tagging {cfg.prefix}{core.WARM_TAG} when --auto-lut changes colours"
+        + (f" (MIGD blend >= {cfg.min_blend:.2f}; the white balance not counted)" if cfg.min_blend > 0
+           else f" (white balance {getattr(L, 'WB_STRENGTH', 0):.2f} of the cast from warmth {L.WARM_MIN}, plus MIGD)")
         + f", {cfg.prefix}{core.BLACKS_TAG} when it corrects blacks (jasna-batch cut-offs: warmth >= {L.WARM_MIN}, "
         f"full at {L.WARM_HI}, skin {L.SKIN_FULL}-{L.SKIN_NONE}, black floor >= {L.BLACK_MIN:.0f})")
 

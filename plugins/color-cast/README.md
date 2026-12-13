@@ -2,7 +2,8 @@
 
 Finds the scenes jasna-batch's `--auto-lut` would correct and tags them:
 
-- `Color: warm cast`: a yellow/warm cast that gets Bombadil MIGD-358 (blended by strength),
+- `Color: warm cast`: a yellow/warm cast that gets a partial white balance and
+  Bombadil MIGD-358 (blended by strength),
 - `Color: lifted blacks`: milky blacks that get taken down to true black.
 
 In Stash, filter on a tag, check a few by eye, then bulk-add the trigger tag
@@ -19,9 +20,12 @@ the jasna-batch plugin folder. The tags therefore always agree with what
 - **black floor**: video luma of the darkest 1% of each frame (16 is true
   black), the 10th percentile over the frames.
 
-Colour strength = ramp(warmth 0.06 → 0.18) × ramp(skin 0.30 → 0.28), and none
-below warmth 0.12. `Color: warm cast` goes on every scene with a strength
-above 0 (*Minimum Blend* can raise that). KISD-019 measures warmth 0.26 and
+From warmth 0.12, jasna-batch 0.23 takes 55% of the measured cast out with a
+white balance (blind A/B, 2026-12-13), so `Color: warm cast` goes on every
+scene from warmth 0.12. On top of that, MIGD-358 colour strength =
+ramp(warmth 0.06 → 0.18) × ramp(skin 0.30 → 0.28). *Minimum Blend* tags only
+scenes whose MIGD strength is at least that, and then the white balance is not
+counted. KISD-019 measures warmth 0.26 and
 skin 0.274, so it gets the full LUT.
 
 `Color: lifted blacks` goes on scenes with a black floor of 29 or more, which
@@ -32,8 +36,9 @@ weakest casts judged (warmth 0.13) were preferred with the LUT, and nothing
 weaker was tested.
 
 `Color: orange skin` (optional, on by default) marks scenes that are warm but
-whose skin is already red (skin ≥ 0.30). MIGD-358 makes these worse. They need
-a cooling correction, which does not exist yet.
+whose skin is already red (skin ≥ 0.30). MIGD-358 would make these worse, so
+they get the white balance alone (since jasna-batch 0.23; before that, nothing).
+After updating, run *Retag From Stored Results*: nothing is measured again.
 
 ## Running it per library
 
