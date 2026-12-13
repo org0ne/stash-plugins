@@ -181,8 +181,10 @@ class Config:
             return default if v in (None, "") else v
 
         self.prefix = pick("tagPrefix", core.DEFAULT_PREFIX)
+        # Stash shows an unset NUMBER setting as 0, and saving that stores 0:
+        # 0 means the default for both numbers
         try:
-            self.min_blend = float(pick("minBlend", core.DEFAULT_MIN_BLEND))
+            self.min_blend = float(pick("minBlend", 0)) or core.DEFAULT_MIN_BLEND
         except (TypeError, ValueError):
             self.min_blend = core.DEFAULT_MIN_BLEND
         self.orange = bool(pick("tagOrangeSkin", True))
@@ -190,7 +192,7 @@ class Config:
         self.dry = bool(pick("dryRun", False))
         self.libraries = core.parse_libraries(pick("libraries", ""))
         try:
-            self.workers = max(1, int(pick("workers", 4)))
+            self.workers = max(1, int(pick("workers", 0)) or 4)
         except (TypeError, ValueError):
             self.workers = 4
 

@@ -4,7 +4,7 @@ description: >-
   (Bombadil MIGD-358) would correct, using the same measurement as
   --auto-lut, and tags them "Color: warm cast" so they can be queued with an
   --auto-lut preset. Runs per library; PikPak paths are never read.
-version: 0.1.0
+version: 0.1.1
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/color-cast
 exec:
   - python
@@ -23,7 +23,7 @@ settings:
     displayName: Minimum Blend
     description: >-
       Tag a scene when the LUT strength --auto-lut would use is at least this
-      (0-1). Blank means 0.5. The strength is jasna-batch's: none below
+      (0-1). 0 or blank means 0.5. The strength is jasna-batch's: none below
       warmth 0.06, full from 0.18, and none when skin is already red. After
       changing it run "Retag From Stored Results".
     type: NUMBER
@@ -51,7 +51,7 @@ settings:
   workers:
     displayName: Worker Processes
     description: >-
-      Videos measured at once. Blank means 4. Each takes 15-30 s of mostly
+      Videos measured at once. 0 or blank means 4. Each takes 15-30 s of mostly
       ffmpeg decoding (80 frames).
     type: NUMBER
   dryRun:
