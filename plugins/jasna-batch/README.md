@@ -535,16 +535,17 @@ on four 2-second clips: 720p and 1080p H.264 tagged BT.709, and 406p and 480p
 MPEG-4 with no tags. Its output was compared frame by frame with ffmpeg's
 version of the same steps:
 
-- **Jasna reads every source as BT.709**, whatever its tag (a clip retagged
-  BT.601 was read as BT.709 too), and tags its output BT.709. SD video is
-  BT.601, so left alone the output of an SD source would play about 2
-  levels redder and less blue than the source. stash-jasna-bridge re-tags
-  such outputs BT.601 (0.6.1 untagged SD, 0.8.2 any BT.601 source), which
-  puts every untouched colour back. The preview (0.25.0) follows that: the
-  "after" side is read as BT.709 like Jasna, graded, written as BT.709 and
-  shown as BT.601, so with no colour step it is the "before" picture (read
-  the way players show the source: its tag; untagged, BT.601 below 720
-  lines). jav-scout's live view (0.114) does the same round trip.
+- **Which matrix Jasna works in** (0.26.0) depends on its version. Jasna
+  0.13.1 reads a source with its tag (untagged: BT.601 at 576 lines or
+  less, BT.709 above, as mpv does), applies the LUT there and writes the
+  output with the same matrix and tag. The preview grades the very picture
+  players show as "before", so with no colour step the two are the same.
+  Jasna 0.13.0 read every source as BT.709 and tagged its output BT.709;
+  stash-jasna-bridge re-tags such outputs BT.601 (0.6.1 untagged SD, 0.8.2
+  any BT.601 source), and the preview modelled that round trip (0.25.0).
+  `CALIBRATION["jasna_matrix"]` picks the rule: `"source"` for 0.13.1,
+  `"bt709"` for 0.13.0. jav-scout's live view follows whichever the
+  preview reports.
 - **The LUT**: trilinear interpolation on a 16-bit intermediate.
   Tetrahedral is within 0.01 level, and the order of LUT and sharpen makes
   no difference.
@@ -555,10 +556,11 @@ version of the same steps:
 The result is within 0.4–1.0 level on average (99th percentile ≤ 4 levels) of
 Jasna 0.13.0's output on all four clips; the old settings were 2.2–3.1 off on
 the SD ones. **Jasna 0.13.1** (checked the same day) gives identical output on
-HD and on the identity and sharpen runs. On SD with a LUT it comes out ~1–1.5
-levels cooler in the highlights than 0.13.0 (deterministic; no BT.601, range,
-primaries or double-LUT model explains it), so those previews are ~1.2 level
-off. The settings are `CALIBRATION` in `jasna_batch_preview.py`; measure
+BT.709 sources and works BT.601 sources in BT.601; with the `"source"` rule
+the preview is within 0.6–0.95 level of it on all four clips, LUT and sharpen
+included. (0.24.0–0.25.0 said 0.13.1 came out cooler on SD with a LUT: that
+was its BT.601-tagged output decoded as BT.709, not a difference in Jasna.)
+The settings are `CALIBRATION` in `jasna_batch_preview.py`; measure
 again after a Jasna update that touches colour.
 
 ## Archiving restored sources

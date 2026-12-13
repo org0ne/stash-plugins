@@ -18,13 +18,14 @@ What Jasna does on the GPU (YUV to RGB, the LUT's interpolation, then
 sharpening) is reproduced here with ffmpeg as set in CALIBRATION, which was
 measured against Jasna 0.13.0's own output (--restoration-model-name none,
 --codec ffv1) on four clips on 2026-12-13: within ~1 level on average.
-Jasna reads every source as BT.709, whatever its tag, and tags its output
-BT.709, so the "after" side is decoded that way, while "before" is decoded
-the way players show the source (its tag; untagged: BT.601 below 720 lines,
-BT.709 from 720). For a BT.601 source the stash-jasna-bridge (0.6.1 untagged
-SD, 0.8.2 any BT.601) re-tags the output BT.601, so "after" is written back
-as BT.709 and shown as BT.601, as a player shows the restored file: with no
-colour step it is the "before" picture.
+Which YUV matrix Jasna works in depends on its version. 0.13.1 reads a
+source with its tag (untagged: BT.601 at 576 lines or less, BT.709 above,
+as mpv does), applies the LUT there and writes the same matrix and tag, so
+"after" is graded on the very picture players show as "before". 0.13.0 (and
+0.12.3) read every source as BT.709 and tagged the output BT.709; for a
+BT.601 source stash-jasna-bridge then re-tags the output BT.601, so "after"
+is read as BT.709, graded, written as BT.709 and shown as BT.601. Set
+CALIBRATION["jasna_matrix"] to the running Jasna's rule.
 
 Not shown: the restoration itself, an upscale (--pre-upscale runs before
 Jasna and changes size, not colour) and deinterlacing.
@@ -73,29 +74,35 @@ SEEK_MB = (15, 35)
 CALIBRATION: Dict[str, object] = {
     "calibrated": True,
     "jasna": "0.13.0",
-    "after_matrix": "bt709",        # Jasna decodes every source as BT.709 (tags ignored)
+    "jasna_matrix": "source",       # 0.13.1: the source's own (tag; untagged <= 576 lines BT.601). 0.13.0: "bt709"
     "after_range": "tv",
     "interp": "trilinear",          # lut3d interpolation
     "order": ("lut", "sharpen"),    # no measurable difference either way
     "cas": (0.635, 0.075),          # cas strength = a + b * Jasna's --sharpen (fitted at 0.1 and 0.5)
-    # 0.13.1 (checked 2026-12-13): identical on HD and on identity/sharpen runs; on SD
-    # with a LUT it comes out ~1-1.5 levels cooler in the highlights than 0.13.0
-    # (deterministic, cause not found), so SD previews with a LUT are ~1.2 level off.
-    "checked": {"0.13.0": "within 0.4-1.0 level", "0.13.1": "HD as 0.13.0; SD with a LUT ~1.2 level"},
+    # 0.13.1 (2026-12-13): same as 0.13.0 on BT.709 sources; BT.601 ones are now worked in
+    # BT.601 (SD clips with the LUT: 0.76 level from this model, as 0.13.0 was from its own)
+    "checked": {"0.13.0": "within 0.4-1.0 level (rule bt709)", "0.13.1": "within 0.5-1.0 level (rule source)"},
 }
 
 
-def retagged(source_matrix: str) -> bool:
-    """The bridge re-tags the output of a BT.601 source BT.601 (see above)."""
-    return source_matrix == "bt601"
+def jasna_matrix(cal: dict, source_matrix: str) -> str:
+    """The matrix Jasna works in for a source players show as source_matrix."""
+    rule = cal.get("jasna_matrix", "source")
+    return source_matrix if rule == "source" else rule
+
+
+def retagged(cal: dict, source_matrix: str) -> bool:
+    """The bridge re-tags the output BT.601: Jasna wrote BT.709 for a BT.601 source."""
+    return source_matrix == "bt601" and jasna_matrix(cal, source_matrix) == "bt709"
 
 
 def display_filter(cal: dict, source_matrix: str) -> Optional[str]:
-    """After the colour steps: how the output reaches the eye. Jasna writes
-    BT.709; a re-tagged output is then read as BT.601."""
-    if not retagged(source_matrix) or source_matrix == cal["after_matrix"]:
+    """After the colour steps of a re-tagged output: written in Jasna's
+    matrix, read in the source's."""
+    if not retagged(cal, source_matrix):
         return None
-    return (f"scale=out_color_matrix={cal['after_matrix']}:out_range=tv:flags=accurate_rnd,format=yuv444p16le,"
+    jm = jasna_matrix(cal, source_matrix)
+    return (f"scale=out_color_matrix={jm}:out_range=tv:flags=accurate_rnd,format=yuv444p16le,"
             f"scale=in_color_matrix={source_matrix}:in_range=tv:flags=accurate_rnd+full_chroma_int,format=rgb48be")
 
 
@@ -218,14 +225,17 @@ def times(duration: float, frames: int = FRAMES) -> List[float]:
 
 
 def player_matrix(space: Optional[str], height: int) -> str:
-    """The matrix players show a stream with: its tag, else BT.601 below 720
-    lines and BT.709 from 720 (mpv, browsers)."""
+    """The matrix players show a stream with: its tag, else BT.601 up to 576
+    lines and BT.709 above (mpv; Jasna 0.13.1 reads untagged files the same way)."""
     space = (space or "").lower()
     if space in ("bt709",):
         return "bt709"
     if space in ("smpte170m", "bt470bg", "bt601"):
         return "bt601"
-    return "bt709" if height >= 720 else "bt601"
+    return "bt709" if height > SD_LINES else "bt601"
+
+
+SD_LINES = 576
 
 
 def stream_matrix(source: str) -> Optional[str]:
@@ -272,7 +282,8 @@ def frame_pair(source: str, t: float, workdir: str, n: int, graded: Optional[str
     two sides are the same picture."""
     before_png = os.path.join(workdir, f"f{n}.png")
     # a re-tagged output with no colour step is shown exactly as the source
-    same = before_matrix == cal["after_matrix"] or (retagged(before_matrix) and not graded)
+    jm = jasna_matrix(cal, before_matrix)
+    same = before_matrix == jm or (retagged(cal, before_matrix) and not graded)
     after_png = before_png if same else os.path.join(workdir, f"f{n}-jasna.png")
     if same:
         run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", source, "-frames:v", "1",
@@ -280,7 +291,7 @@ def frame_pair(source: str, t: float, workdir: str, n: int, graded: Optional[str
     else:
         run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", source, "-frames:v", "1",
              "-filter_complex", f"[0:v]split[a][b];[a]{decode_filter(before_matrix, 'auto', 'rgb48be')}[pa];"
-                                f"[b]{decode_filter(cal['after_matrix'], cal['after_range'], 'rgb48be')}[pb]",
+                                f"[b]{decode_filter(jm, cal['after_range'], 'rgb48be')}[pb]",
              "-map", "[pa]", "-frames:v", "1", before_png, "-map", "[pb]", "-frames:v", "1", after_png])
     out: Dict[str, object] = {"before_png": before_png, "after_png": after_png}
     for side, png, vf in (("before", before_png, None), ("after", after_png, graded)):
@@ -450,9 +461,10 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
         graded = grade_filter(cal, lut, plan["sharpen"])
         info = L.video_info(source)
         before_matrix = player_matrix(stream_matrix(source), info["h"])
-        colour["matrix"] = {"source": before_matrix, "jasna": cal["after_matrix"], "retagged": retagged(before_matrix)}
-        if graded and before_matrix != cal["after_matrix"]:
-            graded = graded + "," + display_filter(cal, before_matrix) if retagged(before_matrix) else graded
+        colour["matrix"] = {"source": before_matrix, "jasna": jasna_matrix(cal, before_matrix),
+                            "retagged": retagged(cal, before_matrix)}
+        if graded and retagged(cal, before_matrix):
+            graded = graded + "," + display_filter(cal, before_matrix)
         shots = []
         stats = hasattr(L, "bright_cast")
         for n, t in enumerate(times(info["duration"], frames)):

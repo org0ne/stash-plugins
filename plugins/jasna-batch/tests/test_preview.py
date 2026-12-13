@@ -102,6 +102,17 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(pv.player_matrix("smpte170m", 1080), "bt601")
         self.assertEqual(pv.player_matrix(None, 480), "bt601")
         self.assertEqual(pv.player_matrix("unknown", 720), "bt709")
+        self.assertEqual(pv.player_matrix(None, 576), "bt601")       # PAL SD; mpv and Jasna 0.13.1 agree
+        self.assertEqual(pv.player_matrix(None, 600), "bt709")
+
+    def test_jasnas_matrix_by_version(self):
+        now, old = pv.CALIBRATION, dict(pv.CALIBRATION, jasna_matrix="bt709")
+        self.assertEqual(pv.jasna_matrix(now, "bt601"), "bt601")     # 0.13.1 keeps the source's
+        self.assertFalse(pv.retagged(now, "bt601"))
+        self.assertIsNone(pv.display_filter(now, "bt601"))
+        self.assertEqual(pv.jasna_matrix(old, "bt601"), "bt709")     # 0.13.0 read all as BT.709
+        self.assertTrue(pv.retagged(old, "bt601"))
+        self.assertFalse(pv.retagged(old, "bt709"))
 
     def test_frames_spread_over_the_middle(self):
         self.assertEqual(pv.times(100, 3), [10.0, 50.0, 90.0])
@@ -209,18 +220,24 @@ class RealFfmpegTest(unittest.TestCase):
         self.assertNotEqual(out["frames"][0]["before"], out["frames"][0]["after"])
         self.assertEqual(same["frames"][0]["before"], same["frames"][0]["after"])
         self.assertEqual(out["size"], "160x120")
-        # untagged SD: Jasna reads it as BT.709, the bridge re-tags the output BT.601, so with no
-        # colour step the picture is the source's; with a LUT the round trip ends where it began
+        # untagged SD: Jasna 0.13.1 works in BT.601 like players, so no colour step = the source
         kept = pv.preview(LUT, sd, core.Preset("N", ["--codec", "h264"]), frames=1)
+        self.assertEqual(kept["frames"][0]["before"], kept["frames"][0]["after"])
+        self.assertEqual(kept["colour"]["matrix"], {"source": "bt601", "jasna": "bt601", "retagged": False})
+        # 0.13.0 read it as BT.709 and the bridge re-tagged the output BT.601: no step = the source,
+        # and a LUT's round trip ends where it began
+        old = dict(pv.CALIBRATION, jasna_matrix="bt709")
+        kept = pv.preview(LUT, sd, core.Preset("N", ["--codec", "h264"]), frames=1, cal=old)
         self.assertEqual(kept["frames"][0]["before"], kept["frames"][0]["after"])
         self.assertEqual(kept["colour"]["matrix"], {"source": "bt601", "jasna": "bt709", "retagged": True})
         ident = os.path.join(d, "ident.cube")
         with open(ident, "w") as f:
             f.write("LUT_3D_SIZE 2\n" + "".join(f"{r} {g} {b}\n" for b in (0, 1) for g in (0, 1) for r in (0, 1)))
-        round_trip = pv.preview(LUT, sd, core.Preset("I", ["--lut", ident]), frames=1)
-        st = round_trip["frames"][0]["stats"]
-        self.assertAlmostEqual(st["before"]["luma"], st["after"]["luma"], delta=0.5)
-        self.assertIn("format=yuv444p16le", round_trip["filter"])
+        for c in (pv.CALIBRATION, old):
+            round_trip = pv.preview(LUT, sd, core.Preset("I", ["--lut", ident]), frames=1, cal=c)
+            st = round_trip["frames"][0]["stats"]
+            self.assertAlmostEqual(st["before"]["luma"], st["after"]["luma"], delta=0.5)
+            self.assertEqual("format=yuv444p16le" in round_trip["filter"], c is old)
 
 
 if __name__ == "__main__":
