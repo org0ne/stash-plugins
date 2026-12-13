@@ -209,10 +209,18 @@ class RealFfmpegTest(unittest.TestCase):
         self.assertNotEqual(out["frames"][0]["before"], out["frames"][0]["after"])
         self.assertEqual(same["frames"][0]["before"], same["frames"][0]["after"])
         self.assertEqual(out["size"], "160x120")
-        shifted = pv.preview(LUT, sd, core.Preset("N", ["--codec", "h264"]), frames=1)
-        self.assertNotEqual(shifted["frames"][0]["before"], shifted["frames"][0]["after"])   # Jasna reads it as BT.709
-        self.assertEqual(shifted["colour"]["matrix"], {"source": "bt601", "jasna": "bt709"})
-        self.assertTrue(any("BT.709" in n for n in shifted["notes"]))
+        # untagged SD: Jasna reads it as BT.709, the bridge re-tags the output BT.601, so with no
+        # colour step the picture is the source's; with a LUT the round trip ends where it began
+        kept = pv.preview(LUT, sd, core.Preset("N", ["--codec", "h264"]), frames=1)
+        self.assertEqual(kept["frames"][0]["before"], kept["frames"][0]["after"])
+        self.assertEqual(kept["colour"]["matrix"], {"source": "bt601", "jasna": "bt709", "retagged": True})
+        ident = os.path.join(d, "ident.cube")
+        with open(ident, "w") as f:
+            f.write("LUT_3D_SIZE 2\n" + "".join(f"{r} {g} {b}\n" for b in (0, 1) for g in (0, 1) for r in (0, 1)))
+        round_trip = pv.preview(LUT, sd, core.Preset("I", ["--lut", ident]), frames=1)
+        st = round_trip["frames"][0]["stats"]
+        self.assertAlmostEqual(st["before"]["luma"], st["after"]["luma"], delta=0.5)
+        self.assertIn("format=yuv444p16le", round_trip["filter"])
 
 
 if __name__ == "__main__":

@@ -537,11 +537,14 @@ version of the same steps:
 
 - **Jasna reads every source as BT.709**, whatever its tag (a clip retagged
   BT.601 was read as BT.709 too), and tags its output BT.709. SD video is
-  BT.601, so Jasna's output of an SD source plays slightly redder and less
-  blue than the source (about 2 levels; warmth and skin R/G +0.007), even
-  where nothing else changes. The preview's "after" side is read as BT.709
-  like Jasna, its "before" side the way players show the source (its tag;
-  untagged, BT.601 below 720 lines), and it says so on a BT.601 source.
+  BT.601, so left alone the output of an SD source would play about 2
+  levels redder and less blue than the source. stash-jasna-bridge re-tags
+  such outputs BT.601 (0.6.1 untagged SD, 0.8.2 any BT.601 source), which
+  puts every untouched colour back. The preview (0.25.0) follows that: the
+  "after" side is read as BT.709 like Jasna, graded, written as BT.709 and
+  shown as BT.601, so with no colour step it is the "before" picture (read
+  the way players show the source: its tag; untagged, BT.601 below 720
+  lines). jav-scout's live view (0.114) does the same round trip.
 - **The LUT**: trilinear interpolation on a 16-bit intermediate.
   Tetrahedral is within 0.01 level, and the order of LUT and sharpen makes
   no difference.
@@ -550,8 +553,12 @@ version of the same steps:
   preset's value. At the same number `cas` is much weaker.
 
 The result is within 0.4–1.0 level on average (99th percentile ≤ 4 levels) of
-Jasna's output on all four clips; the old settings were 2.2–3.1 off on the
-SD ones. The settings are `CALIBRATION` in `jasna_batch_preview.py`; measure
+Jasna 0.13.0's output on all four clips; the old settings were 2.2–3.1 off on
+the SD ones. **Jasna 0.13.1** (checked the same day) gives identical output on
+HD and on the identity and sharpen runs. On SD with a LUT it comes out ~1–1.5
+levels cooler in the highlights than 0.13.0 (deterministic; no BT.601, range,
+primaries or double-LUT model explains it), so those previews are ~1.2 level
+off. The settings are `CALIBRATION` in `jasna_batch_preview.py`; measure
 again after a Jasna update that touches colour.
 
 ## Archiving restored sources

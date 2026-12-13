@@ -18,10 +18,13 @@ What Jasna does on the GPU (YUV to RGB, the LUT's interpolation, then
 sharpening) is reproduced here with ffmpeg as set in CALIBRATION, which was
 measured against Jasna 0.13.0's own output (--restoration-model-name none,
 --codec ffv1) on four clips on 2026-12-13: within ~1 level on average.
-Jasna reads every source as BT.709, whatever its tag, so the "after" side is
-decoded that way, while "before" is decoded the way players show the source
-(its tag; untagged: BT.601 below 720 lines, BT.709 from 720). For a BT.601
-source the two differ even with no LUT: that shift is real in Jasna's output.
+Jasna reads every source as BT.709, whatever its tag, and tags its output
+BT.709, so the "after" side is decoded that way, while "before" is decoded
+the way players show the source (its tag; untagged: BT.601 below 720 lines,
+BT.709 from 720). For a BT.601 source the stash-jasna-bridge (0.6.1 untagged
+SD, 0.8.2 any BT.601) re-tags the output BT.601, so "after" is written back
+as BT.709 and shown as BT.601, as a player shows the restored file: with no
+colour step it is the "before" picture.
 
 Not shown: the restoration itself, an upscale (--pre-upscale runs before
 Jasna and changes size, not colour) and deinterlacing.
@@ -75,7 +78,25 @@ CALIBRATION: Dict[str, object] = {
     "interp": "trilinear",          # lut3d interpolation
     "order": ("lut", "sharpen"),    # no measurable difference either way
     "cas": (0.635, 0.075),          # cas strength = a + b * Jasna's --sharpen (fitted at 0.1 and 0.5)
+    # 0.13.1 (checked 2026-12-13): identical on HD and on identity/sharpen runs; on SD
+    # with a LUT it comes out ~1-1.5 levels cooler in the highlights than 0.13.0
+    # (deterministic, cause not found), so SD previews with a LUT are ~1.2 level off.
+    "checked": {"0.13.0": "within 0.4-1.0 level", "0.13.1": "HD as 0.13.0; SD with a LUT ~1.2 level"},
 }
+
+
+def retagged(source_matrix: str) -> bool:
+    """The bridge re-tags the output of a BT.601 source BT.601 (see above)."""
+    return source_matrix == "bt601"
+
+
+def display_filter(cal: dict, source_matrix: str) -> Optional[str]:
+    """After the colour steps: how the output reaches the eye. Jasna writes
+    BT.709; a re-tagged output is then read as BT.601."""
+    if not retagged(source_matrix) or source_matrix == cal["after_matrix"]:
+        return None
+    return (f"scale=out_color_matrix={cal['after_matrix']}:out_range=tv:flags=accurate_rnd,format=yuv444p16le,"
+            f"scale=in_color_matrix={source_matrix}:in_range=tv:flags=accurate_rnd+full_chroma_int,format=rgb48be")
 
 
 class PreviewError(Exception):
@@ -250,7 +271,8 @@ def frame_pair(source: str, t: float, workdir: str, n: int, graded: Optional[str
     both as JPEG. When both reads are the same and nothing is graded, the
     two sides are the same picture."""
     before_png = os.path.join(workdir, f"f{n}.png")
-    same = before_matrix == cal["after_matrix"]
+    # a re-tagged output with no colour step is shown exactly as the source
+    same = before_matrix == cal["after_matrix"] or (retagged(before_matrix) and not graded)
     after_png = before_png if same else os.path.join(workdir, f"f{n}-jasna.png")
     if same:
         run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", source, "-frames:v", "1",
@@ -428,11 +450,9 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
         graded = grade_filter(cal, lut, plan["sharpen"])
         info = L.video_info(source)
         before_matrix = player_matrix(stream_matrix(source), info["h"])
-        if before_matrix != cal["after_matrix"]:
-            notes.append(f"Jasna reads this video as {cal['after_matrix'].upper().replace('BT', 'BT.')}, but it is "
-                         f"{before_matrix.upper().replace('BT', 'BT.')}: its colours shift a little (slightly redder, "
-                         "less blue) even where nothing else changes, and the preview shows that")
-        colour["matrix"] = {"source": before_matrix, "jasna": cal["after_matrix"]}
+        colour["matrix"] = {"source": before_matrix, "jasna": cal["after_matrix"], "retagged": retagged(before_matrix)}
+        if graded and before_matrix != cal["after_matrix"]:
+            graded = graded + "," + display_filter(cal, before_matrix) if retagged(before_matrix) else graded
         shots = []
         stats = hasattr(L, "bright_cast")
         for n, t in enumerate(times(info["duration"], frames)):
