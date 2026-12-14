@@ -144,5 +144,27 @@ class OnDisk(unittest.TestCase):
         self.assertEqual(rec["error"], "boom")
 
 
+class Trash(unittest.TestCase):
+    SRC = core.trash_sources(CEN, [f"{R}/LTX", f"{R}/Jasna DL"], f"{R}/Archived")
+    T = f"{R}/z_trash"
+
+    def test_censored_archived_and_reference_mirror(self):
+        for folder, want in ((f"{R}/Censored/Censored SD/STAR-721 X", f"{R}/z_trash/Censored/Censored SD/STAR-721 X"),
+                             (f"{R}/Archived/Censored/Censored SD/STAR-721 X/", f"{R}/z_trash/Censored/Censored SD/STAR-721 X"),
+                             (f"{R}/Archived/Web Censored/Web Censored HD/Y", f"{R}/z_trash/Web Censored/Web Censored HD/Y"),
+                             (f"{R}/LTX/STAR-721 [LTX] X", f"{R}/z_trash/LTX/STAR-721 [LTX] X"),
+                             (f"{R}/Jasna DL/Z", f"{R}/z_trash/Jasna DL/Z")):
+            self.assertEqual(core.trash_destination(folder, self.SRC, self.T), (want, ""))
+
+    def test_grouping_and_outside_folders_stay(self):
+        for folder in (f"{R}/Archived/Censored/Censored SD", f"{R}/Censored/Censored HD", f"{R}/LTX",
+                       f"{R}/Archived/Other/A/B", f"{R}/z_trash/Censored/Censored SD/X", "/elsewhere/A/B"):
+            self.assertIsNone(core.trash_destination(folder, self.SRC, self.T)[0], folder)
+
+    def test_no_archive_root(self):
+        roots = [r for r, _ in core.trash_sources(CEN, [], "")]
+        self.assertEqual(sorted(roots), sorted(core.clean_dir(c) for c in CEN))
+
+
 if __name__ == "__main__":
     unittest.main()

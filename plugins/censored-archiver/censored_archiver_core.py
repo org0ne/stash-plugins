@@ -115,13 +115,54 @@ def archive_destination(folder: str, censored_roots: Iterable[str],
     root = covering_root(folder, censored_roots)
     if not root:
         return None, "not under a censored root"
+    return mirror(folder, root, archive_root, MIN_FOLDER_DEPTH)
+
+
+def mirror(folder: str, root: str, dest_root: str, min_depth: int) -> Tuple[Optional[str], str]:
+    """{dest_root}/{root's folder name}/{path of `folder` inside root}, the
+    folder names shortened; (None, why) when `folder` is shallower than
+    `min_depth` below root (a grouping folder holding other scenes)."""
+    folder, root = clean_dir(folder), clean_dir(root)
     rel = folder[len(root) + 1:] if folder != root else ""
     depth = len(rel.split("/")) if rel else 0
-    if depth < MIN_FOLDER_DEPTH:
+    if depth < min_depth:
         return None, (f"only {depth} level(s) below {root}; a scene's own folder is at least "
-                      f"{MIN_FOLDER_DEPTH} deep, so this one holds other scenes")
+                      f"{min_depth} deep, so this one holds other scenes")
     rel = "/".join(short_name(part) for part in rel.split("/"))
-    return os.path.join(clean_dir(archive_root), os.path.basename(root), rel), ""
+    return os.path.join(clean_dir(dest_root), os.path.basename(root), rel), ""
+
+
+# A reference copy's own folder sits right in its root (LTX / STAR-721 ... /).
+REFERENCE_FOLDER_DEPTH = 1
+
+
+def trash_sources(censored_roots: Iterable[str], reference_roots: Iterable[str],
+                  archive_root: str) -> List[Tuple[str, int]]:
+    """The roots the trash mode takes scenes from, each with the depth of a
+    scene's own folder below it: the censored roots, their mirrors in the
+    archive (Archived/Censored/, so an archived copy can be replaced too) and
+    the reference roots (an LTX copy that would keep the new one archived)."""
+    out = [(clean_dir(r), MIN_FOLDER_DEPTH) for r in censored_roots]
+    if archive_root:
+        out += [(os.path.join(clean_dir(archive_root), os.path.basename(clean_dir(r))), MIN_FOLDER_DEPTH)
+                for r in censored_roots]
+    out += [(clean_dir(r), REFERENCE_FOLDER_DEPTH) for r in reference_roots]
+    return out
+
+
+def trash_destination(folder: str, sources: List[Tuple[str, int]],
+                      trash_root: str) -> Tuple[Optional[str], str]:
+    """Where a scene folder goes in the trash, mirrored by the root it is
+    under: Censored/Censored SD/X and Archived/Censored/Censored SD/X both
+    land at {trash}/Censored/Censored SD/X, LTX/X at {trash}/LTX/X."""
+    folder = clean_dir(folder)
+    if is_under(folder, trash_root):
+        return None, "already in the trash"
+    depths = dict(sources)
+    root = covering_root(folder, depths)
+    if not root:
+        return None, "not under a censored, archived or reference root"
+    return mirror(folder, root, trash_root, depths[root])
 
 
 def short_name(name: str, limit: int = MAX_NAME_BYTES) -> str:

@@ -56,7 +56,7 @@ import censored_archiver_core as core
 import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.6.2"
+PLUGIN_VERSION = "0.7.0"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -234,16 +234,23 @@ class Run:
     # -- trash ---------------------------------------------------------------
 
     def trash(self) -> None:
-        """Move the censored folders of the given scenes (a replaced copy) to
-        the trash root, the same way the archive moves them. Anything that
-        can't move whole fails the task, so the caller knows."""
+        """Move the folders of the given scenes (a replaced copy) to the trash
+        root, the same way the archive moves them: scenes under a censored
+        root, its mirror in the archive (an archived copy being replaced) or a
+        reference root (an LTX copy, trashed so the archiver leaves the new
+        censored copy alone until Jasna makes a new one). Anything that can't
+        move whole fails the task, so the caller knows."""
         cfg = self.cfg
         if not cfg.censored_roots:
             raise SystemExit("Censored roots is not set (Settings > Plugins > Censored Archiver).")
         if not cfg.trash_root or not cfg.scene_ids:
             raise SystemExit("trash needs the scene_ids and trash_root arguments")
-        if core.nesting_problems({"censored": cfg.censored_roots, "trash": [cfg.trash_root]}):
-            raise SystemExit(f"trash root {cfg.trash_root} overlaps a censored root")
+        if core.nesting_problems({"censored": cfg.censored_roots, "reference": cfg.reference_roots,
+                                  "archive": [cfg.archive_root] if cfg.archive_root else [],
+                                  "trash": [cfg.trash_root]}):
+            raise SystemExit(f"trash root {cfg.trash_root} overlaps a censored, reference or archive root")
+        sources = core.trash_sources(cfg.censored_roots, cfg.reference_roots, cfg.archive_root)
+        roots = [r for r, _ in sources]
         tag = " [dry run]" if cfg.dry_run else ""
         log.info(f"{PLUGIN_ID} {PLUGIN_VERSION}{tag}: trash scenes {', '.join(cfg.scene_ids)} to {cfg.trash_root}")
         if not core.covering_root(cfg.trash_root, self.library_paths()):
@@ -255,9 +262,9 @@ class Run:
             scene = self.stash.find_scene(sid, fragment=SCENE_FRAGMENT)
             if not scene:
                 raise SystemExit(f"no scene {sid} in Stash")
-            files = [f for f in scene.get("files") or [] if core.covering_root(f.get("path") or "", cfg.censored_roots)]
+            files = [f for f in scene.get("files") or [] if core.covering_root(f.get("path") or "", roots)]
             if not files:
-                raise SystemExit(f"scene {sid} has no file under a censored root")
+                raise SystemExit(f"scene {sid} has no file under a censored root")   # jav-scout matches this text
             for f in files:
                 folders.setdefault(os.path.dirname(f["path"]), []).append({
                     "scene_id": scene["id"], "code": core.norm_code(scene.get("code")) or "none",
@@ -265,7 +272,7 @@ class Run:
         moved = []
         for folder, candidates in sorted(core.merge_nested(folders).items()):
             try:
-                outcome = self.archive_folder(folder, candidates, cfg.trash_root, "trashed")
+                outcome = self.archive_folder(folder, candidates, cfg.trash_root, "trashed", sources)
             except ArchiveError as err:
                 raise SystemExit(str(err)) from err
             if outcome != "moved":
@@ -533,14 +540,16 @@ class Run:
         return moved_files, moved_other
 
     def archive_folder(self, folder: str, candidates: List[dict], root: Optional[str] = None,
-                       verb: str = "archived") -> str:
+                       verb: str = "archived", sources: Optional[List[Tuple[str, int]]] = None) -> str:
         """Move one censored scene folder, whole, under `root` (the archive root
-        by default). Returns moved or skipped; raises ArchiveError for anything
-        that has to stop the run."""
+        by default; with `sources`, the trash mode's roots, mirrored by
+        core.trash_destination). Returns moved or skipped; raises ArchiveError
+        for anything that has to stop the run."""
         name = os.path.basename(folder)
         codes = ", ".join(sorted({c["code"] for c in candidates}))
         matched = ", ".join(sorted({m for c in candidates for m in c["matched"]}))
-        dest, why = core.archive_destination(folder, self.cfg.censored_roots, root or self.cfg.archive_root)
+        dest, why = (core.trash_destination(folder, sources, root) if sources else
+                     core.archive_destination(folder, self.cfg.censored_roots, root or self.cfg.archive_root))
         if dest is None:
             log.warning(f"{name} [{codes}]: skipped: {why}")
             return "skipped"

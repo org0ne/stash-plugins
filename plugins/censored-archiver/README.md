@@ -66,11 +66,20 @@ plugin, through Stash's `runPluginOperation` (there is no task button for it):
 {"mode": "trash", "scene_ids": "3058,3059", "trash_root": "/storage/pool/.pr0n/Sorted/z_trash", "dry_run": false}
 ```
 
-Each named scene's folder under a censored root moves whole to the trash root,
-mirrored like the archive (`Censored/Censored VGA/X/` lands at
-`z_trash/Censored/Censored VGA/X/`), the same way as an archive move: videos
-through moveFiles, everything else by rename, an undo-log line per folder,
-nothing overwritten. Only Censored roots must be set. Unlike the archive, a
+Each named scene's folder moves whole to the trash root, mirrored by the root
+it is under, the same way as an archive move: videos through moveFiles,
+everything else by rename, an undo-log line per folder, nothing overwritten.
+Since 0.7.0 a scene may be under any of:
+
+- a censored root: `Censored/Censored VGA/X/` lands at `z_trash/Censored/Censored VGA/X/`;
+- that root's mirror in the archive (an archived copy being upgraded):
+  `Archived/Censored/Censored SD/X/` lands at `z_trash/Censored/Censored SD/X/`;
+- a reference root (jav-scout trashes the LTX copy too when it upgrades an
+  archived movie, so the archiver leaves the new censored copy alone until
+  Jasna makes a new LTX one): `LTX/X/` lands at `z_trash/LTX/X/`. A
+  reference copy's own folder sits right in its root.
+
+Only Censored roots must be set; the archive and reference roots count when set. Unlike the archive, a
 folder that can't move whole (another scene's video in it, say) fails the run,
 so jav-scout knows. The trash root must be inside a Stash library.
 
