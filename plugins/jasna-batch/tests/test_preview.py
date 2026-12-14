@@ -90,12 +90,26 @@ class PlanTest(unittest.TestCase):
     def test_the_filter_follows_the_calibration(self):
         cal = dict(pv.CALIBRATION)
         self.assertEqual(pv.grade_filter(cal, "/a b/c:d.cube", 0.1),
-                         "lut3d=file='/a b/c\\:d.cube':interp=trilinear,cas=strength=0.6425")
+                         "lut3d=file=/a b/c\\\\:d.cube:interp=trilinear,cas=strength=0.6425")
         self.assertEqual(pv.grade_filter(dict(cal, order=("sharpen", "lut"), interp="tetrahedral", cas=(0, 1)),
                                          "/c.cube", 0.2),
-                         "cas=strength=0.2,lut3d=file='/c.cube':interp=tetrahedral")
+                         "cas=strength=0.2,lut3d=file=/c.cube:interp=tetrahedral")
         self.assertTrue(cal["calibrated"])
         self.assertIsNone(pv.grade_filter(cal, None, 0))
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_lut_paths_with_quotes_and_graph_characters_reach_ffmpeg(self):
+        # DVDPS-964: "Rio Hamasaki's ..." lost its apostrophe on the way into lut3d
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = os.path.join(tmp, "Rio Hamasaki's: a,b[c];d\\e")
+            os.makedirs(folder)
+            cube = os.path.join(folder, "x's.cube")
+            with open(cube, "w") as f:
+                f.write("LUT_3D_SIZE 2\n" + "".join(f"{r} {g} {b}\n" for b in (0, 1) for g in (0, 1) for r in (0, 1)))
+            vf = pv.grade_filter(dict(pv.CALIBRATION), cube, 0.1)
+            done = subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:s=16x16",
+                                   "-frames:v", "1", "-vf", vf, "-f", "null", "-"], capture_output=True)
+            self.assertEqual(done.returncode, 0, done.stderr.decode())
 
     def test_players_matrix(self):
         self.assertEqual(pv.player_matrix("bt709", 480), "bt709")

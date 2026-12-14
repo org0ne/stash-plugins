@@ -264,8 +264,12 @@ def grade_filter(cal: dict, lut: Optional[str], sharpen: float) -> Optional[str]
 
 
 def _esc(path: str) -> str:
-    """A path inside an ffmpeg filter argument."""
-    return "'" + path.replace("\\", "\\\\").replace("'", "'\\\\''").replace(":", "\\:") + "'"
+    """A path as an ffmpeg filter option value inside a -vf graph: escaped
+    once for the option (\\ ' :) and again for the graph (\\ ' [ ] , ;).
+    Before 0.28.1 it was quoted, which dropped an apostrophe (DVDPS-964,
+    "Rio Hamasaki's ..."): lut3d then looked for a file that isn't there."""
+    path = "".join("\\" + c if c in "\\':" else c for c in path)
+    return "".join("\\" + c if c in "\\'[],;" else c for c in path)
 
 
 def _run(cmd: List[str]) -> bytes:
