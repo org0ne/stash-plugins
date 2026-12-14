@@ -517,6 +517,22 @@ use (6 seeks, plus 80 for the measurement when the file has none; 15–35 MB a
 seek). A job measures its NAS copy of a PikPak file without using quota, so a
 measurement made by a preview is extra.
 
+**PikPak files fetched to the NAS** (0.28.0, stash-jasna-bridge 0.9.0). The
+PikPak mount is read-only, so a preview's measurement or a saved LUT can't sit
+beside a PikPak file. The `fetch` mode (`scene_id`) asks the bridge node that
+stages cloud sources (the one whose `/batch` has `staging`) to copy the scene's
+PikPak file to the NAS now (`POST /fetches`); `fetch_state` answers every copy
+it has or is making (`GET /fetches`: `stash_source`, `state` queued, held,
+copying, ready or error, `bytes`, `total`, `path`). Once a copy is ready,
+`preview`, `lut_save` and `lut_reset` work on it instead of on PikPak: frames
+and the measurement cost no quota, the `.lut.json`/`.lut.cube` are written
+beside the copy, and the job queued later reads that same copy with them (the
+bridge claims it instead of copying again). `lut_save` on a PikPak file without
+a ready copy is an error that says to fetch it first; `preview` without one
+still reads PikPak after the confirm above, and its answer carries `fetch`, the
+copy under way if any. The plugin reads the copy at the path the bridge
+reports, so the staging folder must have the same path on both hosts.
+
 **The live presets** (0.21.1). The `check_presets` mode without a `presets`
 argument answers the live setting as every task reads it (skipped presets in
 `problems`), and for each preset its trigger tag, `upscale`, `auto_lut`, a

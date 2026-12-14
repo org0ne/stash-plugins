@@ -377,3 +377,118 @@ class AdjustTest(unittest.TestCase):
         pv.save_manual(LUT, self.src, {"blend": 0, "wb": 0.8, "black_fix": False})
         self.assertEqual(load(LUT.sidecar_paths(self.src)[0])["wb"], 0.8)
         self.assertEqual(pv.preview(LUT, self.src, self.auto, frames=1)["colour"]["applied"]["wb"], 0.8)
+
+
+class NasCopyTest(unittest.TestCase):
+    """0.28: PikPak files fetched to the NAS by the bridge (0.9.0 /fetches)
+    are previewed there, and their manual LUT is saved beside that copy."""
+
+    SRC = "/mnt/pikpak/Scraped/ABC-1 X - T (2020)/ABC-1.mp4"
+
+    def setUp(self):
+        import importlib.util
+        import tempfile
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        spec = importlib.util.spec_from_file_location("jasna_batch_plugin", os.path.join(here, "jasna-batch.py"))
+        self.jb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.jb)
+        self.tmp = tempfile.mkdtemp(prefix="jb-nas-")
+        self.copy = os.path.join(self.tmp, "f-0123456789abcdef", "ABC-1.mp4")
+        os.makedirs(os.path.dirname(self.copy))
+        open(self.copy, "wb").close()
+        self.cfg = self.jb.Config({"presets": "LTX = --auto-lut --codec h264", "targetRoot": "/out",
+                                   "bridgeUrl": "one = http://a:1/jasna; two = http://b:1/jasna"}, {})
+        self.calls = []
+        self.fetches = [{"stash_source": self.SRC, "state": "ready", "path": self.copy, "total": 0}]
+        test = self
+
+        def batch_info(bridge):
+            return {"staging": {"enabled": True}} if bridge.name == "two" else {"staging": None}
+
+        def call(bridge, method, path, body=None, timeout=30):
+            test.calls.append((bridge.name, method, path, body))
+            if method == "GET" and path == "/fetches":
+                return {"enabled": True, "fetches": test.fetches}
+            if method == "POST" and path == "/fetches":
+                return {"fetch": {"stash_source": body["file_path"], "state": "queued", "total": 5 * 10**9}}
+            raise AssertionError(path)
+        self.patches = [unittest.mock.patch.object(self.jb.Bridge, "batch_info", batch_info),
+                        unittest.mock.patch.object(self.jb.Bridge, "call", call)]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        import shutil
+        for p in self.patches:
+            p.stop()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    class Stash:
+        def __init__(self, path):
+            self.path = path
+
+        def find_scene(self, sid, fragment=None):
+            return {"id": str(sid), "files": [{"path": self.path, "fingerprint": "abc"}]}
+
+    def test_a_ready_copy_is_found_on_the_staging_node(self):
+        path, why, rec = self.jb.nas_copy(self.cfg, self.SRC)
+        self.assertEqual((path, why), (self.copy, ""))
+        self.assertTrue(all(c[0] == "two" for c in self.calls))
+
+    def test_a_copy_under_way_says_so(self):
+        self.fetches[0].update(state="copying", path="")
+        path, why, rec = self.jb.nas_copy(self.cfg, self.SRC)
+        self.assertIsNone(path)
+        self.assertIn("copying", why)
+        self.assertEqual(rec["state"], "copying")
+
+    def test_fetch_posts_the_scenes_file_to_the_staging_node(self):
+        out = self.jb.fetch_mode(self.Stash(self.SRC), self.cfg, {"scene_id": "12"})
+        self.assertEqual(out["fetch"]["state"], "queued")
+        self.assertEqual(self.calls[-1], ("two", "POST", "/fetches", {"scene_id": "12", "file_path": self.SRC}))
+
+    def test_fetch_refuses_a_file_off_pikpak(self):
+        out = self.jb.fetch_mode(self.Stash("/storage/pool/x.mp4"), self.cfg, {"scene_id": "12"})
+        self.assertIn("not on PikPak", out["error"])
+
+    def test_preview_reads_the_nas_copy(self):
+        seen = {}
+
+        def fake_preview(L, source, preset, **kw):
+            seen["source"] = source
+            return {"frames": [], "colour": {}, "notes": []}
+        sys.modules.setdefault("jasna_batch_lut", unittest.mock.MagicMock())
+        with unittest.mock.patch.object(pv, "preview", fake_preview):
+            out = self.jb.preview_mode(self.Stash(self.SRC), self.cfg, {"scene_id": "12", "preset": "LTX"}, {})
+        self.assertEqual(seen["source"], self.copy)
+        self.assertEqual(out["nas_copy"], self.copy)
+        self.assertIn("NAS copy", out["notes"][0])
+
+    def test_preview_without_a_copy_reads_pikpak_and_names_the_fetch(self):
+        self.fetches[0].update(state="copying", path="")
+        seen = {}
+
+        def fake_preview(L, source, preset, **kw):
+            seen["source"] = source
+            return {"confirm": {"seeks": 6}}
+        sys.modules.setdefault("jasna_batch_lut", unittest.mock.MagicMock())
+        with unittest.mock.patch.object(pv, "preview", fake_preview):
+            out = self.jb.preview_mode(self.Stash(self.SRC), self.cfg, {"scene_id": "12", "preset": "LTX"}, {})
+        self.assertEqual(seen["source"], self.SRC)
+        self.assertEqual(out["fetch"]["state"], "copying")
+
+    def test_save_needs_a_nas_copy(self):
+        self.fetches.clear()
+        out = self.jb.lut_mode(self.Stash(self.SRC), self.cfg, {"scene_id": "12", "adjust": "{}"}, "lut_save")
+        self.assertIn("read-only: fetch it to the NAS first", out["error"])
+
+    def test_save_writes_beside_the_nas_copy(self):
+        seen = {}
+
+        def fake_save(L, source, adjust):
+            seen["source"] = source
+            return {"blend": 0.4}
+        sys.modules.setdefault("jasna_batch_lut", unittest.mock.MagicMock())
+        with unittest.mock.patch.object(pv, "save_manual", fake_save):
+            out = self.jb.lut_mode(self.Stash(self.SRC), self.cfg, {"scene_id": "12", "adjust": "{}"}, "lut_save")
+        self.assertEqual(seen["source"], self.copy, out)

@@ -1969,22 +1969,110 @@ def preview_mode(stash: StashInterface, cfg: Config, args: dict, server: dict) -
     L.log = lambda message: log.info(f"[lut] {message}")
     state_db = os.path.join(server.get("Dir") or "", "plugin-data", "color-cast", "state.sqlite") if server.get("Dir") else ""
     allow = str(args.get("allow_pikpak") or "").strip().lower() in ("1", "true", "yes")
+    # 0.28: a PikPak file fetched to the NAS (bridge 0.9.0) is read there,
+    # and its measurement and LUT sit beside that copy, where its job reads them
+    work, copy = source, None
+    if pv.is_pikpak(source):
+        work, _, copy = nas_copy(cfg, source)
+        work = work or source
     try:
         # jasna_batch_lut logs to stdout, which is this plugin's answer: keep it out
         with contextlib.redirect_stdout(sys.stderr):
-            out = pv.preview(L, source, preset, scene_id=sid, oshash=oshash, state_db=state_db, allow_pikpak=allow,
+            out = pv.preview(L, work, preset, scene_id=sid, oshash=oshash, state_db=state_db, allow_pikpak=allow,
                              adjust=args.get("adjust") or None)
     except (pv.PreviewError, L.LutError, OSError, ValueError) as err:
         return {"error": str(err), "path": source}
+    if work != source:
+        out["nas_copy"] = work
+        out["notes"] = [f"read from its NAS copy ({work}), not PikPak"] + list(out.get("notes") or [])
+    elif pv.is_pikpak(source):
+        out["fetch"] = copy        # the copy under way, if any (the Jasna tab offers a fetch)
     if "frames" in out:
         log.info(f"scene {sid}: preview of preset {preset.name!r}, {len(out['frames'])} frames ({out['colour']})")
     return out
 
 
-def lut_mode(stash: StashInterface, args: dict, mode: str) -> dict:
+# ---------------------------------------------------------------------------
+# NAS copies of PikPak sources (0.28, bridge 0.9.0 POST/GET /fetches)
+# ---------------------------------------------------------------------------
+
+NO_STAGING = "no bridge copies PikPak files to the NAS (it takes bridge 0.9.0 with batch.stage_dir set)"
+
+
+def staging_bridge(cfg: Config) -> Optional[Bridge]:
+    """The node that copies PikPak sources to the NAS: its /batch has staging."""
+    for node in cfg.nodes:
+        b = Bridge(node, cfg.bridge_token)
+        try:
+            if (b.batch_info() or {}).get("staging"):
+                return b
+        except BridgeError:
+            continue
+    return None
+
+
+def nas_copies(cfg: Config) -> Tuple[Optional[Bridge], List[dict], str]:
+    """(the staging node, every NAS copy it has, why there are none)."""
+    b = staging_bridge(cfg)
+    if b is None:
+        return None, [], NO_STAGING
+    try:
+        return b, b.call("GET", "/fetches", timeout=15).get("fetches") or [], ""
+    except BridgeError as err:
+        return b, [], f"{b.name}: {err}"
+
+
+def nas_copy(cfg: Config, source: str) -> Tuple[Optional[str], str, Optional[dict]]:
+    """(path of a complete NAS copy of this PikPak file the plugin can read,
+    else None; why not; the bridge's record of the copy, if any)."""
+    _, copies, err = nas_copies(cfg)
+    c = next((c for c in copies if c.get("stash_source") == source), None)
+    if c is None:
+        return None, err or "not fetched to the NAS", None
+    if c.get("state") != "ready" or not c.get("path"):
+        return None, f"its NAS copy is {c.get('state')}" + (f": {c['why']}" if c.get("why") else ""), c
+    if not os.path.isfile(c["path"]):
+        return None, f"its NAS copy {c['path']} is not visible on the Stash host", c
+    return c["path"], "", c
+
+
+def fetch_mode(stash: StashInterface, cfg: Config, args: dict) -> dict:
+    """jav-scout's Fetch to NAS: copy the scene's PikPak file to the NAS now.
+    Answers {"fetch": the bridge's record} or {"error"}."""
+    import jasna_batch_preview as pv
+    sid = str(args.get("scene_id") or "").strip()
+    if not sid.isdigit():
+        return {"error": "no scene_id"}
+    source = scene_primary_path(stash.find_scene(int(sid), fragment="id files { path }") or {})
+    if not source:
+        return {"error": f"scene {sid} has no file"}
+    if not pv.is_pikpak(source):
+        return {"error": f"{source} is not on PikPak: it is read where it is"}
+    b = staging_bridge(cfg)
+    if b is None:
+        return {"error": NO_STAGING}
+    try:
+        out = b.call("POST", "/fetches", {"scene_id": sid, "file_path": source}, timeout=30)
+    except BridgeError as err:
+        return {"error": f"{b.name}: {err}"}
+    f = out.get("fetch") or {}
+    log.info(f"scene {sid}: fetch to the NAS {f.get('state')} ({os.path.basename(source)}, "
+             f"{(f.get('total') or 0) / 1e9:.2f} GB)")
+    return {"fetch": f}
+
+
+def fetch_state_mode(cfg: Config) -> dict:
+    """Every NAS copy of a PikPak file the bridge has or is making, for the
+    Jasna tab's cards: {"enabled", "fetches": [...], "error"}."""
+    b, copies, err = nas_copies(cfg)
+    return {"enabled": b is not None, "fetches": copies, "error": err or None}
+
+
+def lut_mode(stash: StashInterface, cfg: Config, args: dict, mode: str) -> dict:
     """lut_save: the Jasna tab's adjustment ("adjust": blend, wb, black_fix,
     black_floor, skin_hue) as the scene's manual .lut.json, used by every job;
-    lut_reset: back to the measured values (0.22)."""
+    lut_reset: back to the measured values (0.22). A PikPak file (read-only)
+    keeps its .lut.json beside its NAS copy (0.28), which its job reads."""
     import jasna_batch_preview as pv
     sid = str(args.get("scene_id") or "").strip()
     if not sid.isdigit():
@@ -1993,6 +2081,12 @@ def lut_mode(stash: StashInterface, args: dict, mode: str) -> dict:
     source = scene_primary_path(scene or {})
     if not source:
         return {"error": f"scene {sid} has no file"}
+    if pv.is_pikpak(source):
+        copy, why, _ = nas_copy(cfg, source)
+        if not copy:
+            return {"error": f"{os.path.basename(source)} is on PikPak, which is read-only: fetch it to the NAS "
+                             f"first ({why})", "path": source}
+        source = copy
     try:
         import jasna_batch_lut as L
     except ImportError as err:
@@ -2038,9 +2132,13 @@ def main() -> None:
         elif cfg.mode == "check_presets":
             output = run.check_presets(str(args.get("presets") or "") if "presets" in args else None)
         elif cfg.mode in ("lut_save", "lut_reset"):
-            output = lut_mode(stash, args, cfg.mode)
+            output = lut_mode(stash, cfg, args, cfg.mode)
         elif cfg.mode == "preview":
             output = preview_mode(stash, cfg, args, payload.get("server_connection") or {})
+        elif cfg.mode == "fetch":
+            output = fetch_mode(stash, cfg, args)
+        elif cfg.mode == "fetch_state":
+            output = fetch_state_mode(cfg)
         else:
             raise SystemExit(f"Unknown task mode {cfg.mode!r}.")
     except SystemExit as exc:
