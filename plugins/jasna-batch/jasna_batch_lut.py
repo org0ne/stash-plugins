@@ -38,6 +38,16 @@ partial white balance before it was judged blind on 2026-12-13 (23 videos,
 cast fitted the verdicts best (skin redness made no difference; the weakest
 casts judged, warmth 0.13, wanted it too).
 
+Since 0.29.0 (2026-12-16) the rule is fitted to the 48 LUTs Scott set by hand
+in jav-scout's Jasna tab (12-13/12-14), which were consistently subtler than
+the rule: white balance 0.35 of the cast (was 0.55), MIGD at 0.75 of the
+ramp (BLEND_SCALE; was 1), and the black fix takes out 80 % of the lift
+(BLACK_SHARE: it corrects from 18 + 0.8 * (floor - 18), so the measured
+floor lands a little above video black), still from a floor of 29. Mean distance from the hand-set
+values: black 4.4 -> 2.8 levels, white balance 0.20 -> 0.15, blend 0.17 -> 0.14.
+A measured (not manual) sidecar is worked out again from its stored numbers
+under today's rule, so a rule change needs no new measurement.
+
 Next to the source it writes
 
   <stem>.lut.json   what was measured and the blend (always), and
@@ -87,11 +97,17 @@ METHOD = 2           # what measure() returns; records from an older method are 
 WARM_LO, WARM_HI = 0.06, 0.18
 WARM_MIN = 0.12      # weaker casts get no colour LUT at all
 SKIN_FULL, SKIN_NONE = 0.28, 0.30
-WB_STRENGTH = 0.55   # share of the measured cast the white balance takes out (blind A/B, 2026-12-13)
+WB_STRENGTH = 0.35   # share of the measured cast the white balance takes out (0.55 from the 12-13 blind A/B;
+                     # 0.35 fits the hand-set LUTs of 12-13/12-14 best)
+BLEND_SCALE = 0.75   # MIGD at its full ramp (fitted to the hand-set LUTs; was 1)
 WB_MAX = 1.0
 GAMMA = 2.2          # video-to-linear for the white balance gains
 BLACK_MIN = 29.0     # black floor (TV-range luma, as black_floor() reads it) from which blacks are corrected:
-                     # the A/B winners read >= 30.4, the 24-29 group <= 27.7 (raw Y reads ~1-2 higher)
+                     # the A/B winners read >= 30.4, the 24-29 group <= 27.7 (raw Y reads ~1-2 higher). By hand
+                     # (12-14) the gentler fix also went on at 27-28 (CRPD-222, IBW-079, ELO-138) but not TRX-02
+                     # (27.7); 27 fits those a hair better (2.6 vs 2.8 levels), the blind test keeps 29
+BLACK_SHARE = 0.8    # share of the lift (floor - BLACK_TARGET) taken out: the fix corrects from
+                     # BLACK_TARGET + BLACK_SHARE * (floor - BLACK_TARGET) (hand-set median 0.80)
 BLACK_TARGET = 18.0  # where the floor lands (IESP-390's clean master: 19)
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 SKIN_HUE_MAX = 15.0  # degrees either way for a manual "skin_hue"
@@ -277,15 +293,24 @@ def skin_hue_of(record: dict) -> float:
     return min(SKIN_HUE_MAX, max(-SKIN_HUE_MAX, deg))
 
 
+def black_fix_from(floor: Optional[float]) -> Optional[float]:
+    """Where the rule's black fix corrects from for a measured floor, or None
+    below BLACK_MIN: BLACK_SHARE of the lift comes out."""
+    if floor is None or float(floor) < BLACK_MIN:
+        return None
+    return round(BLACK_TARGET + BLACK_SHARE * (float(floor) - BLACK_TARGET), 2)
+
+
 def black_fix_floor(record: dict) -> Optional[float]:
-    """The floor to correct from, or None: a measured floor >= BLACK_MIN,
-    or a manual record's own "black_floor" when its "black_fix" is true."""
+    """The floor to correct from, or None: the rule's for a measured floor
+    (black_fix_from), or a manual record's own "black_floor" when its
+    "black_fix" is true."""
     floor = record.get("black_floor")
     if floor is None:
         return None
     if record.get("manual") and "black_fix" in record:
         return float(floor) if record["black_fix"] else None
-    return float(floor) if float(floor) >= BLACK_MIN else None
+    return black_fix_from(floor)
 
 
 # ---------------------------------------------------------------- measuring
@@ -300,7 +325,7 @@ def blend_for(warmth: float, skin: Optional[float]) -> float:
     k = ramp(warmth, WARM_LO, WARM_HI)
     if skin is not None:
         k *= ramp(skin, SKIN_NONE, SKIN_FULL)
-    return k
+    return k * BLEND_SCALE
 
 
 def bright_cast(rgb: np.ndarray, top: float = 0.10, max_sat: float = 0.5):
@@ -391,6 +416,25 @@ def sidecar_paths(source: str):
     return stem + ".lut.json", stem + ".lut.cube"
 
 
+def cutoffs() -> dict:
+    return {"warm_lo": WARM_LO, "warm_hi": WARM_HI, "warm_min": WARM_MIN, "skin_full": SKIN_FULL,
+            "skin_none": SKIN_NONE, "black_min": BLACK_MIN, "black_target": BLACK_TARGET,
+            "black_share": BLACK_SHARE, "wb_strength": WB_STRENGTH, "blend_scale": BLEND_SCALE}
+
+
+def refresh(record: dict) -> dict:
+    """A measured record's blend, white balance and black fix worked out
+    again from its stored numbers with today's rule (no new measurement).
+    Manual records are left alone."""
+    if record.get("manual") or record.get("warmth") is None:
+        return record
+    record["blend"] = round(blend_for(float(record["warmth"]), record.get("skin_rg")), 4)
+    record["wb"] = wb_for(record["warmth"])
+    record["black_fix"] = black_fix_from(record.get("black_floor")) is not None
+    record["cutoffs"] = cutoffs()
+    return record
+
+
 def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False) -> dict:
     """Make the source's LUT. Returns {"lut": path or None, "blend", "how"}."""
     if not os.path.exists(BASE_LUT):
@@ -408,6 +452,8 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
     current = record and (record.get("method") or 1) >= METHOD
     if record and (record.get("manual") or (current and not remeasure)):
         how = "manual" if record.get("manual") else "earlier measurement"
+        if not record.get("manual"):
+            refresh(record)
         log(f"using {os.path.basename(json_path)} ({how}): blend {float(record['blend']):.2f}"
             + (f", white balance {wb_of(record)[2]:.2f}" if wb_of(record) else "")
             + (f", black fix from {black_fix_floor(record):.0f}" if black_fix_floor(record) else "")
@@ -433,9 +479,7 @@ def run(source: str, fallback_dir: Optional[str] = None, remeasure: bool = False
             "source": os.path.basename(source), **{k: m[k] for k in ("size", "frames", "frames_measured")},
             "warmth": m["warmth"], "skin_rg": m["skin_rg"], "rg": m["rg"], "bg": m["bg"],
             "black_floor": m["black_floor"], "black_fix": m["black_fix"], "method": METHOD,
-            "cutoffs": {"warm_lo": WARM_LO, "warm_hi": WARM_HI, "warm_min": WARM_MIN, "skin_full": SKIN_FULL,
-                        "skin_none": SKIN_NONE, "black_min": BLACK_MIN, "black_target": BLACK_TARGET,
-                        "wb_strength": WB_STRENGTH},
+            "cutoffs": cutoffs(),
         }
     blend = max(0.0, float(record["blend"]))
 

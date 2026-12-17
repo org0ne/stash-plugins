@@ -197,7 +197,7 @@ def sidecar_from_color_cast(L, source: str, m: dict) -> dict:
         "source": os.path.basename(source), **{k: m.get(k) for k in ("size", "frames", "frames_measured")},
         "warmth": m["warmth"], "skin_rg": m.get("skin_rg"), "rg": m.get("rg"), "bg": m.get("bg"),
         "black_floor": m.get("black_floor"),
-        "black_fix": m.get("black_floor") is not None and m["black_floor"] >= L.BLACK_MIN,
+        "black_fix": _fix_from(L, m.get("black_floor")) is not None,
         "method": L.METHOD,
         "cutoffs": {"warm_lo": L.WARM_LO, "warm_hi": L.WARM_HI, "warm_min": L.WARM_MIN, "skin_full": L.SKIN_FULL,
                     "skin_none": L.SKIN_NONE, "black_min": L.BLACK_MIN, "black_target": L.BLACK_TARGET,
@@ -355,13 +355,25 @@ def auto_values(L, rec: dict) -> dict:
     "auto" block, else worked out from its numbers with today's cut-offs."""
     if rec.get("manual") and isinstance(rec.get("auto"), dict):
         a = rec["auto"]
+        # blocks saved before 0.29 hold the measured floor as "black_floor" (the rule corrected from it)
         return {"blend": a.get("blend"), "black_floor": a.get("black_floor"), "black_fix": bool(a.get("black_fix")),
+                "measured_floor": a.get("measured_floor", a.get("black_floor")),
                 "wb": a["wb"] if a.get("wb") is not None else _wb_rule(L, rec.get("warmth")), "skin_hue": 0.0}
     floor = rec.get("black_floor")
     blend = L.blend_for(rec["warmth"], rec.get("skin_rg")) if rec.get("warmth") is not None else rec.get("blend")
-    return {"blend": None if blend is None else round(float(blend), 4), "black_floor": floor,
-            "black_fix": floor is not None and float(floor) >= L.BLACK_MIN, "wb": _wb_rule(L, rec.get("warmth")),
-            "skin_hue": 0.0}
+    fix_from = _fix_from(L, floor)
+    return {"blend": None if blend is None else round(float(blend), 4),
+            "black_floor": fix_from if fix_from is not None else floor, "measured_floor": floor,
+            "black_fix": fix_from is not None, "wb": _wb_rule(L, rec.get("warmth")), "skin_hue": 0.0}
+
+
+def _fix_from(L, floor) -> Optional[float]:
+    """Where the rule's black fix corrects from (0.29: part of the lift), or None."""
+    if floor is None:
+        return None
+    if hasattr(L, "black_fix_from"):
+        return L.black_fix_from(floor)
+    return float(floor) if float(floor) >= L.BLACK_MIN else None
 
 
 def clean_adjust(adjust) -> Optional[dict]:
@@ -440,7 +452,7 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
                           warmth=rec.get("warmth"), skin_rg=rec.get("skin_rg"), manual=bool(rec.get("manual")))
             colour["auto"] = auto_values(L, rec) if rec else None
             colour["measured"] = {k: rec.get(k) for k in ("warmth", "skin_rg", "rg", "bg", "frames_measured", "size")}
-            colour["measured"]["black_floor"] = (colour["auto"] or {}).get("black_floor")
+            colour["measured"]["black_floor"] = (colour["auto"] or {}).get("measured_floor")
             rec_wb = L.wb_of(rec) if rec and hasattr(L, "wb_of") else None
             colour["wb"] = rec_wb[2] if rec_wb else 0.0
             skin_of = getattr(L, "skin_hue_of", lambda r: 0.0)
@@ -468,6 +480,7 @@ def preview(L, source: str, preset: core.Preset, *, scene_id: str = "", oshash: 
             colour["cutoffs"] = {"warm_lo": L.WARM_LO, "warm_hi": L.WARM_HI, "warm_min": L.WARM_MIN,
                                  "skin_full": L.SKIN_FULL, "skin_none": L.SKIN_NONE,
                                  "black_min": L.BLACK_MIN, "black_target": L.BLACK_TARGET,
+                                 "black_share": getattr(L, "BLACK_SHARE", 1.0), "blend_scale": getattr(L, "BLEND_SCALE", 1.0),
                                  "wb_strength": getattr(L, "WB_STRENGTH", 0.0), "gamma": getattr(L, "GAMMA", 2.2)}
             colour["blend_max"] = BLEND_MAX
             colour["wb_max"] = WB_MAX
@@ -562,11 +575,12 @@ def reset_auto(L, source: str) -> dict:
         return {"blend": rec.get("blend"), "how": "already automatic", "record": rec}
     auto = rec.pop("auto", None) or {}
     rec["manual"] = False
-    if auto.get("black_floor") is not None:
-        rec["black_floor"] = auto["black_floor"]
+    measured = auto.get("measured_floor", auto.get("black_floor"))
+    if measured is not None:
+        rec["black_floor"] = measured
     rec["blend"] = round(float(L.blend_for(rec["warmth"], rec.get("skin_rg"))), 4) if rec.get("warmth") is not None \
         else auto.get("blend", rec.get("blend"))
-    rec["black_fix"] = rec.get("black_floor") is not None and float(rec["black_floor"]) >= L.BLACK_MIN
+    rec["black_fix"] = _fix_from(L, rec.get("black_floor")) is not None
     rec["wb"] = _wb_rule(L, rec.get("warmth"))
     for k in ("manual_date", "manual_by", "skin_hue"):
         rec.pop(k, None)

@@ -312,9 +312,22 @@ class AdjustTest(unittest.TestCase):
         self.old_base, LUT.BASE_LUT = LUT.BASE_LUT, base
         self.addCleanup(setattr, LUT, "BASE_LUT", self.old_base)
         with open(LUT.sidecar_paths(self.src)[0], "w") as f:
-            json.dump({"blend": 0.5, "manual": False, "method": LUT.METHOD, "warmth": 0.15, "skin_rg": 0.2,
+            json.dump({"blend": round(LUT.blend_for(0.15, 0.2), 4), "manual": False, "method": LUT.METHOD, "warmth": 0.15, "skin_rg": 0.2,
                        "rg": 0.1, "bg": -0.05, "black_floor": 31.0, "black_fix": True, "frames_measured": 80}, f)
         self.auto = core.Preset("A", ["--auto-lut", "--sharpen", "0.1"])
+
+    def test_pre_029_manual_blocks_read_their_floor_as_measured(self):
+        path = LUT.sidecar_paths(self.src)[0]
+        rec = load(path)
+        rec.update(manual=True, blend=0.1, wb=0.1, black_fix=True, black_floor=27.0,
+                   auto={"blend": 0.5, "black_floor": 31.0, "black_fix": True, "wb": 0.55, "skin_hue": 0.0})
+        with open(path, "w") as f:
+            json.dump(rec, f)
+        self.assertEqual(pv.auto_values(LUT, rec)["measured_floor"], 31.0)
+        pv.reset_auto(LUT, self.src)
+        rec = load(path)
+        self.assertEqual((rec["black_floor"], rec["wb"]), (31.0, LUT.WB_STRENGTH))
+        self.assertEqual(LUT.black_fix_floor(rec), 28.4)
 
     def test_a_render_with_the_users_values_saves_nothing(self):
         before = load(LUT.sidecar_paths(self.src)[0])
@@ -340,18 +353,20 @@ class AdjustTest(unittest.TestCase):
         out = pv.save_manual(LUT, self.src, {"blend": 0.3, "black_fix": True, "black_floor": 40})
         rec = load(LUT.sidecar_paths(self.src)[0])
         self.assertEqual((rec["manual"], rec["blend"], rec["black_floor"], rec["black_fix"]), (True, 0.3, 40, True))
-        self.assertEqual(rec["auto"], {"blend": round(LUT.blend_for(0.15, 0.2), 4), "black_floor": 31.0, "black_fix": True,
-                                       "wb": LUT.WB_STRENGTH, "skin_hue": 0.0})
+        # 0.29: the rule corrects from 18 + 0.8 * (31 - 18) = 28.4; the measured floor is kept beside it
+        self.assertEqual(rec["auto"], {"blend": round(LUT.blend_for(0.15, 0.2), 4), "black_floor": 28.4, "measured_floor": 31.0,
+                                       "black_fix": True, "wb": LUT.WB_STRENGTH, "skin_hue": 0.0})
         self.assertEqual(rec["wb"], 0.0)                 # the adjustment had no white balance
         self.assertEqual(out["how"], "manual")
         self.assertTrue(os.path.exists(LUT.sidecar_paths(self.src)[1]))
         # a second save keeps the measured values, not the first save's
         pv.save_manual(LUT, self.src, {"blend": 0.0, "black_fix": False, "black_floor": None})
-        self.assertEqual(load(LUT.sidecar_paths(self.src)[0])["auto"]["black_floor"], 31.0)
+        self.assertEqual(load(LUT.sidecar_paths(self.src)[0])["auto"]["measured_floor"], 31.0)
         # and the preview shows what the job will use now
         prev = pv.preview(LUT, self.src, self.auto, frames=1)
         self.assertEqual(prev["colour"]["applied"]["source"], "manual")
-        self.assertEqual(prev["colour"]["auto"]["black_floor"], 31.0)
+        self.assertEqual(prev["colour"]["auto"]["black_floor"], 28.4)
+        self.assertEqual(prev["colour"]["measured"]["black_floor"], 31.0)
         pv.reset_auto(LUT, self.src)
         rec = load(LUT.sidecar_paths(self.src)[0])
         self.assertEqual((rec["manual"], rec["black_floor"], "auto" in rec), (False, 31.0, False))

@@ -430,6 +430,16 @@ blacks are left alone: in a blind test the fix won 9 of 9 videos at 30 and
 above but looked artificial on most at 24-29, mainly modern releases. MIGD-358
 itself moves blacks only 1-4 levels.
 
+**Subtler by default** (0.29). The rule above was fitted to the 48 LUTs set
+by hand in jav-scout's Jasna tab on 2026-12-13/14, which were consistently
+gentler: the white balance takes 35% of the cast out (was 55%), MIGD-358
+peaks at 0.75 (was 1), and the black fix takes 80% of the lift out: it
+corrects from 18 + 0.8 x (floor - 18), so a floor of 40 is treated as 35.6
+and lands near 21 rather than 18. It still starts at a floor of 29. A
+measured `.lut.json` is worked out again from its stored numbers under the
+current rule at every job and preview, so no video is read again; manual
+ones are used as they stand.
+
 **Skin hue** (0.27, manual only). Some old titles read "green" although their
 greys are neutral: the skin is yellow (hue 25-28 degrees, where most sit near
 20). A manual record's `"skin_hue"` turns skin-like hues that many degrees

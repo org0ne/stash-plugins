@@ -600,7 +600,7 @@ class LutBlend(unittest.TestCase):
         none = {"MEYD-057": (0.285, 0.312), "MIDA-817": (0.060, 0.303), "WANZ-322": (0.248, 0.304),
                 "XVSR-552": (0.300, 0.416), "IH-43": (0.061, 0.187)}
         for name, (w, s) in full.items():
-            self.assertEqual(lut.blend_for(w, s), 1.0, name)
+            self.assertEqual(lut.blend_for(w, s), lut.BLEND_SCALE, name)   # the full ramp (0.75 since 0.29)
         for name, (w, s) in none.items():
             self.assertLess(lut.blend_for(w, s), 0.02, name)
         self.assertGreater(lut.blend_for(0.240, 0.293), 0, "ONED-913")
@@ -609,19 +609,36 @@ class LutBlend(unittest.TestCase):
         # 2026-12-12: the weakest casts judged (warmth 0.13) wanted the LUT; nothing weaker was tested
         self.assertEqual(lut.blend_for(0.11, 0.25), 0.0)
         for code, w in (("AVGP-046", 0.129), ("SODAH-002", 0.130), ("ONEZ-292", 0.130)):
-            self.assertGreater(lut.blend_for(w, 0.25), 0.5, code)
+            self.assertGreater(lut.blend_for(w, 0.25), 0.5 * lut.BLEND_SCALE, code)
 
     def test_black_fix_threshold_matches_the_blind_test(self):
         # black_floor() readings, 2026-12-12: fix preferred / original preferred
         fixed = {"IESP-390": 30.4, "CSDX-004": 33.2, "SAP-014": 38.3, "MIDD-170": 50.3}
         left = {"ONEZ-292": 27.7, "KTRA-045": 27.4, "XVSR-907": 26.3, "TMCY-062": 22.4}
-        for code, f in fixed.items():
-            self.assertEqual(lut.black_fix_floor({"black_floor": f}), f, code)
+        for code, f in fixed.items():   # 0.29: 80 % of the lift, so it corrects from 18 + 0.8 * (f - 18)
+            self.assertAlmostEqual(lut.black_fix_floor({"black_floor": f}), 18 + 0.8 * (f - 18), places=2, msg=code)
         for code, f in left.items():
             self.assertIsNone(lut.black_fix_floor({"black_floor": f}), code)
         self.assertIsNone(lut.black_fix_floor({"blend": 1.0}))          # records from before 0.19
         self.assertIsNone(lut.black_fix_floor({"black_floor": 40, "manual": True, "black_fix": False}))
         self.assertEqual(lut.black_fix_floor({"black_floor": 26, "manual": True, "black_fix": True}), 26)
+
+    def test_rule_fits_the_hand_set_luts(self):
+        # 0.29 (12-16): Scott's hand-set Jasna-tab LUTs (12-13/12-14) were subtler than the rule
+        self.assertEqual((lut.WB_STRENGTH, lut.BLEND_SCALE, lut.BLACK_SHARE, lut.BLACK_MIN), (0.35, 0.75, 0.8, 29.0))
+        self.assertEqual(lut.black_fix_from(40.0), 35.6)          # SMA-271-like: 42.5 measured -> 33 set by hand
+        self.assertIsNone(lut.black_fix_from(28.9))
+        self.assertEqual(lut.wb_for(0.2), 0.35)
+        self.assertEqual(lut.wb_for(0.11), 0.0)
+
+    def test_measured_records_follow_todays_rule(self):
+        rec = {"manual": False, "warmth": 0.25, "skin_rg": 0.25, "black_floor": 40.0, "blend": 1.0, "wb": 0.55,
+               "black_fix": True}
+        lut.refresh(rec)
+        self.assertEqual((rec["blend"], rec["wb"], rec["black_fix"]), (0.75, 0.35, True))
+        self.assertEqual(rec["cutoffs"]["black_share"], 0.8)
+        hand = {"manual": True, "warmth": 0.25, "skin_rg": 0.25, "black_floor": 33.0, "blend": 0.2, "wb": 0.1}
+        self.assertEqual(lut.refresh(dict(hand)), hand)
 
     def test_black_curve(self):
         x = np.linspace(0, 1, 256)
