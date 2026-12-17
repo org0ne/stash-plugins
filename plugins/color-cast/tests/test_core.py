@@ -47,9 +47,9 @@ class Tags(unittest.TestCase):
         self.assertEqual(self.tags(ok(warmth=0.03, skin_rg=0.2)), set())
 
     def test_threshold(self):
-        mid = ok(warmth=0.13, skin_rg=0.2)      # blend 0.58
-        self.assertEqual(self.tags(mid, min_blend=0.6), set())
-        self.assertEqual(self.tags(mid, min_blend=0.5), {P + "warm cast"})
+        mid = ok(warmth=0.13, skin_rg=0.2)      # blend 0.58 x 0.75 (jasna-batch 0.29 BLEND_SCALE) = 0.44
+        self.assertEqual(self.tags(mid, min_blend=0.45), set())
+        self.assertEqual(self.tags(mid, min_blend=0.4), {P + "warm cast"})
 
     def test_orange_skin(self):
         r = ok(warmth=0.25, skin_rg=0.40)       # no MIGD: the white balance alone

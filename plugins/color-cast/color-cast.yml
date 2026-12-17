@@ -5,7 +5,7 @@ description: >-
   MIGD-358) and lifted, milky blacks ("Color: lifted blacks"), so they can be
   queued with an --auto-lut preset. Runs per library; PikPak paths are never
   read.
-version: 0.3.0
+version: 0.3.1
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/color-cast
 exec:
   - python
