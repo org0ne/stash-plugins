@@ -1,0 +1,443 @@
+// Watch: a Browse page in Stash for LTX releases from jav-scout's catalog
+// (jav-scout 0.142+ /api/watch/...). Rows of posters; a card opens a panel
+// with the release's metadata and LTX sources; Prepare fetches one to the NAS
+// and Stash scans it as a scene tagged "Watch: trial"; Play opens that scene.
+//
+// The page is a plugin route (/plugin/watch). The menu link is added as plain
+// DOM next to Stash's own links: patching MainNavBar.MenuItems runs on every
+// render and a shape mismatch there blanks the whole app (see hideLibrary).
+(function () {
+  "use strict";
+  const PLUGIN_ID = "watch";
+  const ROUTE = "/watch";             // not /plugin/watch: Stash serves /plugin/<id>/ itself (a 404 on reload)
+  const TAG = "Watch: trial";
+  const LAN_DEFAULT = "http://192.168.11.232:8790";
+  const RUNNING = ["fetching", "copying", "scanning"];
+  const POLL_MS = 5000;
+
+  const api = window.PluginApi;
+  if (!api || !api.React) {
+    console.log("[Watch] PluginApi missing: nothing to do");
+    return;
+  }
+  const React = api.React;
+  const h = React.createElement;
+  const { useState, useEffect, useCallback, useRef } = React;
+  const Router = api.libraries && api.libraries.ReactRouterDOM;
+
+  // --- settings and the jav-scout client
+
+  let SETTINGS = {};
+  let settingsRead = null;
+  function readSettings() {
+    if (!settingsRead) {
+      settingsRead = fetch("/graphql", {
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "{ configuration { plugins } }" }),
+      }).then((r) => r.json()).then((j) => {
+        const all = (j.data && j.data.configuration && j.data.configuration.plugins) || {};
+        SETTINGS = all[PLUGIN_ID] || {};
+      }).catch((e) => console.log("[Watch] reading settings failed: " + e.message));
+    }
+    return settingsRead;
+  }
+
+  function baseUrl() {
+    const https = window.location.protocol === "https:";
+    const v = ((https ? SETTINGS.httpsUrl : SETTINGS.lanUrl) || "").trim().replace(/\/+$/, "");
+    if (v) return v;
+    return https ? "" : LAN_DEFAULT;        // "" = same origin, /api/watch routed to jav-scout
+  }
+
+  async function scout(path, method) {
+    await readSettings();
+    const base = baseUrl();
+    const headers = {};
+    if ((SETTINGS.token || "").trim()) headers["X-Watch-Token"] = SETTINGS.token.trim();
+    let r;
+    try {
+      r = await fetch(base + "/api/watch" + path, { method: method || "GET", headers,
+                                                    credentials: base ? "omit" : "include" });
+    } catch (e) {
+      throw new Error(`can't reach jav-scout at ${base || window.location.origin + "/api/watch"} (${e.message})`);
+    }
+    let body = null;
+    try { body = await r.json(); } catch (e) { /* not JSON */ }
+    if (!r.ok || body === null) {
+      const why = body && (body.error || body.detail);
+      if (!body && !base) throw new Error("jav-scout isn't routed at " + window.location.origin +
+                                          "/api/watch (the tunnel needs that path; see the plugin's README)");
+      throw new Error(why || `jav-scout answered ${r.status}`);
+    }
+    return body;
+  }
+
+  async function gql(query, variables) {
+    const r = await fetch("/graphql", { method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) });
+    const j = await r.json();
+    if (j.errors) throw new Error(j.errors.map((e) => e.message).join("; "));
+    return j.data;
+  }
+
+  // --- small helpers
+
+  function size(n) {
+    if (!n) return "";
+    const g = n / 1073741824;
+    return g >= 1 ? g.toFixed(g >= 10 ? 0 : 1) + " GB" : Math.round(n / 1048576) + " MB";
+  }
+  function res(s) { return s ? String(s).replace(/^(\d+)$/, "$1p") : ""; }
+  const STATUS = { fetching: "Fetching", copying: "Copying", scanning: "Scanning", ready: "Ready",
+                   fetched: "Waiting", failed: "Failed" };
+  function statusWord(t) { return t ? STATUS[t.status] || t.status : ""; }
+  function percent(t) {
+    const m = t && t.message && t.message.match(/(\d+)%/);
+    return m ? m[1] + "%" : "";
+  }
+
+  function go(path) {
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+  }
+
+  // --- the poster card
+
+  function Poster(props) {
+    const it = props.item;
+    const t = it.trial;
+    const [broken, setBroken] = useState(false);
+    const badge = t ? h("span", { className: "wt-badge wt-" + t.status },
+                        statusWord(t) + (RUNNING.includes(t.status) && percent(t) ? " " + percent(t) : "")) : null;
+    const facts = [it.ltx && res(it.ltx.resolution), it.ltx && size(it.ltx.size)].filter(Boolean).join(" · ");
+    return h("button", { className: "wt-card", onClick: () => props.onOpen(it.code), title: it.title || it.code },
+      h("div", { className: "wt-poster" },
+        it.cover && !broken
+          ? h("img", { src: it.cover, loading: "lazy", alt: "", onError: () => setBroken(true) })
+          : h("div", { className: "wt-nocover" }, it.code),
+        badge,
+        it.owned ? h("span", { className: "wt-owned" }, "In Stash") : null,
+        facts ? h("span", { className: "wt-facts" }, facts) : null),
+      h("div", { className: "wt-code" }, it.code),
+      h("div", { className: "wt-title" }, it.title || ""));
+  }
+
+  function Row(props) {
+    const row = props.row;
+    const [items, setItems] = useState(null);       // null = the strip; a list = See all, in pages
+    const [page, setPage] = useState(1);
+    const [more, setMore] = useState(false);
+    const [busy, setBusy] = useState(false);
+
+    async function seeAll(p) {
+      setBusy(true);
+      try {
+        const d = await scout(`/rows/${row.key}?per=48&page=${p}`);
+        setItems((p === 1 ? [] : items || []).concat(d.items));
+        setMore(d.more);
+        setPage(p);
+      } catch (e) { props.onError(e.message); }
+      setBusy(false);
+    }
+    if (!row.items.length) return null;
+    const list = items || row.items;
+    return h("section", { className: "wt-row" },
+      h("div", { className: "wt-row-head" },
+        h("h3", null, row.title),
+        row.more && !items ? h("button", { className: "btn btn-sm btn-link", disabled: busy, onClick: () => seeAll(1) },
+                               "See all") : null,
+        items ? h("button", { className: "btn btn-sm btn-link", onClick: () => setItems(null) }, "Show less") : null),
+      h("div", { className: items || row.key === "search" ? "wt-grid" : "wt-strip" },
+        list.map((it) => h(Poster, { key: it.code, item: it, onOpen: props.onOpen }))),
+      items && more ? h("div", { className: "wt-more" },
+        h("button", { className: "btn btn-secondary", disabled: busy, onClick: () => seeAll(page + 1) },
+          busy ? "Loading…" : "More")) : null);
+  }
+
+  // --- the detail panel
+
+  function Detail(props) {
+    const code = props.code;
+    const [d, setD] = useState(null);
+    const [err, setErr] = useState("");
+    const [pick, setPick] = useState(null);
+    const [busy, setBusy] = useState("");
+
+    const load = useCallback(async () => {
+      try {
+        const x = await scout("/titles/" + encodeURIComponent(code));
+        setD(x);
+        setErr("");
+      } catch (e) { setErr(e.message); }
+    }, [code]);
+
+    useEffect(() => { load(); }, [load]);
+    useEffect(() => {                                   // follow a running trial
+      if (!d || !d.trial || !RUNNING.includes(d.trial.status)) return undefined;
+      const t = setTimeout(load, POLL_MS);
+      return () => clearTimeout(t);
+    }, [d, load]);
+    useEffect(() => {
+      const onKey = (e) => { if (e.key === "Escape") props.onClose(); };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, []);
+
+    async function act(what, path, method) {
+      setBusy(what);
+      try {
+        const r = await scout(path, method || "POST");
+        if (r && r.note) window.alert(r.note);
+        await load();
+        props.onChanged();
+      } catch (e) { setErr(e.message); }
+      setBusy("");
+    }
+
+    function drop() {
+      if (!window.confirm(`Drop ${code}? Its file on the NAS and its Stash scene are deleted.`)) return;
+      act("drop", `/trials/${encodeURIComponent(code)}/drop`);
+    }
+
+    let body;
+    if (!d) {
+      body = h("div", { className: "wt-pad" }, err ? h("div", { className: "alert alert-danger" }, err) : "Loading…");
+    } else {
+      const t = d.trial;
+      const chosen = pick || (d.sources[0] && d.sources[0].id);
+      const meta = [d.release_date, d.runtime ? d.runtime + " min" : "", d.studio].filter(Boolean).join(" · ");
+      const sources = d.sources.map((s) => h("label", { key: s.id, className: "wt-source" + (s.id === chosen ? " wt-on" : "") },
+        h("input", { type: "radio", name: "wt-src", checked: s.id === chosen, disabled: !!t,
+                     onChange: () => setPick(s.id) }),
+        h("span", { className: "wt-src-main" },
+          [res(s.resolution), size(s.size), s.seeders != null ? s.seeders + " seeders" : "", "via " + s.via]
+            .filter(Boolean).join(" · "),
+          s.stream_rip ? h("span", { className: "wt-warn" }, " streaming rip") : null,
+          s.no_seeders ? h("span", { className: "wt-warn" }, " no seeders") : null),
+        h("span", { className: "wt-src-label" }, s.label || s.source)));
+
+      let trialBox;
+      if (!t) {
+        trialBox = h("div", { className: "wt-actions" },
+          d.sources.length
+            ? h("button", { className: "btn btn-primary", disabled: !!busy,
+                            onClick: () => act("prepare", `/titles/${encodeURIComponent(code)}/prepare?link=${chosen}`) },
+                busy === "prepare" ? "Starting…" : "Prepare")
+            : h("span", { className: "text-muted" }, "No LTX source to prepare from."),
+          h("span", { className: "wt-hint" }, "Fetches it to the NAS and adds it to Stash, tagged " + TAG + "."));
+      } else {
+        const scene = t.scenes && t.scenes[0];
+        trialBox = h("div", null,
+          h("div", { className: "wt-trial wt-" + t.status },
+            h("strong", null, statusWord(t)), t.message ? " · " + t.message : ""),
+          h("div", { className: "wt-actions" },
+            t.status === "ready" && scene
+              ? (Router && Router.Link
+                  ? h(Router.Link, { className: "btn btn-primary", to: "/scenes/" + scene, onClick: props.onClose }, "Play")
+                  : h("a", { className: "btn btn-primary", href: "/scenes/" + scene }, "Play"))
+              : null,
+            t.status === "failed" || t.status === "fetched"
+              ? h("button", { className: "btn btn-secondary", disabled: !!busy,
+                              onClick: () => act("retry", `/trials/${encodeURIComponent(code)}/retry`) },
+                  busy === "retry" ? "Retrying…" : "Retry") : null,
+            t.status === "ready"
+              ? h("button", { className: "btn btn-secondary", disabled: true,
+                              title: "Keep comes with a later jav-scout version" }, "Keep") : null,
+            h("button", { className: "btn btn-danger", disabled: !!busy, onClick: drop },
+              busy === "drop" ? "Dropping…" : "Drop")));
+      }
+
+      body = h("div", null,
+        d.cover ? h("img", { className: "wt-hero", src: d.cover, alt: "" }) : null,
+        h("div", { className: "wt-pad" },
+          h("div", { className: "wt-dcode" }, d.code, d.owned ? h("span", { className: "wt-owned-inline" }, "In Stash") : null),
+          h("h2", { className: "wt-dtitle" }, d.title || d.code),
+          meta ? h("div", { className: "text-muted" }, meta) : null,
+          d.cast && d.cast.length ? h("div", { className: "wt-cast" }, d.cast.join(", ")) : null,
+          err ? h("div", { className: "alert alert-danger" }, err) : null,
+          trialBox,
+          d.sources.length ? h("div", { className: "wt-sources" },
+            h("h4", null, `LTX sources (${d.sources.length})`), sources) : null,
+          d.genres && d.genres.length ? h("div", { className: "wt-genres" },
+            d.genres.map((g) => h("span", { key: g, className: "wt-genre" }, g))) : null,
+          d.description ? h("p", { className: "wt-desc" }, d.description) : null,
+          d.meta !== "ok" ? h("p", { className: "text-muted wt-small" },
+            "No javinizer metadata yet: a Lookup in jav-scout fills it in.") : null));
+    }
+
+    return h("div", { className: "wt-overlay", onClick: (e) => { if (e.target === e.currentTarget) props.onClose(); } },
+      h("div", { className: "wt-panel", role: "dialog", "aria-label": code },
+        h("button", { className: "wt-close", onClick: props.onClose, "aria-label": "Close" }, "×"),
+        body));
+  }
+
+  // --- the page
+
+  function WatchPage() {
+    const [rows, setRows] = useState(null);
+    const [err, setErr] = useState("");
+    const [open, setOpen] = useState(null);
+    const [q, setQ] = useState("");
+    const [found, setFound] = useState(null);
+    const timer = useRef(null);
+
+    const load = useCallback(async () => {
+      try {
+        const d = await scout("/rows?limit=30");
+        setRows(d.rows);
+        setErr("");
+      } catch (e) { setErr(e.message); }
+    }, []);
+
+    useEffect(() => { load(); }, [load]);
+    useEffect(() => {                         // refresh while a trial is on its way
+      const running = (rows || []).some((r) => r.items.some((i) => i.trial && RUNNING.includes(i.trial.status)));
+      if (!running) return undefined;
+      const t = setTimeout(load, POLL_MS);
+      return () => clearTimeout(t);
+    }, [rows, load]);
+
+    function search(v) {
+      setQ(v);
+      clearTimeout(timer.current);
+      if (!v.trim()) { setFound(null); return; }
+      timer.current = setTimeout(async () => {
+        try {
+          const d = await scout(`/rows/available?q=${encodeURIComponent(v.trim())}&per=48&owned=all`);
+          setFound({ key: "search", title: `Found for “${v.trim()}”`, items: d.items, more: false });
+        } catch (e) { setErr(e.message); }
+      }, 350);
+    }
+
+    const shown = found ? [found] : (rows || []);
+    return h("div", { className: "wt-page" },
+      h("div", { className: "wt-top" },
+        h("h1", null, "Watch"),
+        h("input", { className: "form-control wt-search", type: "search", placeholder: "Search ID, title, cast…",
+                     value: q, onChange: (e) => search(e.target.value) }),
+        h("button", { className: "btn btn-secondary", onClick: load }, "Refresh")),
+      err ? h("div", { className: "alert alert-danger" }, err) : null,
+      !rows && !err ? h("div", { className: "wt-pad" }, "Loading…") : null,
+      found && !found.items.length ? h("div", { className: "text-muted wt-pad" },
+        "Nothing with an LTX copy matches. jav-scout knows only what its feeds and lookups found.") : null,
+      shown.map((r) => h(Row, { key: r.key, row: r, onOpen: setOpen, onError: setErr })),
+      open ? h(Detail, { code: open, onClose: () => setOpen(null), onChanged: load }) : null);
+  }
+
+  api.register.route(ROUTE, WatchPage);
+
+  // --- the menu link: a copy of Stash's own Scenes link, pointed here
+
+  function addNavLink() {
+    if (document.querySelector("[data-watch-nav]")) return;
+    const scenes = document.querySelector('nav .navbar-nav [data-rb-event-key="/scenes"]');
+    if (!scenes) return;
+    const link = scenes.cloneNode(true);
+    link.setAttribute("data-rb-event-key", ROUTE);
+    link.setAttribute("data-watch-nav", "1");
+    link.classList.remove("active");
+    const a = link.querySelector("a") || link;
+    a.setAttribute("href", ROUTE);
+    a.classList.remove("active");
+    const svg = a.querySelector("svg");
+    if (svg) {
+      svg.setAttribute("viewBox", "0 0 512 512");
+      svg.innerHTML = '<path fill="currentColor" d="M64 64C28.7 64 0 92.7 0 128v256c0 35.3 28.7 64 64 64h384c35.3 0 64-28.7 64-64V128c0-35.3-28.7-64-64-64H64zm136 112l144 80-144 80V176z"/>';
+    }
+    const label = a.querySelector("span") || a;
+    label.textContent = "Watch";
+    a.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      go(ROUTE);
+    });
+    scenes.parentNode.insertBefore(link, scenes.nextSibling);
+  }
+  new MutationObserver(() => { try { addNavLink(); } catch (e) { /* keep Stash working */ } })
+    .observe(document.body, { childList: true, subtree: true });
+
+  // --- on a trial's scene page: a strip saying so, with Drop and a link back
+
+  // one look per scene: {id, trial (or null), on (it is a trial's scene)}; the
+  // player changes the page all the time, so the strip is put back from this
+  let seen = null;
+
+  async function lookUp(id) {
+    let tags = [];
+    try {
+      const d = await gql("query($id: ID!) { findScene(id: $id) { tags { name } } }", { id });
+      tags = d.findScene ? d.findScene.tags.map((t) => t.name) : [];
+    } catch (e) { return { id, on: false, trial: null }; }
+    if (!tags.includes(TAG)) return { id, on: false, trial: null };
+    let trial = null;
+    try {
+      const d = await scout("/trials");
+      trial = d.trials.find((t) => (t.scenes || []).includes(id)) || null;
+    } catch (e) { /* jav-scout unreachable: the strip says what it can */ }
+    return { id, on: true, trial };
+  }
+
+  function putStrip(info) {
+    const host = document.querySelector(".scene-tabs, .scene-details, .detail-header");
+    if (!host || document.querySelector(".wt-scene-strip")) return;
+    const trial = info.trial;
+    const strip = document.createElement("div");
+    strip.className = "wt-scene-strip";
+    strip.dataset.scene = info.id;
+    const text = document.createElement("span");
+    text.innerHTML = "<strong>Watch trial</strong>";
+    text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") + " · not in your library yet"));
+    strip.appendChild(text);
+    const back = document.createElement("button");
+    back.className = "btn btn-sm btn-secondary";
+    back.textContent = "Back to Watch";
+    back.onclick = () => go(ROUTE);
+    strip.appendChild(back);
+    if (trial) {
+      const drop = document.createElement("button");
+      drop.className = "btn btn-sm btn-danger";
+      drop.textContent = "Drop";
+      drop.onclick = async () => {
+        if (!window.confirm(`Drop ${trial.code}? Its file on the NAS and this scene are deleted.`)) return;
+        drop.disabled = true;
+        try {
+          const r = await scout(`/trials/${encodeURIComponent(trial.code)}/drop`, "POST");
+          if (r.note) window.alert(r.note);
+          seen = null;
+          go(ROUTE);
+        } catch (e) { window.alert(e.message); drop.disabled = false; }
+      };
+      strip.appendChild(drop);
+    }
+    host.insertBefore(strip, host.firstChild);
+  }
+
+  let looking = null;
+  async function sceneStrip() {
+    const m = window.location.pathname.match(/^\/scenes\/(\d+)/);
+    const old = document.querySelector(".wt-scene-strip");
+    if (!m) { if (old) old.remove(); return; }
+    const id = m[1];
+    if (old && old.dataset.scene !== id) old.remove();
+    if (!seen || seen.id !== id) {
+      if (looking === id) return;
+      looking = id;
+      try { seen = await lookUp(id); } finally { looking = null; }
+    }
+    if (seen.on && seen.id === id && window.location.pathname.indexOf("/scenes/" + id) === 0) putStrip(seen);
+  }
+  let stripTimer = null;
+  function scheduleStrip() {
+    clearTimeout(stripTimer);
+    stripTimer = setTimeout(() => { sceneStrip().catch(() => {}); }, 300);
+  }
+  if (api.Event && api.Event.addEventListener) api.Event.addEventListener("stash:location", scheduleStrip);
+  new MutationObserver(() => {
+    const m = window.location.pathname.match(/^\/scenes\/(\d+)/);
+    if (!m) return;
+    // a new scene, or the strip of a trial's scene lost to a re-render: nothing is asked again
+    if (!seen || seen.id !== m[1] || (seen.on && !document.querySelector(".wt-scene-strip"))) scheduleStrip();
+  }).observe(document.body, { childList: true, subtree: true });
+
+  readSettings();
+})();

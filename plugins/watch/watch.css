@@ -1,0 +1,92 @@
+/* Watch: the Browse page (/watch), its detail panel, and the strip on a trial's scene page. */
+
+.wt-page { padding: 16px 20px 48px; max-width: 1800px; margin: 0 auto; }
+.wt-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.wt-top h1 { margin: 0 8px 0 0; font-size: 1.6rem; }
+.wt-search { flex: 1 1 220px; max-width: 420px; }
+/* the theme draws .form-control white with light text: give the search box the page's colours */
+.wt-page .wt-search, .wt-page .wt-search:focus { background: rgba(255, 255, 255, 0.08); color: inherit;
+                                               border-color: rgba(255, 255, 255, 0.2); }
+.wt-page .wt-search::placeholder { color: inherit; opacity: 0.55; }
+.wt-pad { padding: 12px 0; }
+
+.wt-row { margin: 18px 0 8px; }
+.wt-row-head { display: flex; align-items: baseline; gap: 8px; }
+.wt-row-head h3 { font-size: 1.15rem; margin: 0 0 8px; }
+
+/* one strip per row, scrolled sideways; See all turns it into a grid */
+.wt-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity;
+            -webkit-overflow-scrolling: touch; }
+.wt-strip .wt-card { flex: 0 0 150px; scroll-snap-align: start; }
+.wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
+.wt-more { text-align: center; margin: 12px 0; }
+
+.wt-card { background: none; border: 0; padding: 0; text-align: left; color: inherit; cursor: pointer; min-width: 0; }
+.wt-card:focus-visible { outline: 2px solid var(--primary, #137cbd); outline-offset: 3px; border-radius: 6px; }
+/* DMM covers are back + front side by side, the front on the right: a portrait crop shows the front */
+.wt-poster { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden;
+             background: rgba(255, 255, 255, 0.06); }
+.wt-poster img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; display: block;
+                 transition: transform 0.15s; }
+.wt-card:hover .wt-poster img { transform: scale(1.03); }
+.wt-nocover { display: flex; align-items: center; justify-content: center; height: 100%; font-weight: 600;
+              opacity: 0.6; padding: 8px; text-align: center; }
+.wt-code { font-weight: 600; font-size: 0.85rem; margin-top: 6px; }
+.wt-title { font-size: 0.8rem; opacity: 0.75; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden; }
+
+.wt-badge, .wt-owned, .wt-facts { position: absolute; font-size: 0.72rem; line-height: 1; padding: 4px 6px;
+                                   border-radius: 4px; background: rgba(0, 0, 0, 0.72); color: #fff; }
+.wt-badge { top: 6px; left: 6px; font-weight: 600; }
+.wt-owned { top: 6px; right: 6px; }
+.wt-facts { bottom: 6px; left: 6px; }
+.wt-badge.wt-ready { background: #2e7d32; }
+.wt-badge.wt-failed { background: #c62828; }
+.wt-badge.wt-fetched { background: #8d6e00; }
+.wt-badge.wt-fetching, .wt-badge.wt-copying, .wt-badge.wt-scanning { background: #1565c0; }
+
+/* the detail panel: a sheet over the page, full screen on a phone */
+.wt-overlay { position: fixed; inset: 0; z-index: 1050; background: rgba(0, 0, 0, 0.6); overflow-y: auto;
+              display: flex; justify-content: center; align-items: flex-start; padding: 32px 12px; }
+.wt-panel { position: relative; width: 100%; max-width: 760px; background: var(--card-bg, #30404d);
+            border-radius: 10px; overflow: hidden; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+.wt-panel .wt-pad { padding: 16px 20px 20px; }
+.wt-close { position: absolute; top: 8px; right: 10px; z-index: 2; border: 0; width: 36px; height: 36px;
+            border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 1.5rem; line-height: 1; }
+.wt-hero { width: 100%; display: block; max-height: 420px; object-fit: cover; }
+.wt-dcode { font-weight: 600; opacity: 0.8; }
+.wt-owned-inline { margin-left: 8px; font-size: 0.75rem; padding: 2px 6px; border-radius: 4px;
+                   background: rgba(255, 255, 255, 0.12); }
+.wt-dtitle { font-size: 1.25rem; margin: 4px 0 6px; }
+.wt-cast { margin-top: 4px; }
+.wt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+.wt-hint { font-size: 0.8rem; opacity: 0.7; }
+.wt-trial { margin-top: 14px; padding: 8px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.06);
+            font-size: 0.9rem; word-break: break-word; }
+.wt-trial.wt-failed { background: rgba(198, 40, 40, 0.25); }
+.wt-trial.wt-ready { background: rgba(46, 125, 50, 0.25); }
+.wt-sources h4 { font-size: 0.95rem; margin: 8px 0 6px; }
+.wt-source { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 6px 8px; margin: 0;
+             border-radius: 6px; cursor: pointer; }
+.wt-source.wt-on { background: rgba(255, 255, 255, 0.08); }
+.wt-source input { margin-top: 3px; }
+.wt-src-main { font-size: 0.9rem; }
+.wt-src-label { grid-column: 2; font-size: 0.75rem; opacity: 0.65; word-break: break-all; }
+.wt-warn { color: #ffb74d; }
+.wt-genres { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.wt-genre { font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.1); }
+.wt-desc { margin-top: 10px; font-size: 0.9rem; opacity: 0.85; }
+.wt-small { font-size: 0.8rem; }
+
+/* a trial's scene page */
+.wt-scene-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px;
+                  border-radius: 6px; background: rgba(21, 101, 192, 0.25); font-size: 0.9rem; }
+.wt-scene-strip > span { flex: 1 1 200px; }
+
+@media (max-width: 576px) {
+  .wt-page { padding: 10px 10px 40px; }
+  .wt-strip .wt-card { flex-basis: 118px; }
+  .wt-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .wt-overlay { padding: 0; }
+  .wt-panel { border-radius: 0; min-height: 100%; }
+}

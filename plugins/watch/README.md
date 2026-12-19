@@ -1,0 +1,67 @@
+# Watch
+
+A Browse page in Stash for LTX releases you don't have yet, served from
+[jav-scout](https://github.com/org0ne/jav-scout)'s Watch catalog (jav-scout
+0.144 or later). It is step 4 of the "Watch in Stash" design.
+
+**Watch** sits in the menu next to Scenes and opens `/watch`. Its rows:
+
+| Row | What it lists |
+| --- | --- |
+| Ready to watch | Trials Stash has scanned. Play opens the scene. |
+| Preparing | Trials on their way to the NAS, plus failed ones and those waiting for a Stash library. |
+| Available LTX | Feed releases with an LTX link that aren't in Stash, newest post first. |
+| Want LTX | IDs marked Want LTX in jav-scout. |
+
+Each row scrolls sideways; **See all** turns it into a grid that loads in
+pages. The search box looks through every release jav-scout knows that has an
+LTX link (ID, title, cast, other metadata), in Stash or not.
+
+A card opens a panel with the cover, metadata and the release's LTX sources,
+best first, the way Want LTX ranks them. Pick a source (the best is chosen
+for you) and press **Prepare**. jav-scout fetches it to
+`<staging>/watch/<PikPak|SABnzbd|JDownloader>/<ID>` on the NAS, Stash scans
+that folder, and the scene is tagged **Watch: trial**. The card follows the
+trial until it is ready, then shows **Play**.
+
+- **Retry** picks up a failed trial, or one that waited for its Stash library.
+- **Drop** deletes the trial: its file on the NAS, its Stash scene and any
+  PikPak download.
+- **Keep**, which files a trial into your library, comes with a later
+  jav-scout version. The button is shown but disabled until then.
+
+A trial's scene page has a strip saying it is a Watch trial, with **Back to
+Watch** and **Drop**.
+
+The page never scrapes. Covers and titles are what jav-scout already holds;
+a release without javinizer metadata says that a Lookup in jav-scout would
+fill it in.
+
+## Reaching jav-scout
+
+The page calls jav-scout's `/api/watch/...` from the browser.
+
+- **Stash over plain HTTP (on the LAN):** it calls jav-scout's own address,
+  setting **jav-scout URL (plain-HTTP Stash)**, default
+  `http://192.168.11.232:8790`. jav-scout answers CORS requests from Stash's
+  own addresses (0.144). The address must be in `ui.csp.connect-src` in
+  `watch.yml`.
+- **Stash over HTTPS (the tunnel domain):** a page on HTTPS can't call plain
+  HTTP. Route the path `/api/watch/` on the Stash hostname to jav-scout
+  (`http://192.168.11.232:8790`), the way `/jasna` reaches the bridge. Leave
+  **jav-scout URL (HTTPS Stash)** empty and the page uses that same-origin path.
+  Only `/api/watch/` goes to jav-scout; everything else stays with Stash.
+
+When the path is reachable from outside, set `WATCH_TOKEN` in jav-scout's
+`.env` and the same value in this plugin's **Watch token** setting. The page
+sends it as `X-Watch-Token`.
+
+## Notes
+
+- The page is at `/watch`, not `/plugin/watch`: Stash's server owns
+  `/plugin/<id>/` for plugin files, so a reload there would 404.
+- The menu link is a copy of Stash's own Scenes link, added to the page as
+  plain HTML. Patching `MainNavBar.MenuItems` runs on every render, and a
+  shape mismatch there blanks the whole app.
+- On a scene page the plugin asks Stash for the scene's tags once per scene,
+  not on every change the player makes to the page.

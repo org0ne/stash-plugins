@@ -1,0 +1,45 @@
+# Stash UI plugin: Watch. Filename (minus .yml) is the plugin id: watch.
+name: Watch
+description: >
+  A Browse page (Watch in the menu, /watch) for LTX releases from
+  jav-scout's catalog: poster rows of what is ready, being prepared,
+  available and wanted. Prepare fetches a release to the NAS and has Stash
+  scan it as a scene tagged "Watch: trial"; play it in Stash's own player,
+  then Drop it (Keep comes with a later jav-scout version). Needs jav-scout
+  0.144 or later.
+version: 0.1.0
+
+ui:
+  javascript:
+    - watch.js
+  css:
+    - watch.css
+  # A plain-HTTP Stash calls jav-scout's own LAN address (CORS, jav-scout
+  # 0.144). An HTTPS Stash can't call plain HTTP: it reaches jav-scout through
+  # a same-origin path (/api/watch/... routed to jav-scout), which 'self'
+  # covers. Add any other jav-scout address here and reload plugins.
+  csp:
+    connect-src:
+      - http://192.168.11.232:8790
+
+settings:
+  lanUrl:
+    displayName: jav-scout URL (plain-HTTP Stash)
+    description: >
+      Used when Stash is opened over plain HTTP (on the LAN). Default
+      http://192.168.11.232:8790. Its origin must be in this plugin's CSP
+      connect-src (watch.yml).
+    type: STRING
+  httpsUrl:
+    displayName: jav-scout URL (HTTPS Stash)
+    description: >
+      Used when Stash is opened over HTTPS. Leave EMPTY for the usual setup:
+      the same origin, with /api/watch/ routed to jav-scout by the reverse
+      proxy or tunnel. An https:// address of jav-scout also works (add its
+      origin to connect-src).
+    type: STRING
+  token:
+    displayName: Watch token
+    description: >
+      jav-scout's WATCH_TOKEN, when it is set (sent as X-Watch-Token).
+    type: STRING
