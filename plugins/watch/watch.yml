@@ -5,9 +5,10 @@ description: >
   jav-scout's catalog: poster rows of what is ready, being prepared,
   available and wanted. Prepare fetches a release to the NAS and has Stash
   scan it as a scene tagged "Watch: trial"; play it in Stash's own player,
-  then Drop it (Keep comes with a later jav-scout version). Needs jav-scout
-  0.144 or later.
-version: 0.1.0
+  then Drop it (Keep comes with a later jav-scout version). Watch now plays
+  a torrent straight from PikPak, without subtitles. Needs jav-scout 0.145
+  or later.
+version: 0.2.0
 
 ui:
   javascript:

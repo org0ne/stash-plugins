@@ -2,6 +2,8 @@
 // (jav-scout 0.142+ /api/watch/...). Rows of posters; a card opens a panel
 // with the release's metadata and LTX sources; Prepare fetches one to the NAS
 // and Stash scans it as a scene tagged "Watch: trial"; Play opens that scene.
+// Watch now (jav-scout 0.145) plays a torrent straight from PikPak, without
+// subtitles; Prepare on it later moves it to the NAS.
 //
 // The page is a plugin route (/plugin/watch). The menu link is added as plain
 // DOM next to Stash's own links: patching MainNavBar.MenuItems runs on every
@@ -90,7 +92,15 @@
   function res(s) { return s ? String(s).replace(/^(\d+)$/, "$1p") : ""; }
   const STATUS = { fetching: "Fetching", copying: "Copying", scanning: "Scanning", ready: "Ready",
                    fetched: "Waiting", failed: "Failed" };
-  function statusWord(t) { return t ? STATUS[t.status] || t.status : ""; }
+  function statusWord(t) {
+    if (!t) return "";
+    if (t.status === "ready" && t.mode === "now") return "Ready · PikPak";
+    return STATUS[t.status] || t.status;
+  }
+  function dropWhat(t) {
+    return t && t.mode === "now" ? "Its PikPak download and its Stash scene are deleted."
+                                 : "Its file on the NAS and its Stash scene are deleted.";
+  }
   function percent(t) {
     const m = t && t.message && t.message.match(/(\d+)%/);
     return m ? m[1] + "%" : "";
@@ -195,7 +205,7 @@
     }
 
     function drop() {
-      if (!window.confirm(`Drop ${code}? Its file on the NAS and its Stash scene are deleted.`)) return;
+      if (!window.confirm(`Drop ${code}? ${dropWhat(d && d.trial)}`)) return;
       act("drop", `/trials/${encodeURIComponent(code)}/drop`);
     }
 
@@ -216,17 +226,28 @@
           s.no_seeders ? h("span", { className: "wt-warn" }, " no seeders") : null),
         h("span", { className: "wt-src-label" }, s.label || s.source)));
 
+      const enc = encodeURIComponent(code);
+      const src = d.sources.find((s) => s.id === chosen);
+      const canNow = !!src && src.via === "PikPak";     // only a torrent plays from PikPak at once
       let trialBox;
       if (!t) {
-        trialBox = h("div", { className: "wt-actions" },
-          d.sources.length
-            ? h("button", { className: "btn btn-primary", disabled: !!busy,
-                            onClick: () => act("prepare", `/titles/${encodeURIComponent(code)}/prepare?link=${chosen}`) },
-                busy === "prepare" ? "Starting…" : "Prepare")
-            : h("span", { className: "text-muted" }, "No LTX source to prepare from."),
-          h("span", { className: "wt-hint" }, "Fetches it to the NAS and adds it to Stash, tagged " + TAG + "."));
+        trialBox = h("div", null,
+          h("div", { className: "wt-actions" },
+            d.sources.length
+              ? [h("button", { key: "now", className: "btn btn-primary", disabled: !!busy || !canNow,
+                               title: canNow ? "" : "Only a torrent source plays from PikPak at once",
+                               onClick: () => act("now", `/titles/${enc}/now?link=${chosen}`) },
+                   busy === "now" ? "Starting…" : "Watch now"),
+                 h("button", { key: "prep", className: "btn btn-secondary", disabled: !!busy,
+                               onClick: () => act("prepare", `/titles/${enc}/prepare?link=${chosen}`) },
+                   busy === "prepare" ? "Starting…" : "Prepare")]
+              : h("span", { className: "text-muted" }, "No LTX source to prepare from.")),
+          d.sources.length ? h("div", { className: "wt-hint" },
+            "Watch now plays it from PikPak in a minute or two, without subtitles. Prepare fetches it to the NAS " +
+            "for subtitles. Both add it to Stash, tagged " + TAG + ".") : null);
       } else {
         const scene = t.scenes && t.scenes[0];
+        const nowReady = t.mode === "now" && t.status === "ready";
         trialBox = h("div", null,
           h("div", { className: "wt-trial wt-" + t.status },
             h("strong", null, statusWord(t)), t.message ? " · " + t.message : ""),
@@ -240,7 +261,12 @@
               ? h("button", { className: "btn btn-secondary", disabled: !!busy,
                               onClick: () => act("retry", `/trials/${encodeURIComponent(code)}/retry`) },
                   busy === "retry" ? "Retrying…" : "Retry") : null,
-            t.status === "ready"
+            nowReady
+              ? h("button", { className: "btn btn-secondary", disabled: !!busy,
+                              title: "Copies it to the NAS (for subtitles) and deletes it from PikPak; the scene stays",
+                              onClick: () => act("prepare", `/titles/${enc}/prepare`) },
+                  busy === "prepare" ? "Starting…" : "Prepare") : null,
+            t.status === "ready" && !nowReady
               ? h("button", { className: "btn btn-secondary", disabled: true,
                               title: "Keep comes with a later jav-scout version" }, "Keep") : null,
             h("button", { className: "btn btn-danger", disabled: !!busy, onClick: drop },
@@ -386,7 +412,8 @@
     strip.dataset.scene = info.id;
     const text = document.createElement("span");
     text.innerHTML = "<strong>Watch trial</strong>";
-    text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") + " · not in your library yet"));
+    text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") +
+      (trial && trial.mode === "now" ? " · playing from PikPak, no subtitles" : "") + " · not in your library yet"));
     strip.appendChild(text);
     const back = document.createElement("button");
     back.className = "btn btn-sm btn-secondary";
@@ -398,7 +425,7 @@
       drop.className = "btn btn-sm btn-danger";
       drop.textContent = "Drop";
       drop.onclick = async () => {
-        if (!window.confirm(`Drop ${trial.code}? Its file on the NAS and this scene are deleted.`)) return;
+        if (!window.confirm(`Drop ${trial.code}? ${dropWhat(trial).replace("its Stash scene", "this scene")}`)) return;
         drop.disabled = true;
         try {
           const r = await scout(`/trials/${encodeURIComponent(trial.code)}/drop`, "POST");
