@@ -309,6 +309,26 @@ class JoinMode(unittest.TestCase):
         self.run_mode(stash, "unstage", folder=staging)
         self.assertFalse(os.path.exists(staging))
 
+    def test_an_ltx_copy_is_placed_under_a_reference_root_and_nowhere_else(self):
+        """0.8.0: jav-scout files a downloaded LTX copy in Jasna DL (a reference root)."""
+        ref = os.path.join(self.sorted, "Jasna DL")
+        job = os.path.join(self.root, "Downloads", "jav-scout", "usenet", "X-7-nz0123")
+        org = os.path.join(job, "organized", "X-7 Someone - [LTX] Title (2020-01-01)")
+        os.makedirs(org)
+        clip(os.path.join(org, "X-7_ltx_jasna-dl.mp4"))
+        stash = FakeStash(self.sorted, {})
+        settings = {"censoredRoots": self.censored, "referenceRoots": ref, "archiveRoot": self.trash,
+                    "logFile": os.path.join(self.root, "undo.jsonl")}
+
+        def place(target):
+            cfg = self.plugin.Config(settings, {"mode": "place", "source": org, "target": target})
+            return json.loads(self.plugin.Run(stash, cfg).place())
+        with self.assertRaises(SystemExit) as e:
+            place(os.path.join(self.root, "elsewhere", "X-7"))
+        self.assertIn("not under a censored or reference root", str(e.exception.code))
+        target = os.path.join(ref, "X-7 Someone - [LTX] Title (2020-01-01)")
+        self.assertEqual(place(target)["video"], os.path.join(target, "X-7_ltx_jasna-dl.mp4"))
+
     def test_parts_in_a_download_subfolder_join_into_the_job_folder(self):
         """JDownloader saves a file host's parts in <job>/<package>/; they join into <job>/joined."""
         job = os.path.join(self.root, "Downloads", "jav-scout", "filehosts", "X-6-uploadgig0123")

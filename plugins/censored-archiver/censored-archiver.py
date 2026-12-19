@@ -33,8 +33,8 @@ Invoked by Stash with a JSON payload on stdin:
   {"server_connection": {...}, "args": {"mode": "place", "source": "...", "target": "...",
    "extras_folder": "...", "extras_name": "X"}}
   (place: jav-scout's upgrade Accept with "join the parts"; the folder javinizer
-  organized in the staging folder moves to <target> under a censored root,
-  with the joined file's subtitles renamed after the video)
+  organized in the staging folder moves to <target> under a censored root, or
+  under a reference root for an LTX copy (0.8.0), with the joined file's subtitles renamed after the video)
   {"server_connection": {...}, "args": {"mode": "unstage", "folder": ".../usenet/X"}}
   (unstage: deletes a staging folder of jav-scout's, outside every library)
 
@@ -56,7 +56,7 @@ import censored_archiver_core as core
 import join_core as jc
 
 PLUGIN_ID = "censored-archiver"
-PLUGIN_VERSION = "0.7.0"
+PLUGIN_VERSION = "0.8.0"
 
 LOG_NAME = ".censored-archiver.jsonl"
 SCENE_FRAGMENT = "id code files { id path }"
@@ -445,7 +445,7 @@ class Run:
 
     def place(self) -> str:
         """Move the folder javinizer organized in a staging folder (`source`)
-        to `target` under a censored root, and the joined file's subtitles
+        to `target` under a censored root (or a reference root: an LTX copy), and the joined file's subtitles
         (<extras_name>.<lang>.srt... in `extras_folder`) in beside the video,
         renamed after it. Nothing is overwritten. Returns JSON {video, files}."""
         cfg, a = self.cfg, self.cfg.args
@@ -458,8 +458,9 @@ class Run:
         self._staging(source, "source")
         if extras:
             self._staging(extras, "extras_folder")
-        if not core.covering_root(target, cfg.censored_roots):
-            raise SystemExit(f"target {target} is not under a censored root")
+        # 0.8.0: or under a reference root, for an LTX copy jav-scout downloaded (Jasna DL)
+        if not core.covering_root(target, list(cfg.censored_roots) + list(cfg.reference_roots)):
+            raise SystemExit(f"target {target} is not under a censored or reference root")
         if not os.path.isdir(source):
             raise SystemExit(f"{source} is not there")
         videos = [n for n in sorted(os.listdir(source)) if core.is_video(n)]
