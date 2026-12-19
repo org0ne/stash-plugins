@@ -32,13 +32,20 @@ For each scene update:
 | --- | --- | --- |
 | jasna-batch | `Jasna-Batch Queue: <preset>` for each configured preset (also the pre-0.5.0 `Jasna: <preset>`) | **Queue tagged scenes**: one sweep covers every tagged scene, so a second sweep is not queued while one is still waiting |
 | whisperjavFleet | its *Trigger tag name* setting (default `WhisperJAV: Queue`) | **Queue Scene** with `scene_id` |
+| av1-compress | `AV1: queue` | **Queue tagged scenes** (one sweep) |
+| av1-compress | `AV1: restore` | **Restore tagged scenes** (one sweep) |
+
+For each new scene (`Scene.Create.Post`, since 0.2.0): if av1-compress's
+*Auto-queue new scenes* is on and the scene has a file under its *Roots*
+setting (or Roots is blank), it queues av1-compress **Queue new scene** with
+`scene_id`. While the switch is off, a new scene costs one in-process query.
 
 Each task checks the tag again before it acts, so a false match does
 nothing.
 
 ## Requirements
 
-- jasna-batch 0.12.0+ and WhisperJAV Fleet 0.4.0+. Those versions have no
+- jasna-batch 0.12.0+, WhisperJAV Fleet 0.4.0+, and av1-compress (any version). Those versions have no
   hook of their own. With older versions both their hook and this gate would
   run.
 - Disable this plugin and the trigger tags stop working: tagged scenes wait

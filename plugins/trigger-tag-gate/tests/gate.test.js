@@ -1,14 +1,14 @@
 // Logic tests for trigger-tag-gate.js with Stash globals mocked: node tests/gate.test.js
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const src = fs.readFileSync(require("path").join(__dirname, "..", "trigger-tag-gate.js"), "utf8");
-function run({ fields, tags, plugins, jobs = [], enabled = { "jasna-batch": true, whisperjavFleet: true }, type = "Scene.Update.Post" }) {
+function run({ fields, tags = [], files = [], plugins, jobs = [], enabled = { "jasna-batch": true, whisperjavFleet: true, "av1-compress": true }, type = "Scene.Update.Post" }) {
   const calls = [], logs = [];
   const ctx = {
     input: { Args: { hookContext: { id: 42, type, inputFields: fields } } },
     log: { Info: m => logs.push(m), Warn: m => logs.push("W " + m), Debug: m => logs.push("D " + m) },
     gql: { Do: (q, v) => {
       calls.push(q.trim().split(/[\s({]/)[0] || q.slice(0, 20));
-      if (q.includes("findScene")) return { findScene: { tags: tags.map(n => ({ name: n })) }, configuration: { plugins } };
+      if (q.includes("findScene")) return { findScene: { tags: tags.map(n => ({ name: n })), files: files.map(p => ({ path: p })) }, configuration: { plugins } };
       if (q.includes("jobQueue")) return { jobQueue: jobs, plugins: Object.entries(enabled).map(([id, e]) => ({ id, enabled: e })) };
       if (q.includes("runPluginTask")) { calls.push(["RUN", v.p, v.t, v.d, JSON.stringify(v.a)]); return {}; }
     } },
@@ -47,10 +47,33 @@ assert.equal(r.runs.length, 0); assert.ok(r.logs.some(l => l.startsWith("W ")));
 // 10 both triggers at once
 r = run({ fields: ["tag_ids"], tags: ["Jasna-Batch Queue: LTX", "WhisperJAV: Queue"], plugins });
 assert.equal(r.runs.length, 2);
-// 11 non-update hook types ignored
+// 11 scene create with av1-compress auto-queue off: one query, no run
 r = run({ fields: ["tag_ids"], tags: ["Jasna-Batch Queue: LTX"], plugins, type: "Scene.Create.Post" });
-assert.equal(r.calls.length, 0);
+assert.equal(r.calls.length, 1); assert.equal(r.runs.length, 0);
 // 12 jasna-batch with no presets configured: no jasna trigger
 r = run({ fields: ["tag_ids"], tags: ["Jasna-Batch Queue: LTX"], plugins: { whisperjavFleet: {} } });
 assert.equal(r.runs.length, 0);
-console.log("all 12 gate cases pass");
+// 13 AV1 tags
+r = run({ fields: ["tag_ids"], tags: ["AV1: queue"], plugins });
+assert.deepEqual(r.runs, [["RUN", "av1-compress", "Queue tagged scenes", "AV1 Compress: queue tagged scenes (trigger tag)", "{}"]]);
+r = run({ fields: ["tag_ids"], tags: ["av1: restore"], plugins });
+assert.deepEqual(r.runs.map(x => x[2]), ["Restore tagged scenes"]);
+r = run({ fields: ["tag_ids"], tags: ["AV1: compressed"], plugins });
+assert.equal(r.runs.length, 0);
+// 14 create, auto-queue on, roots set: only files under a root
+const DL = "/storage/pool/.pr0n/Sorted/Jasna DL";
+const av1 = Object.assign({}, plugins, { "av1-compress": { autoQueue: true, roots: DL + "/ , /x/y" } });
+r = run({ files: [DL + "/ABC-123 x/ABC-123.mp4"], plugins: av1, type: "Scene.Create.Post" });
+assert.deepEqual(r.runs, [["RUN", "av1-compress", "Queue new scene", "AV1 Compress: queue new scene 42", '{"scene_id":"42"}']]);
+r = run({ files: ["/storage/pool/.pr0n/Sorted/Jasna DLX/a.mp4"], plugins: av1, type: "Scene.Create.Post" });
+assert.equal(r.runs.length, 0);
+// 15 create, auto-queue on, roots blank: the task decides
+r = run({ files: ["/anywhere/a.mp4"], plugins: Object.assign({}, plugins, { "av1-compress": { autoQueue: true } }), type: "Scene.Create.Post" });
+assert.equal(r.runs.length, 1);
+// 16 create, plugin disabled: warn
+r = run({ files: [DL + "/a.mp4"], plugins: av1, type: "Scene.Create.Post", enabled: { "av1-compress": false } });
+assert.equal(r.runs.length, 0); assert.ok(r.logs.some(l => l.startsWith("W ")));
+// 17 other hook types ignored
+r = run({ tags: ["AV1: queue"], plugins, type: "Scene.Destroy.Post" });
+assert.equal(r.calls.length, 0);
+console.log("all 17 gate cases pass");
