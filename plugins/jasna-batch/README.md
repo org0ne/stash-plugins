@@ -258,17 +258,22 @@ versions, the form shows that one node's options.
   video*.
 - **Encoding** starts with a **skin-tuned AV1 (NVENC)** switch. It writes
   only Jasna's own flags: `--codec av1 --cq 38 --encoder-settings
-  preset=p7,multipass=fullres,aq-strength=5`, which the fields below it
-  then show. Other encoder settings stay. These are the settings picked in
-  an NVENC test (see `stash-jasna-notes/av1-nvenc-encoding for skin texture.md`). Jasna's
-  defaults already have spatial and temporal AQ, lookahead and B-frame
-  references, and AV1 comes out 10-bit; the switch adds the slowest preset,
-  a full-resolution second pass and gentler AQ, which keep skin texture.
+  preset=p7,multipass=fullres`, which the fields below it then show. Other
+  encoder settings stay. These are the settings picked in an NVENC test (see
+  `stash-jasna-notes/av1-nvenc-encoding for skin texture.md`). Jasna's
+  defaults already have temporal AQ, lookahead and B-frame references, and
+  AV1 comes out 10-bit; the switch adds the slowest preset and a
+  full-resolution second pass, which keep skin texture. Up to 0.29 it also
+  wrote `aq-strength=5`, which did nothing: Jasna passes `lookahead_level 1`,
+  and with it NVENC ignores spatial AQ. A blind A/B against real AQ
+  (`lookahead_level=0`) showed no visible preference, so the switch no longer
+  writes it, and turning the switch on or off removes a leftover
+  `aq-strength=5` (any other value stays).
   Jasna takes no bitrate target, so CQ 38 stands in for the 2.5 Mbps pick
   (about 2.6 Mbps on a 1080p test file); lower `--cq` gives more detail and
   bigger files. It needs an RTX 40-series or newer card: on an older one
   Jasna switches to the CPU encoder, which refuses `preset=p7` and
-  `multipass`. Switching it off removes the codec, the CQ and its three
+  `multipass`. Switching it off removes the codec, the CQ and its two
   settings. While it is on, the codec stays `av1` (switch it off to pick
   another), and the form never offers the `cpu` encoder next to NVENC-only
   settings (`preset=p1`…`p7`, `multipass`), whoever typed them. Preset

@@ -18,12 +18,16 @@
   const OPEN_GROUPS = ["Restoration", "Encoding"];
   // "Skin-tuned AV1": the NVENC settings picked in the 2026-11-29 test
   // (stash-jasna-notes/"av1-nvenc-encoding for skin texture.md"). Jasna's own NVENC defaults
-  // already carry spatial and temporal AQ, lookahead and B-frame references,
-  // and AV1 comes out 10-bit; the switch adds the slowest preset, a
-  // full-resolution second pass and AQ strength 5. Jasna takes no bitrate
-  // target, so CQ 38 stands in for the 2.5 Mbps pick (2.6 Mbps on the 1080p
-  // test file).
-  const SKIN_AV1 = { codec: "av1", cq: "38", settings: [["preset", "p7"], ["multipass", "fullres"], ["aq-strength", "5"]] };
+  // already carry temporal AQ, lookahead and B-frame references, and AV1 comes
+  // out 10-bit; the switch adds the slowest preset and a full-resolution second
+  // pass. Jasna takes no bitrate target, so CQ 38 stands in for the 2.5 Mbps
+  // pick (2.6 Mbps on the 1080p test file). No AQ setting: Jasna passes
+  // lookahead_level 1, and with it NVENC ignores spatial AQ entirely (2026-12-19),
+  // so aq-strength did nothing; a blind A/B against real AQ (lookahead_level=0)
+  // showed no visible preference.
+  const SKIN_AV1 = { codec: "av1", cq: "38", settings: [["preset", "p7"], ["multipass", "fullres"]] };
+  // What the switch wrote before 0.30.0; toggling it clears these leftovers.
+  const SKIN_AV1_LEGACY = [["aq-strength", "5"]];
 
   // ----- GraphQL -----
   async function gql(query, variables) {
@@ -226,7 +230,8 @@
     const pairs = parseEncoderSettings(p.values["--encoder-settings"]);
     if (pairs === null) return false;
     const ours = new Set(SKIN_AV1.settings.map(([k]) => k));
-    const kept = pairs.filter(([k]) => !ours.has(k));
+    const legacy = new Map(SKIN_AV1_LEGACY);
+    const kept = pairs.filter(([k, v]) => !ours.has(k) && legacy.get(k) !== v);
     if (on) {
       p.values["--codec"] = SKIN_AV1.codec;
       p.values["--cq"] = SKIN_AV1.cq;
@@ -547,7 +552,7 @@
       } });
       input.checked = on;
       const sets = "--codec " + SKIN_AV1.codec + " --cq " + SKIN_AV1.cq + " --encoder-settings " + formatEncoderSettings(SKIN_AV1.settings);
-      const help = "Sets " + sets + " (the fields below). NVENC's slowest preset with a full-resolution second pass and gentler AQ keeps skin texture; "
+      const help = "Sets " + sets + " (the fields below). NVENC's slowest preset with a full-resolution second pass keeps skin texture; "
         + "CQ " + SKIN_AV1.cq + " gave about 2.6 Mbps on a 1080p test file. Jasna takes no bitrate target: lower --cq for more detail and bigger files. "
         + "Needs an RTX 40-series or newer card; on an older one Jasna switches to the CPU encoder, which refuses these settings. Off removes them again.";
       const row = el("div", { class: "jbp-row jbp-row-check" + (on ? " jbp-set" : "") },
