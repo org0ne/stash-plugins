@@ -297,7 +297,8 @@ class Tasks:
     def status(self):
         _, st = self.worker.call("GET", "/status")
         counts = ", ".join(f"{k} {v}" for k, v in sorted((st.get("counts") or {}).items())) or "no jobs"
-        log(f"worker {st.get('version')} at {self.cfg.worker_url}: {'PAUSED, ' if st.get('paused') else ''}{counts}")
+        log(f"worker {st.get('version')} at {self.cfg.worker_url}: {'PAUSED, ' if st.get('paused') else ''}{counts}"
+            f"; live: {self.cfg.worker_url}/queue")
         if st.get("current"):
             log("now: " + core.describe_job(st["current"]))
         _, jobs = self.worker.call("GET", "/jobs?limit=30")

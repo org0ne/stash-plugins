@@ -13,6 +13,15 @@ Re-encodes scenes to AV1 on [av1-worker](https://github.com/org0ne/av1-worker), 
 - **The plugin** queues scenes, restores originals, purges the trash and reports the worker's status.
 - **Files that can't get small enough are skipped after about a minute.** A probe below the target that is already above the size limit ends the search. These are typically sources that are already compressed about as far as their content allows; many 60 fps files are like this.
 
+## Queue page
+
+The worker serves a live page at `<Worker URL>/queue` (av1-worker 0.2.0+), linked under the Worker URL setting. It shows:
+- the running file, with its stage, encode progress and ETA, and the quality probes so far;
+- the queue in run order;
+- finished jobs with their result or reason, and each job's log.
+
+Anyone on the LAN can view it. Pause, Resume, Cancel and Retry ask for the worker token once and remember it in that browser.
+
 ## Tags (under `AV1`)
 
 | Tag | Set by | Meaning |

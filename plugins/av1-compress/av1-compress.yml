@@ -6,12 +6,17 @@ description: >-
   worker's trash root until Purge. Tags under "AV1": compressed / skipped / failed
   (set by the worker), queue / restore (triggers) and restored. Triggers need
   trigger-tag-gate 0.2.0+.
-version: 0.1.0
+version: 0.2.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/av1-compress
 exec:
   - python
   - "{pluginDir}/av1-compress.py"
 interface: raw
+
+ui:
+  javascript:
+    # a link to the worker's queue page under the Worker URL setting
+    - av1-compress-ui.js
 
 # No hook here: trigger-tag-gate (in-process JS) runs "Queue tagged scenes" /
 # "Restore tagged scenes" for the AV1: queue / AV1: restore tags, and, while
@@ -21,7 +26,11 @@ interface: raw
 settings:
   workerUrl:
     displayName: Worker URL
-    description: av1-worker as reachable from the Stash server. Default http://192.168.11.92:8795.
+    description: >-
+      av1-worker as reachable from the Stash server (and from your browser, for
+      the queue page link below). Default http://192.168.11.92:8795. The
+      worker serves its queue at <this>/queue: running job, queue, results and
+      logs, with Pause / Cancel / Retry (needs av1-worker 0.2.0).
     type: STRING
   workerToken:
     displayName: Worker token
@@ -85,7 +94,7 @@ tasks:
     defaultArgs:
       mode: check
   - name: Status
-    description: Log the worker's queue, the running job and the last 30 results.
+    description: Log the worker's queue, the running job and the last 30 results (the queue page shows the same, live).
     defaultArgs:
       mode: status
   - name: Queue highest-bitrate scenes (dry run)
