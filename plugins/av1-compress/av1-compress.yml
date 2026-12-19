@@ -1,0 +1,153 @@
+name: AV1 Compress
+description: >-
+  Re-encodes scenes to AV1 on av1-worker (an Intel Arc GPU, github.com/org0ne/av1-worker)
+  at a target VMAF, and swaps the file in place only when the result is clearly
+  smaller. The scene keeps its id, path and metadata; the original goes to the
+  worker's trash root until Purge. Tags under "AV1": compressed / skipped / failed
+  (set by the worker), queue / restore (triggers) and restored. Triggers need
+  trigger-tag-gate 0.2.0+.
+version: 0.1.0
+url: https://github.com/org0ne/stash-plugins/tree/main/plugins/av1-compress
+exec:
+  - python
+  - "{pluginDir}/av1-compress.py"
+interface: raw
+
+# No hook here: trigger-tag-gate (in-process JS) runs "Queue tagged scenes" /
+# "Restore tagged scenes" for the AV1: queue / AV1: restore tags, and, while
+# "Auto-queue new scenes" is on, "Queue new scene" for each scene Stash
+# creates under the roots.
+
+settings:
+  workerUrl:
+    displayName: Worker URL
+    description: av1-worker as reachable from the Stash server. Default http://192.168.11.92:8795.
+    type: STRING
+  workerToken:
+    displayName: Worker token
+    description: The worker's [server] token (worker.toml).
+    type: STRING
+  targetVmaf:
+    displayName: Target VMAF
+    description: >-
+      Quality each encode must reach, measured against the original on samples
+      and checked again on the finished file. Default 97.5 (blind tests: 95 was
+      visible, 97.5 only when zoomed in, 98.5 transparent). Recorded with every
+      job; changing it affects new jobs only.
+    type: STRING
+  maxSizeRatio:
+    displayName: Maximum size
+    description: >-
+      Replace a file only when its AV1 video comes out at most this share of
+      the original's video: 0.75 (or 75%) by default. Files that can't reach
+      the target VMAF that small are skipped and tagged "AV1: skipped".
+    type: STRING
+  skipFpsAbove:
+    displayName: Skip above fps
+    description: >-
+      Skip files above this frame rate without trying. 0 or blank (default):
+      off; the search's early exit already skips files that can't get small
+      enough after about a minute.
+    type: NUMBER
+  autoQueue:
+    displayName: Auto-queue new scenes
+    description: >-
+      Queue every scene Stash creates with a file under the roots (the worker
+      waits until the file has stopped changing). Off by default: until it is
+      on, only the tasks and the "AV1: queue" tag queue anything.
+    type: BOOLEAN
+  batchSize:
+    displayName: Batch size
+    description: Scenes "Queue highest-bitrate scenes" queues. Default 10.
+    type: NUMBER
+  purgeMinAgeDays:
+    displayName: Purge minimum age (days)
+    description: >-
+      Purge deletes only originals swapped at least this many days ago, so
+      recent ones can still be checked and restored. Default 7; 0 purges all.
+    type: NUMBER
+  roots:
+    displayName: Roots
+    description: >-
+      Folders whose scenes are compressed, comma separated. Blank (default):
+      the worker's own roots ([paths] roots in worker.toml). Set it only to
+      narrow them; auto-queue matches new scenes against it without asking the
+      worker (when blank, each new scene starts the plugin to check).
+    type: STRING
+
+tasks:
+  - name: Check settings
+    description: >-
+      Reach the worker and check its token, ffmpeg (av1_qsv, libvmaf) and GPU;
+      check that every root is inside a Stash library (and whether the trash
+      root is one too), that trigger-tag-gate is enabled; create the AV1
+      tags; count eligible scenes.
+    defaultArgs:
+      mode: check
+  - name: Status
+    description: Log the worker's queue, the running job and the last 30 results.
+    defaultArgs:
+      mode: status
+  - name: Queue highest-bitrate scenes (dry run)
+    description: Log which eligible scenes "Queue highest-bitrate scenes" would queue.
+    defaultArgs:
+      mode: queue_top
+      dry_run: true
+  - name: Queue highest-bitrate scenes
+    description: >-
+      Queue the Batch size eligible scenes with the highest video bitrate.
+      Eligible: a file under the roots, no AV1 tag, not AV1 already.
+    defaultArgs:
+      mode: queue_top
+  - name: Queue all eligible scenes (dry run)
+    description: Log every scene "Queue all eligible scenes" would queue.
+    defaultArgs:
+      mode: queue_eligible
+      dry_run: true
+  - name: Queue all eligible scenes
+    description: Queue every eligible scene, highest bitrate first.
+    defaultArgs:
+      mode: queue_eligible
+  - name: Queue tagged scenes
+    description: >-
+      Queue every scene tagged "AV1: queue", even one already skipped, failed
+      or compressed, and remove the tag. trigger-tag-gate runs this when the
+      tag is added.
+    defaultArgs:
+      mode: queue_tagged
+  - name: Restore tagged scenes (dry run)
+    description: Log which originals "Restore tagged scenes" would put back.
+    defaultArgs:
+      mode: restore_tagged
+      dry_run: true
+  - name: Restore tagged scenes
+    description: >-
+      For every scene tagged "AV1: restore": put the original back from the
+      trash root (the AV1 file goes there instead), rescan, and swap the tags
+      for "AV1: restored", which keeps the scene out of later runs.
+      trigger-tag-gate runs this when the tag is added.
+    defaultArgs:
+      mode: restore_tagged
+  - name: Purge originals (dry run)
+    description: Log which originals in the trash root Purge would delete and the space freed.
+    defaultArgs:
+      mode: purge
+      dry_run: true
+  - name: Purge originals
+    description: >-
+      Delete the originals of compressed scenes from the trash root, if they
+      were swapped at least Purge minimum age days ago. Only files the worker's
+      undo log names are touched. A purged scene can no longer be restored.
+    defaultArgs:
+      mode: purge
+  - name: Pause worker
+    description: The running job finishes; nothing new starts.
+    defaultArgs:
+      mode: pause
+  - name: Resume worker
+    defaultArgs:
+      mode: resume
+  - name: Queue new scene
+    description: Used by trigger-tag-gate's new-scene hook (needs a scene_id). Does nothing while Auto-queue is off.
+    defaultArgs:
+      mode: queue_scene

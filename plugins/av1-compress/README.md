@@ -1,0 +1,74 @@
+# AV1 Compress
+
+Re-encodes scenes to AV1 on [av1-worker](https://github.com/org0ne/av1-worker), which runs an Intel Arc GPU (`av1_qsv`). Each file gets the lowest bitrate that still reaches a **target VMAF** against the original (97.5 by default; adjustable). The file is replaced only when the result is clearly smaller. The scene keeps its id, path, filename and metadata.
+
+## How it works
+
+- **The worker does the encoding.** For each file it:
+  1. Searches for a quality setting on short samples.
+  2. Encodes the whole file.
+  3. Verifies the result: streams, frame count, a full decode, and VMAF on fresh samples.
+  4. Swaps the new file in place, moving the original into its trash root (`z_trash/<library folder>/<same path>`).
+  5. Rescans the scene in Stash and tags it `AV1: compressed`, `AV1: skipped` (with a reason in its log) or `AV1: failed`.
+- **The plugin** queues scenes, restores originals, purges the trash and reports the worker's status.
+- **Files that can't get small enough are skipped after about a minute.** A probe below the target that is already above the size limit ends the search. These are typically sources that are already compressed about as far as their content allows; many 60 fps files are like this.
+
+## Tags (under `AV1`)
+
+| Tag | Set by | Meaning |
+|---|---|---|
+| `AV1: compressed` | worker | file replaced; original in the trash root until Purge |
+| `AV1: skipped` | worker | not worth it (can't reach the target below the size limit), or already AV1 |
+| `AV1: failed` | worker | error or failed verification; the original was never touched |
+| `AV1: queue` | you | queue this scene (even one skipped, failed or compressed before) |
+| `AV1: restore` | you | put the original back |
+| `AV1: restored` | plugin | original back; the scene is left out of later runs |
+
+Any `AV1: ...` tag keeps a scene out of the "eligible" set.
+
+## Triggers
+
+These need [trigger-tag-gate](../trigger-tag-gate) 0.2.0+, which runs inside Stash, so bulk edits and scans don't start Python per scene.
+
+- **Tags:** adding `AV1: queue` or `AV1: restore` runs "Queue tagged scenes" or "Restore tagged scenes".
+- **Auto-queue new scenes** (setting, off by default): every scene Stash creates under the roots is queued. The worker waits until the file has stopped changing.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| Worker URL | `http://192.168.11.92:8795` | |
+| Worker token | | the worker's `[server] token` |
+| Target VMAF | 97.5 | sent with each job and recorded in its result |
+| Maximum size | 0.75 | `0.75` or `75%` of the original's video |
+| Skip above fps | off | |
+| Auto-queue new scenes | off | |
+| Batch size | 10 | for "Queue highest-bitrate scenes" |
+| Purge minimum age (days) | 7 | |
+| Roots | the worker's | narrow only |
+
+## Tasks
+
+- **Check settings:**
+  - Worker reachable, token accepted, tools present.
+  - Roots inside a library. If the trash root is a library too, the originals show up there as scenes of their own once it's scanned. That's handy for comparing, and after a Purge, Stash's Clean task removes them.
+  - trigger-tag-gate enabled.
+  - Creates the tags and counts the eligible scenes.
+- **Status:** the worker's queue and its last 30 results.
+- **Queue highest-bitrate scenes** (with a dry run): the first batch, to check by eye.
+- **Queue all eligible scenes** (with a dry run).
+- **Queue tagged scenes**, **Restore tagged scenes** (with a dry run).
+- **Purge originals** (with a dry run): deletes trashed originals older than the minimum age. Only files the worker's undo log names are touched. A purged scene can't be restored.
+- **Pause worker**, **Resume worker.**
+
+## Rollout
+
+1. Run "Check settings", then "Queue highest-bitrate scenes (dry run)", then "Queue highest-bitrate scenes".
+2. Compare the results by eye against the originals in the trash root. To undo one, tag it `AV1: restore`.
+3. Then run "Queue all eligible scenes" and turn on "Auto-queue new scenes".
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests
+```
