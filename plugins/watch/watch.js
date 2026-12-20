@@ -160,31 +160,86 @@
       h("div", { className: "wt-title" }, it.title || ""));
   }
 
+  const ROW_PER = 48;
+  // cards of several pages as one list: a card that moved between pages while they loaded shows once
+  function unique(items) {
+    const seen = new Set();
+    return items.filter((i) => !seen.has(i.code) && seen.add(i.code));
+  }
+  function running(items) { return (items || []).some((i) => i.trial && RUNNING.includes(i.trial.status)); }
+
+  // A row: its strip, or (See all) its grid in pages. An open grid stays as fresh as the strips: every
+  // refresh of the page (`tick`: an action, Refresh, a timed refresh) reloads the pages it has, and while
+  // one of its cards has a trial on its way it reloads by itself. Only the latest request's answer shows.
   function Row(props) {
     const row = props.row;
     const [items, setItems] = useState(null);       // null = the strip; a list = See all, in pages
     const [page, setPage] = useState(1);
     const [more, setMore] = useState(false);
     const [busy, setBusy] = useState(false);
+    const seq = useRef(0);
+    const open = useRef(null);                      // { page, items } of the open grid, for the reloads
+    open.current = items ? { page, items } : null;
 
+    async function fetchPage(p) { return scout(`/rows/${row.key}?per=${ROW_PER}&page=${p}`); }
     async function seeAll(p) {
+      const mine = ++seq.current;
       setBusy(true);
       try {
-        const d = await scout(`/rows/${row.key}?per=48&page=${p}`);
-        setItems((p === 1 ? [] : items || []).concat(d.items));
+        const d = await fetchPage(p);
+        if (mine !== seq.current) return;           // Show less, or a reload, came after: stale
+        setItems(unique((p === 1 ? [] : (open.current && open.current.items) || []).concat(d.items)));
         setMore(d.more);
         setPage(p);
-      } catch (e) { props.onError(e.message); }
-      setBusy(false);
+      } catch (e) {
+        if (mine === seq.current) props.onError(e.message);
+      } finally {
+        if (mine === seq.current) setBusy(false);
+      }
     }
-    if (!row.items.length) return null;
+    // the open grid's pages 1..page again, quietly (no Loading…), replacing the list in one go
+    async function reload() {
+      const cur = open.current;
+      if (!cur) return;
+      const mine = ++seq.current;
+      try {
+        let list = [], more = false, p = 1;
+        for (; p <= cur.page; p++) {
+          const d = await fetchPage(p);
+          if (mine !== seq.current) return;
+          list = list.concat(d.items);
+          more = d.more;
+          if (!more) break;
+        }
+        if (mine !== seq.current || !open.current) return;
+        setItems(unique(list));
+        setMore(more);
+        setPage(Math.min(cur.page, p));           // the row shrank: fewer pages now
+      } catch (e) {
+        if (mine === seq.current) props.onError(e.message);
+      } finally {
+        if (mine === seq.current) setBusy(false);
+      }
+    }
+    function showLess() { seq.current++; setBusy(false); setItems(null); setPage(1); setMore(false); }
+
+    useEffect(() => { if (props.tick) reload(); }, [props.tick]);
+    useEffect(() => {                               // a trial on its way in the open grid: reload it
+      if (!items || !running(items)) return undefined;
+      const t = setTimeout(reload, POLL_MS);
+      return () => clearTimeout(t);
+    }, [items]);
+    useEffect(() => () => { seq.current++; }, []);
+
+    if (!row.items.length && !(items && items.length)) return null;
     const list = items || row.items;
     return h("section", { className: "wt-row" },
       h("div", { className: "wt-row-head" },
-        h("h3", null, row.title),
+        h("h3", null, row.title, items ? h("span", { className: "wt-row-count" },
+          ` ${items.length}${more ? "+" : ""}`) : null),
         row.more && !items ? h("button", { className: "btn btn-sm btn-link", disabled: busy, onClick: () => seeAll(1) },
-                               "See all") : null,
-        items ? h("button", { className: "btn btn-sm btn-link", onClick: () => setItems(null) }, "Show less") : null),
+                               busy ? "Loading…" : "See all") : null,
+        items ? h("button", { className: "btn btn-sm btn-link", onClick: showLess }, "Show less") : null),
       h("div", { className: items || row.key === "search" ? "wt-grid" : "wt-strip" },
         list.map((it) => h(Poster, { key: it.code, item: it, onOpen: props.onOpen }))),
       items && more ? h("div", { className: "wt-more" },
@@ -568,8 +623,10 @@
       timer.current = setTimeout(() => runSearch(term, 1, false), 350);
     }
     // the rows and the search shown, both fresh (after an action, on Refresh, while a trial runs)
+    const [tick, setTick] = useState(0);      // every refresh: open See all grids reload their pages too
     const refresh = useCallback(() => {
       load();
+      setTick((k) => k + 1);
       const cur = foundRef.current;
       if (cur && !cur.stale && !inFlight.current) runSearch(cur.q, cur.page, false);
     }, [load]);
@@ -577,9 +634,7 @@
     useEffect(() => { load(); }, [load]);
     useEffect(() => () => { clearTimeout(timer.current); seq.current++; }, []);
     useEffect(() => {                         // refresh while a trial is on its way, in the rows or the search
-      const busy = (items) => (items || []).some((i) => i.trial && RUNNING.includes(i.trial.status));
-      const running = (rows || []).some((r) => busy(r.items)) || (found && busy(found.items));
-      if (!running) return undefined;
+      if (!((rows || []).some((r) => running(r.items)) || (found && running(found.items)))) return undefined;
       const t = setTimeout(refresh, POLL_MS);
       return () => clearTimeout(t);
     }, [rows, found, refresh]);
@@ -605,7 +660,8 @@
       found && !found.stale && !found.items.length ? h("div", { className: "text-muted wt-pad" },
         "Nothing with an LTX copy matches. jav-scout knows only what its feeds and lookups found.") : null,
       h("div", { className: found && found.stale ? "wt-stale" : "" },
-        shown.map((r) => h(Row, { key: r.key, row: r, onOpen: setOpen, onError: setErr }))),
+        shown.map((r) => h(Row, { key: r.key, row: r, tick: r.key === "search" ? 0 : tick,
+                                  onOpen: setOpen, onError: setErr }))),
       found && !found.stale && found.more ? h("div", { className: "wt-more" },
         h("button", { className: "btn btn-secondary", disabled: searching,
                       onClick: () => runSearch(found.q, found.page + 1, true) },

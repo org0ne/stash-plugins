@@ -13,6 +13,7 @@
 .wt-row { margin: 18px 0 8px; }
 .wt-row-head { display: flex; align-items: baseline; gap: 8px; }
 .wt-row-head h3 { font-size: 1.15rem; margin: 0 0 8px; }
+.wt-row-count { font-weight: normal; opacity: 0.6; font-size: 0.9rem; }
 
 /* one strip per row, scrolled sideways; See all turns it into a grid */
 .wt-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity;

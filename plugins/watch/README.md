@@ -14,7 +14,11 @@ A Browse page in Stash for LTX releases you don't have yet, served from
 | Want LTX | IDs marked Want LTX in jav-scout. |
 
 Each row scrolls sideways; **See all** turns it into a grid that loads in
-pages. Since 0.7.0 a slider beside the search box (or the − and + keys) sets
+pages. An open grid stays as fresh as the strips (0.8.0): every refresh (after
+an action, on **Refresh**, or the timed one while a trial is on its way)
+reloads the pages it has open, it reloads by itself while one of its cards has a
+trial on its way, its heading counts its cards, and **Show less** or a newer
+reload drops an answer still on its way. Since 0.7.0 a slider beside the search box (or the − and + keys) sets
 the poster size, kept per browser, like jav-scout's thumbnail slider. The search box looks through every release jav-scout knows that has an
 LTX link (ID, title, cast, other metadata), in Stash or not. Since 0.6.0 its
 results come 48 at a time with **More** for the next page, and the heading
