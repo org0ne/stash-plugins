@@ -14,7 +14,8 @@ A Browse page in Stash for LTX releases you don't have yet, served from
 | Want LTX | IDs marked Want LTX in jav-scout. |
 
 Each row scrolls sideways; **See all** turns it into a grid that loads in
-pages. The search box looks through every release jav-scout knows that has an
+pages. Since 0.7.0 a slider beside the search box (or the − and + keys) sets
+the poster size, kept per browser, like jav-scout's thumbnail slider. The search box looks through every release jav-scout knows that has an
 LTX link (ID, title, cast, other metadata), in Stash or not. Since 0.6.0 its
 results come 48 at a time with **More** for the next page, and the heading
 counts them ("48+"). Results of an older query never replace a newer one:
@@ -55,6 +56,12 @@ Easynews: downloaded by SABnzbd while it keeps streaming), and the scene stays.
   files a multi-part trial as one movie, when the parts' names share a root (as
   an Accept reads them): they are numbered `<ID>-pt1`, `-pt2`... for javinizer.
   Separate copies of the movie in one download are still refused.
+
+The panel lists the release's screenshots under its description (0.7.0). The
+cover or a screenshot opens them full screen, as jav-scout's photo viewer
+does: the arrow keys, a click on the picture or a swipe step through the cover
+and screenshots; the wheel, a pinch or a double click/tap zooms and a drag pans;
+Esc, a click beside the picture or a swipe down closes the viewer, and the panel stays.
 
 The panel shows where a trial plays from (streaming from PikPak or Easynews,
 or its copy on the NAS and which client fetched it) and marks the trial's own

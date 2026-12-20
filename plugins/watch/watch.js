@@ -19,6 +19,7 @@
   const LAN_DEFAULT = "http://192.168.11.232:8790";
   const RUNNING = ["fetching", "copying", "scanning"];
   const POLL_MS = 5000;
+  const POSTER_MIN = 90, POSTER_MAX = 340;   // the size slider's poster widths
 
   const api = window.PluginApi;
   if (!api || !api.React) {
@@ -191,6 +192,131 @@
           busy ? "Loading…" : "More")) : null);
   }
 
+  // --- the photo viewer: the cover and screenshots full screen, as jav-scout's detail dialog has it.
+  // Arrows, a click on the picture or a swipe step; Esc, a click beside it or a swipe down closes;
+  // the wheel, a pinch or a double click/tap zooms, a drag pans the zoomed picture.
+
+  function Viewer(props) {
+    const shots = props.shots;
+    const [i, setI] = useState(props.start || 0);
+    const [z, setZ] = useState({ s: 1, x: 0, y: 0 });
+    const img = useRef(null);
+    const touch = useRef(null);
+    const lastTap = useRef(0);
+    const moved = useRef(false);
+    const quietUntil = useRef(0);             // the click that trails a drag, swipe or pinch is no click
+    const touchedAt = useRef(0);              // a tap's own click: the picture is for gestures on a touch screen
+    const clickTimer = useRef(null);          // a click on the picture steps after a beat, unless it was a double click
+    useEffect(() => () => clearTimeout(clickTimer.current), []);
+    const n = shots.length;
+    const step = (d) => { setI((k) => (k + d + n) % n); setZ({ s: 1, x: 0, y: 0 }); };
+
+    useEffect(() => {                         // the neighbours load ahead
+      for (const d of [1, -1]) if (n > 1) new Image().src = shots[(i + d + n) % n];
+    }, [i]);
+    useEffect(() => {
+      // capture phase, ahead of the panel's own Esc: Esc closes only the viewer
+      const onKey = (e) => {
+        const k = { ArrowRight: 1, ArrowLeft: -1, " ": 1 }[e.key];
+        if (k) { step(k); } else if (e.key === "Escape") { props.onClose(); } else return;
+        e.preventDefault(); e.stopImmediatePropagation();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, [n]);
+
+    // zoom by `f` about the screen point (cx, cy); 1x drops the pan. A pinch passes `base`, the zoom
+    // and the picture's box where it began, so each move is measured from there
+    function zoomAt(f, cx, cy, base) {
+      setZ((cur) => {
+        const o = base ? base.z : cur;
+        const s = Math.min(6, Math.max(1, o.s * f));
+        if (s === 1) return { s: 1, x: 0, y: 0 };
+        const r = base ? base.r : img.current.getBoundingClientRect();
+        const ox = cx - (r.left + r.width / 2), oy = cy - (r.top + r.height / 2);   // from the picture's centre
+        return { s, x: o.x - ox * (s / o.s - 1), y: o.y - oy * (s / o.s - 1) };
+      });
+    }
+    function toggleZoom(cx, cy) { if (z.s > 1) setZ({ s: 1, x: 0, y: 0 }); else zoomAt(2.5, cx, cy); }
+
+    function onWheel(e) { zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }
+    function onTouchStart(e) {
+      if (e.touches.length === 1) moved.current = false;
+      touchedAt.current = Date.now();
+      const t = [...e.touches].map((p) => ({ x: p.clientX, y: p.clientY }));
+      touch.current = { t, z: { ...z }, r: img.current.getBoundingClientRect(),
+                        d: t.length === 2 ? Math.hypot(t[0].x - t[1].x, t[0].y - t[1].y) : 0 };
+    }
+    function onTouchMove(e) {
+      const st = touch.current;
+      if (!st) return;
+      const t = [...e.touches].map((p) => ({ x: p.clientX, y: p.clientY }));
+      if (t.length === 2 && st.d) {          // pinch about the fingers' midpoint
+        moved.current = true;
+        const d = Math.hypot(t[0].x - t[1].x, t[0].y - t[1].y);
+        zoomAt(d / st.d, (t[0].x + t[1].x) / 2, (t[0].y + t[1].y) / 2, st);
+        return;
+      }
+      const dx = t[0].x - st.t[0].x, dy = t[0].y - st.t[0].y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved.current = true;
+      if (st.z.s > 1) setZ({ ...st.z, x: st.z.x + dx, y: st.z.y + dy });     // pan the zoomed picture
+    }
+    function onTouchEnd(e) {
+      const st = touch.current;
+      if (!st || e.touches.length) return;
+      touch.current = null;
+      touchedAt.current = Date.now();
+      if (moved.current) quietUntil.current = Date.now() + 400;
+      const p = e.changedTouches[0], dx = p.clientX - st.t[0].x, dy = p.clientY - st.t[0].y;
+      if (st.z.s > 1 || st.t.length > 1) return;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      else if (dy > 80 && Math.abs(dy) > Math.abs(dx)) props.onClose();
+      else if (!moved.current) {
+        const now = Date.now();
+        if (now - lastTap.current < 300) { toggleZoom(p.clientX, p.clientY); lastTap.current = 0; }
+        else lastTap.current = now;
+      }
+    }
+    // a mouse drag pans the zoomed picture
+    function onMouseDown(e) {
+      if (z.s === 1 || e.button !== 0) return;
+      e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY, start = { ...z };
+      moved.current = false;
+      const move = (m) => { moved.current = true; setZ({ ...start, x: start.x + m.clientX - x0, y: start.y + m.clientY - y0 }); };
+      const up = () => {
+        if (moved.current) quietUntil.current = Date.now() + 400;
+        window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up);
+      };
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+    }
+    function onClick(e) {
+      if (Date.now() < quietUntil.current) return;
+      if (e.target.closest(".wt-v-nav")) return;
+      if (e.target === img.current) {
+        if (Date.now() - touchedAt.current < 800) return;            // a tap: double tap zooms, swipes step
+        clearTimeout(clickTimer.current);
+        if (e.detail > 1 || z.s > 1 || n < 2) return;                 // a double click's second click; zoomed
+        clickTimer.current = setTimeout(() => step(1), 250);
+        return;
+      }
+      props.onClose();                        // beside the picture, or the close button
+    }
+
+    return h("div", { className: "wt-viewer" + (z.s > 1 ? " wt-zoomed" : "") + (n < 2 ? " wt-single" : ""),
+                      role: "dialog", "aria-label": "Pictures", onClick, onWheel,
+                      onTouchStart, onTouchMove, onTouchEnd },
+      h("div", { className: "wt-v-stage" },
+        h("img", { ref: img, src: shots[i], alt: "", draggable: false, onMouseDown,
+                   onDoubleClick: (e) => { clearTimeout(clickTimer.current); toggleZoom(e.clientX, e.clientY); },
+                   style: { transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})` } })),
+      h("button", { className: "wt-v-nav wt-v-prev", "aria-label": "Previous", onClick: () => step(-1) }, "‹"),
+      h("button", { className: "wt-v-nav wt-v-next", "aria-label": "Next", onClick: () => step(1) }, "›"),
+      h("button", { className: "wt-v-close", "aria-label": "Close" }, "×"),
+      h("div", { className: "wt-v-count" }, `${i + 1} / ${n}`));
+  }
+
   // --- the detail panel
 
   function Detail(props) {
@@ -214,6 +340,7 @@
       const t = setTimeout(load, POLL_MS);
       return () => clearTimeout(t);
     }, [d, load]);
+    const [shot, setShot] = useState(null);      // the viewer's first picture, or null when it is shut
     useEffect(() => {
       const onKey = (e) => { if (e.key === "Escape") props.onClose(); };
       window.addEventListener("keydown", onKey);
@@ -315,7 +442,8 @@
       }
 
       body = h("div", null,
-        d.cover ? h("img", { className: "wt-hero", src: d.cover, alt: "" }) : null,
+        d.cover ? h("img", { className: "wt-hero", src: d.cover, alt: "", title: "Show the pictures",
+                             onClick: () => setShot(0) }) : null,
         h("div", { className: "wt-pad" },
           h("div", { className: "wt-dcode" }, d.code, d.owned ? h("span", { className: "wt-owned-inline" }, "In Stash") : null),
           h("h2", { className: "wt-dtitle" }, d.title || d.code),
@@ -328,6 +456,10 @@
           d.genres && d.genres.length ? h("div", { className: "wt-genres" },
             d.genres.map((g) => h("span", { key: g, className: "wt-genre" }, g))) : null,
           d.description ? h("p", { className: "wt-desc" }, d.description) : null,
+          (d.screenshots || []).length ? h("div", { className: "wt-shots" },
+            d.screenshots.map((u, k) => h("button", { key: u, className: "wt-shot", "aria-label": "Picture " + (k + 1),
+                                                       onClick: () => setShot(k + (d.cover ? 1 : 0)) },
+              h("img", { src: u, loading: "lazy", alt: "" })))) : null,
           d.meta !== "ok" ? h("p", { className: "text-muted wt-small" },
             "No javinizer metadata yet: a Lookup in jav-scout fills it in.") : null));
     }
@@ -335,7 +467,9 @@
     return h("div", { className: "wt-overlay", onClick: (e) => { if (e.target === e.currentTarget) props.onClose(); } },
       h("div", { className: "wt-panel", role: "dialog", "aria-label": code },
         h("button", { className: "wt-close", onClick: props.onClose, "aria-label": "Close" }, "×"),
-        body));
+        body),
+      shot !== null && d ? h(Viewer, { shots: [d.cover, ...(d.screenshots || [])].filter(Boolean), start: shot,
+                                        onClose: () => setShot(null) }) : null);
   }
 
   // --- the page
@@ -348,6 +482,28 @@
     // the search: { q, items, page, more } for the query shown, or null; `searching` while a page loads
     const [found, setFound] = useState(null);
     const [searching, setSearching] = useState(false);
+    // poster width, kept per browser (as jav-scout's thumbnail slider); a phone starts smaller
+    const [poster, setPoster] = useState(() => {
+      try { const v = +localStorage.getItem("watch-poster-size"); if (v) return v; } catch (e) { /* private mode */ }
+      return window.matchMedia("(max-width: 576px)").matches ? 118 : 150;
+    });
+    function sizeTo(v) {
+      const px = Math.min(POSTER_MAX, Math.max(POSTER_MIN, Math.round(v)));
+      setPoster(px);
+      try { localStorage.setItem("watch-poster-size", String(px)); } catch (e) { /* private mode */ }
+    }
+    useEffect(() => {                         // − and + keys, as in jav-scout, unless typing or a panel is open
+      const onKey = (e) => {
+        if (e.target.closest && e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey) return;
+        if (document.querySelector(".wt-overlay")) return;
+        const d = { "-": -1, "_": -1, "+": 1, "=": 1 }[e.key];
+        if (d) sizeTo(posterRef.current + d * 20);
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, []);
+    const posterRef = useRef(poster);
+    posterRef.current = poster;
     const timer = useRef(null);
     const seq = useRef(0);                    // every search request's number: only the latest one's answer shows
     const foundRef = useRef(null);
@@ -432,11 +588,16 @@
                           (found.items.length ? ` (${found.items.length}${found.more ? "+" : ""})` : ""),
                           items: found.items, more: false } : null;
     const shown = row ? [row] : (rows || []);
-    return h("div", { className: "wt-page" },
+    return h("div", { className: "wt-page", style: { "--wt-poster": poster + "px" } },
       h("div", { className: "wt-top" },
         h("h1", null, "Watch"),
         h("input", { className: "form-control wt-search", type: "search", placeholder: "Search ID, title, cast…",
                      value: q, onChange: (e) => search(e.target.value) }),
+        h("label", { className: "wt-zoom", title: "Poster size (− and + keys)" },
+          h("span", { "aria-hidden": true }, "▫"),
+          h("input", { type: "range", min: POSTER_MIN, max: POSTER_MAX, step: 10, value: poster,
+                       "aria-label": "Poster size", onChange: (e) => sizeTo(+e.target.value) }),
+          h("span", { "aria-hidden": true, className: "wt-zoom-big" }, "▢")),
         h("button", { className: "btn btn-secondary", onClick: refresh }, "Refresh")),
       err ? h("div", { className: "alert alert-danger" }, err) : null,
       !rows && !err ? h("div", { className: "wt-pad" }, "Loading…") : null,

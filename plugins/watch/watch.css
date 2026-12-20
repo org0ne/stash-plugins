@@ -17,8 +17,8 @@
 /* one strip per row, scrolled sideways; See all turns it into a grid */
 .wt-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity;
             -webkit-overflow-scrolling: touch; }
-.wt-strip .wt-card { flex: 0 0 150px; scroll-snap-align: start; }
-.wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
+.wt-strip .wt-card { flex: 0 0 var(--wt-poster, 150px); scroll-snap-align: start; }
+.wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--wt-poster, 150px), 1fr)); gap: 16px 12px; }
 .wt-more { text-align: center; margin: 12px 0; }
 .wt-stale { opacity: 0.45; pointer-events: none; transition: opacity 0.15s; }
 
@@ -54,7 +54,7 @@
 .wt-panel .wt-pad { padding: 16px 20px 20px; }
 .wt-close { position: absolute; top: 8px; right: 10px; z-index: 2; border: 0; width: 36px; height: 36px;
             border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 1.5rem; line-height: 1; }
-.wt-hero { width: 100%; display: block; max-height: 420px; object-fit: cover; }
+.wt-hero { width: 100%; display: block; max-height: 420px; object-fit: cover; cursor: zoom-in; }
 .wt-dcode { font-weight: 600; opacity: 0.8; }
 .wt-owned-inline { margin-left: 8px; font-size: 0.75rem; padding: 2px 6px; border-radius: 4px;
                    background: rgba(255, 255, 255, 0.12); }
@@ -86,8 +86,45 @@
 
 @media (max-width: 576px) {
   .wt-page { padding: 10px 10px 40px; }
-  .wt-strip .wt-card { flex-basis: 118px; }
-  .wt-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
   .wt-overlay { padding: 0; }
   .wt-panel { border-radius: 0; min-height: 100%; }
+}
+
+/* the poster size slider */
+.wt-zoom { display: flex; align-items: center; gap: 6px; margin: 0; opacity: 0.8; }
+.wt-zoom input { width: 120px; accent-color: var(--primary, #137cbd); }
+.wt-zoom-big { font-size: 1.2em; }
+
+/* the panel's screenshots, and the viewer over everything */
+.wt-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 12px 0; }
+.wt-shot { padding: 0; border: 0; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden;
+           aspect-ratio: 3 / 2; cursor: zoom-in; }
+.wt-shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.15s; }
+.wt-shot:hover img { transform: scale(1.04); }
+.wt-viewer { position: fixed; inset: 0; z-index: 1060; background: rgba(0, 0, 0, 0.94); overflow: hidden;
+             touch-action: none; overscroll-behavior: contain; user-select: none; }
+/* the picture is centred in its stage at its own size (never stretched, even while it loads), so a
+   click beside it is a click on the stage */
+.wt-v-stage { position: absolute; inset: 40px 70px 44px; display: flex; align-items: center; justify-content: center; }
+.wt-viewer img { max-width: 100%; max-height: 100%; width: auto; height: auto; transform-origin: center;
+                 cursor: pointer; }
+.wt-viewer.wt-zoomed img { cursor: grab; }
+.wt-v-nav { position: absolute; z-index: 1; top: 0; bottom: 0; width: 70px; border: 0; background: none; color: #fff;
+            font-size: 3rem; opacity: 0.6; }
+.wt-v-nav:hover { opacity: 1; background: rgba(255, 255, 255, 0.05); }
+.wt-v-prev { left: 0; }
+.wt-v-next { right: 0; }
+.wt-v-close { position: absolute; top: 10px; right: 18px; z-index: 1; border: 0; background: none; color: #fff;
+              font-size: 2.2rem; line-height: 1; }
+.wt-v-count { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #fff; opacity: 0.6;
+              font-size: 0.9rem; }
+.wt-single .wt-v-nav, .wt-single .wt-v-count { display: none; }
+.wt-zoomed .wt-v-nav, .wt-zoomed .wt-v-count { opacity: 0.2; }
+
+@media (max-width: 576px), (hover: none) {
+  .wt-v-stage { inset: env(safe-area-inset-top) 0 calc(36px + env(safe-area-inset-bottom)); }
+  .wt-v-nav { display: none; }
+  .wt-v-close { top: calc(6px + env(safe-area-inset-top)); right: 10px; width: 44px; height: 44px;
+                background: rgba(0, 0, 0, 0.5); border-radius: 50%; }
+  .wt-v-count { bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
