@@ -4,7 +4,7 @@ Dracula card styling plus the **Option C dashboard**: stash's native
 nine-tab bar (scene pages) and tabbed relations list (performer/studio/
 group/tag pages) replaced by a compact mode/pill switcher in the same
 slot. On the scene page, a persistent identity header (Studio Logo/Code,
-Title, Original Title, Toolbar) stays visible in every mode; everything
+Title, Original Title, Series, Toolbar) stays visible in every mode; everything
 else swaps in below the switcher per mode, same as stash's own tabs. A
 site-wide button restyle and a self-hosted Quicksand font round out the
 look everywhere else in the app.
@@ -172,6 +172,8 @@ entity pages.
 |                                    |
 |  Title                            |
 |  Original Title                   |
+|  Series: <link>                   |  <- "Series" custom field (NFO <set>),
+|                                    |     links to the scenes filtered by it
 |  1080p | 29.97 fps | 2:04:18 | Dir |
 |  [Collection pill]     ✔ Watched  |
 |  [J] [r] [d] [d]   <- link tiles  |  <- Stash IDs first, then URLs

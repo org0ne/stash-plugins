@@ -1076,6 +1076,10 @@
             stripLeadingLabel(h6, 'Original Title: ');
             continue;
           }
+          // Series (clean-cards.js) is a header line like Original Title,
+          // not a Metadata row: leave it untagged so it stays visible in
+          // every mode and keeps its own label/link markup.
+          if (h6.classList.contains('stash-series')) continue;
           // Skip our own injected Framerate/Resolution mirrors (below) —
           // this loop runs on every tagPanes() call and would otherwise
           // find them here too on the second run onward and try to treat

@@ -123,6 +123,7 @@
    stack while still letting .tag-item (below) pack inline like a cloud. */
 .scene-tabs[data-jl-mode] h3.scene-header,
 .scene-tabs[data-jl-mode] .stash-original-title,
+.scene-tabs[data-jl-mode] .stash-series,
 .scene-tabs[data-jl-mode] .scene-toolbar,
 .scene-tabs[data-jl-mode] .scene-subheader,
 .scene-tabs[data-jl-mode] [data-jl-item="scenedetails"],
@@ -278,6 +279,28 @@
      a container-level property shared by every item in this column, not
      something this one pair can opt out of on its own. */
   margin-top: -6px !important;
+}
+
+/* Series (2026-12-20): the "Series" custom field, built by clean-cards.js
+   as its own line straight under Original Title (order 31, same -6px
+   pull-up so Title / Original Title / Series read as one block). Label
+   in the same dimmed heading hue as Original Title, the value a link
+   (--jl-link, like tag and performer links) to the scene list filtered
+   to that series. Always visible, like Original Title (not tagged
+   scenedetails, so the Browse-only rule further down skips it). */
+.scene-tabs[data-jl-mode] .stash-series {
+  order: 31;
+  margin-top: -6px !important;
+  margin-bottom: 0 !important;
+  color: color-mix(in srgb, var(--jl-heading) 55%, transparent) !important;
+}
+.stash-series .stash-series-link {
+  color: var(--jl-link);
+  text-decoration: none;
+}
+.stash-series .stash-series-link:hover,
+.stash-series .stash-series-link:focus-visible {
+  text-decoration: underline;
 }
 
 /* Studio Code + Subheader (now just Date — fps/resolution moved into

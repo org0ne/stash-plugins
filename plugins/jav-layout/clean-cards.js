@@ -92,6 +92,105 @@
     detailsContainer.insertBefore(h6, detailsContainer.firstChild);
   }
 
+  /* ============================
+   *  SERIES (Scene Detail Page)
+   *  The "Series" custom field (the NFO's <set>, filled by nfoSceneParser
+   *  and jav-nfo-refresh) shown on its own line right under Original Title,
+   *  as a link to the scene list filtered to that series (custom field
+   *  Series matching the value, case ignored: the same criterion Stash's
+   *  own filter dialog builds, so the list page shows it as an editable
+   *  filter chip).
+   * ============================ */
+
+  const SERIES_FIELD = 'Series';
+
+  /* Stash's own `c=` encoding (ListFilterModel.getEncodedParams):
+   * JSON with every brace outside a string turned into a parenthesis. */
+  function encodeCriterion(criterion) {
+    let inString = false;
+    let escaped = false;
+    const json = [...JSON.stringify(criterion)].map(ch => {
+      if (escaped) { escaped = false; return ch; }
+      if (ch === '\\' && inString) { escaped = true; return ch; }
+      if (ch === '"') { inString = !inString; return ch; }
+      if (!inString && ch === '{') return '(';
+      if (!inString && ch === '}') return ')';
+      return ch;
+    }).join('');
+    return encodeURIComponent(json);
+  }
+
+  /* Case-insensitive exact match: NFO series spellings differ only in case
+   * across releases ("Making Babies 40 Times In One Day" / "...in One
+   * Day"), and EQUALS is case-sensitive. INCLUDES ignores case but matches
+   * substrings ("Legendary Asses" would catch "Legendary Asses 2"), so the
+   * link uses MATCHES_REGEX with an anchored, escaped, (?i) pattern. */
+  function escapeRegex(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function seriesFilterPath(series) {
+    return '/scenes?c=' + encodeCriterion({
+      type: 'custom_fields',
+      value: [{
+        field: SERIES_FIELD,
+        modifier: 'MATCHES_REGEX',
+        value: [`(?i)^${escapeRegex(series)}$`],
+      }],
+    });
+  }
+
+  function onSeriesClick(e) {
+    // Plain left click: navigate inside the app (React Router listens to
+    // popstate), like watch.js does. Modified clicks keep the real href so
+    // middle-click / Ctrl-click still open a new tab.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    window.history.pushState({}, '', e.currentTarget.getAttribute('href'));
+    window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+  }
+
+  function relocateSeries() {
+    const detailsContainer = document.querySelector('.scene-details');
+    if (!detailsContainer) return;
+
+    const valueEl = document.querySelector('.detail-item.custom-field-series .detail-item-value');
+    const text = valueEl ? valueEl.textContent.trim() : '';
+    let h6 = detailsContainer.querySelector(':scope > .stash-series');
+
+    if (!text) {
+      if (h6) h6.remove();
+      return;
+    }
+    // Idempotent: the body observer runs this on every scene-pane mutation,
+    // so only touch the DOM when the value actually changed (see the
+    // PERFORMANCE LANDMINE note in scene-dashboard.js).
+    if (h6 && h6.dataset.series === text) return;
+
+    if (!h6) {
+      h6 = document.createElement('h6');
+      h6.className = 'stash-series';
+      const label = document.createElement('span');
+      label.className = 'stash-series-label';
+      label.textContent = 'Series: ';
+      const link = document.createElement('a');
+      link.className = 'stash-series-link';
+      link.addEventListener('click', onSeriesClick);
+      h6.append(label, link);
+    }
+    h6.dataset.series = text;
+    const link = h6.querySelector('.stash-series-link');
+    link.textContent = text;
+    link.href = seriesFilterPath(text);
+    link.title = `All scenes in the series "${text}"`;
+
+    const original = detailsContainer.querySelector(':scope > .stash-original-title');
+    const anchor = original ? original.nextSibling : detailsContainer.firstChild;
+    if (h6.parentNode !== detailsContainer || h6.previousSibling !== original) {
+      detailsContainer.insertBefore(h6, anchor);
+    }
+  }
+
   function reorderSceneDetailFields() {
     const container = document.querySelector('.scene-details');
     if (!container) return;
@@ -101,6 +200,7 @@
 
     function priority(el) {
       if (el.classList.contains('stash-original-title')) return 0;
+      if (el.classList.contains('stash-series')) return 0.5;
       const text = el.textContent.trim();
       if (text.startsWith('Director:')) return 1;
       if (text.startsWith('Created At:')) return 2;
@@ -168,6 +268,7 @@
           studioCodeScheduled = false;
           relocateStudioCode();
           relocateOriginalTitle();
+          relocateSeries();
           reorderSceneDetailFields();
           reformatDetailPageDate();
         });
@@ -175,6 +276,7 @@
       studioCodeObserver.observe(document.body, { childList: true, subtree: true });
       relocateStudioCode();
       relocateOriginalTitle();
+      relocateSeries();
       reorderSceneDetailFields();
       reformatDetailPageDate();
 
