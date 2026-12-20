@@ -24,8 +24,13 @@
   // pick (2.6 Mbps on the 1080p test file). No AQ setting: Jasna passes
   // lookahead_level 1, and with it NVENC ignores spatial AQ entirely (2026-12-19),
   // so aq-strength did nothing; a blind A/B against real AQ (lookahead_level=0)
-  // showed no visible preference.
-  const SKIN_AV1 = { codec: "av1", cq: "38", settings: [["preset", "p7"], ["multipass", "fullres"]] };
+  // showed no visible preference. tune=uhq (0.31.0): NVENC's ultra-high-quality
+  // tuning, 4-10% fewer bits at CQ 38 and 6/6 "can't tell" in a blind A/B on
+  // Jasna output (2026-12-20); about 10% slower to encode, which restoration hides.
+  const SKIN_AV1 = { codec: "av1", cq: "38", settings: [["preset", "p7"], ["multipass", "fullres"], ["tune", "uhq"]] };
+  // The switch reads as on when these match, so a preset written before
+  // tune=uhq still shows it on (and is flagged to be refreshed).
+  const SKIN_AV1_CORE = ["preset", "multipass"];
   // What the switch wrote before 0.30.0; toggling it clears these leftovers.
   const SKIN_AV1_LEGACY = [["aq-strength", "5"]];
 
@@ -186,7 +191,8 @@
   // CPU encoders (SVT-AV1, x264, x265) refuse them. As "key=value" strings.
   function nvencOnlySettings(p) {
     const pairs = parseEncoderSettings(p.values["--encoder-settings"]) || [];
-    return pairs.filter(([k, v]) => k === "multipass" || (k === "preset" && /^p[1-7]$/i.test(v))).map(([k, v]) => k + "=" + v);
+    return pairs.filter(([k, v]) => k === "multipass" || (k === "preset" && /^p[1-7]$/i.test(v))
+      || (k === "tune" && /^(hq|uhq|ll|ull|lossless)$/i.test(v))).map(([k, v]) => k + "=" + v);
   }
 
   // The form never offers a combination Jasna would refuse: while skin-tuned
@@ -221,7 +227,14 @@
     const pairs = parseEncoderSettings(p.values["--encoder-settings"]);
     if (!pairs) return false;
     const m = new Map(pairs);
-    return SKIN_AV1.settings.every(([k, v]) => m.get(k) === v);
+    return SKIN_AV1.settings.filter(([k]) => SKIN_AV1_CORE.includes(k)).every(([k, v]) => m.get(k) === v);
+  }
+
+  // On, but without settings the switch added later (tune=uhq since 0.31.0).
+  function skinAv1Stale(p) {
+    if (!skinAv1On(p)) return [];
+    const m = new Map(parseEncoderSettings(p.values["--encoder-settings"]) || []);
+    return SKIN_AV1.settings.filter(([k]) => !SKIN_AV1_CORE.includes(k) && !m.has(k)).map(([k, v]) => k + "=" + v);
   }
 
   // Turns the switch's flags on or off; the preset's other encoder settings stay.
@@ -284,6 +297,11 @@
       const nvencOnly = nvencOnlySettings(p);
       if (p.values["--video-encoder"] === "cpu" && nvencOnly.length) {
         where("--video-encoder cpu refuses " + nvencOnly.join(" and ") + " in --encoder-settings (NVENC settings, as skin-tuned AV1 writes them); use the GPU encoder or remove them");
+      }
+      const stale = skinAv1Stale(p);
+      if (stale.length) {
+        out.push({ preset: p, warn: true, text: label + ": skin-tuned AV1 from before jasna-batch 0.31.0, without "
+          + stale.join(", ") + " (same look, 4-10% smaller files). Switch it off and on to add it" });
       }
       // The switch's CQ left behind after the codec changed: a warning, not
       // a refusal, since a high CQ may be meant.
@@ -552,7 +570,8 @@
       } });
       input.checked = on;
       const sets = "--codec " + SKIN_AV1.codec + " --cq " + SKIN_AV1.cq + " --encoder-settings " + formatEncoderSettings(SKIN_AV1.settings);
-      const help = "Sets " + sets + " (the fields below). NVENC's slowest preset with a full-resolution second pass keeps skin texture; "
+      const help = "Sets " + sets + " (the fields below). NVENC's slowest preset with a full-resolution second pass keeps skin texture, "
+        + "and the ultra-high-quality tuning saves 4-10% of the bits with no visible difference; "
         + "CQ " + SKIN_AV1.cq + " gave about 2.6 Mbps on a 1080p test file. Jasna takes no bitrate target: lower --cq for more detail and bigger files. "
         + "Needs an RTX 40-series or newer card; on an older one Jasna switches to the CPU encoder, which refuses these settings. Off removes them again.";
       const row = el("div", { class: "jbp-row jbp-row-check" + (on ? " jbp-set" : "") },
@@ -688,5 +707,5 @@
 
   // For tests in a browser console.
   window.__jasnaBatchPresets = { shellSplit, parsePresets, presetEntry, optionIndex, problemsOf,
-    parseEncoderSettings, skinAv1On, setSkinAv1, SKIN_AV1 };
+    parseEncoderSettings, skinAv1On, skinAv1Stale, setSkinAv1, SKIN_AV1 };
 })();

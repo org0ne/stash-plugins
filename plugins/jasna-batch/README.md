@@ -259,7 +259,7 @@ versions, the form shows that one node's options.
   video*.
 - **Encoding** starts with a **skin-tuned AV1 (NVENC)** switch. It writes
   only Jasna's own flags: `--codec av1 --cq 38 --encoder-settings
-  preset=p7,multipass=fullres`, which the fields below it then show. Other
+  preset=p7,multipass=fullres,tune=uhq`, which the fields below it then show. Other
   encoder settings stay. These are the settings picked in an NVENC test (see
   `stash-jasna-notes/av1-nvenc-encoding for skin texture.md`). Jasna's
   defaults already have temporal AQ, lookahead and B-frame references, and
@@ -270,14 +270,22 @@ versions, the form shows that one node's options.
   (`lookahead_level=0`) showed no visible preference, so the switch no longer
   writes it, and turning the switch on or off removes a leftover
   `aq-strength=5` (any other value stays).
+  Since 0.31 it also writes `tune=uhq`, NVENC's ultra-high-quality tuning
+  (Jasna's bundled ffmpeg has it). On Jasna output it needed 4-10% fewer
+  bits at CQ 38 (7% at equal VMAF over 8 clips), and a blind A/B could not
+  tell it from the old settings on 6 of 6 clips; it encodes about 10%
+  slower, which restoring hides. The same test kept CQ 38 and Jasna's
+  `maxrate` cap: CQ 34 without the cap (40-55% more bits) was not visibly
+  better. A preset saved before 0.31 still shows the switch on; the form
+  flags it, and switching it off and on adds `tune=uhq`.
   Jasna takes no bitrate target, so CQ 38 stands in for the 2.5 Mbps pick
   (about 2.6 Mbps on a 1080p test file); lower `--cq` gives more detail and
   bigger files. It needs an RTX 40-series or newer card: on an older one
   Jasna switches to the CPU encoder, which refuses `preset=p7` and
-  `multipass`. Switching it off removes the codec, the CQ and its two
+  `multipass`. Switching it off removes the codec, the CQ and its three
   settings. While it is on, the codec stays `av1` (switch it off to pick
   another), and the form never offers the `cpu` encoder next to NVENC-only
-  settings (`preset=p1`…`p7`, `multipass`), whoever typed them. Preset
+  settings (`preset=p1`…`p7`, `multipass`, NVENC `tune` values), whoever typed them. Preset
   text written into the setting by hand is checked on Save: `cpu` with
   those settings is refused, and a leftover `--cq 38` on HEVC or H.264 is
   flagged.
