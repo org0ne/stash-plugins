@@ -9,6 +9,8 @@
                                                border-color: rgba(255, 255, 255, 0.2); }
 .wt-page .wt-search::placeholder { color: inherit; opacity: 0.55; }
 .wt-pad { padding: 12px 0; }
+/* jav-scout lost: the retry banner */
+.wt-down { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
 
 .wt-row { margin: 18px 0 8px; }
 .wt-row-head { display: flex; align-items: baseline; gap: 8px; }

@@ -55,6 +55,56 @@
     return https ? "" : LAN_DEFAULT;        // "" = same origin, /api/watch routed to jav-scout
   }
 
+  // jav-scout away (no connection; a gateway's 502/503/504, or Cloudflare's 52x/530, while it restarts):
+  // worth trying again by itself. Anything else (a wrong token, a refusal) is an answer, shown as it is.
+  const GATEWAY = [502, 503, 504, 520, 521, 522, 523, 524, 530];
+  function offline(err) { err.offline = true; return err; }
+  const RETRY_MS = [2000, 4000, 8000, 15000, 30000, 60000];   // backing off; the last one repeats
+
+  // Recovery for a view whose polling a failed request would end (it polls only when its data changes):
+  // `fail(err)` takes a connection failure (true) and tries `retry` again after the next delay, at once
+  // when the browser is back online, the tab is shown again or the window gets focus; `ok()` after any
+  // answer ends it. `down` is null, or { attempt, ms, message } for the banner.
+  function useRecovery(retry) {
+    const [down, setDown] = useState(null);
+    const fn = useRef(retry);
+    fn.current = retry;
+    const fail = useCallback((err) => {
+      if (!err || !err.offline) return false;
+      setDown((d) => {
+        const attempt = d ? d.attempt + 1 : 0;
+        return { attempt, ms: RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)], message: err.message };
+      });
+      return true;
+    }, []);
+    const ok = useCallback(() => setDown(null), []);
+    useEffect(() => {
+      if (!down) return undefined;
+      let fired = false;
+      const go = () => { if (!fired) { fired = true; fn.current(); } };
+      const t = setTimeout(go, down.ms);
+      const now = () => { if (document.visibilityState !== "hidden") go(); };
+      window.addEventListener("online", now);
+      window.addEventListener("focus", now);
+      document.addEventListener("visibilitychange", now);
+      return () => {
+        clearTimeout(t);
+        window.removeEventListener("online", now);
+        window.removeEventListener("focus", now);
+        document.removeEventListener("visibilitychange", now);
+      };
+    }, [down]);
+    return { down, fail, ok };
+  }
+  function DownBanner(props) {
+    const d = props.down;
+    if (!d) return null;
+    return h("div", { className: "alert alert-warning wt-down", role: "status" },
+      h("span", null, `Lost jav-scout (${d.message}). Trying again in ${Math.round(d.ms / 1000)} s` +
+                      (d.attempt ? `, attempt ${d.attempt + 1}` : "") + "…"),
+      h("button", { className: "btn btn-sm btn-secondary", onClick: props.onRetry }, "Retry now"));
+  }
+
   async function scout(path, method) {
     await readSettings();
     const base = baseUrl();
@@ -65,7 +115,7 @@
       r = await fetch(base + "/api/watch" + path, { method: method || "GET", headers,
                                                     credentials: base ? "omit" : "include" });
     } catch (e) {
-      throw new Error(`can't reach jav-scout at ${base || window.location.origin + "/api/watch"} (${e.message})`);
+      throw offline(new Error(`can't reach jav-scout at ${base || window.location.origin + "/api/watch"} (${e.message})`));
     }
     let body = null;
     try { body = await r.json(); } catch (e) { /* not JSON */ }
@@ -73,7 +123,8 @@
       const why = body && (body.error || body.detail);
       if (!body && !base) throw new Error("jav-scout isn't routed at " + window.location.origin +
                                           "/api/watch (the tunnel needs that path; see the plugin's README)");
-      throw new Error(why || `jav-scout answered ${r.status}`);
+      const err = new Error(why || `jav-scout answered ${r.status}`);
+      throw GATEWAY.includes(r.status) ? offline(err) : err;
     }
     return body;
   }
@@ -192,7 +243,7 @@
         setMore(d.more);
         setPage(p);
       } catch (e) {
-        if (mine === seq.current) props.onError(e.message);
+        if (mine === seq.current) props.onError(e);
       } finally {
         if (mine === seq.current) setBusy(false);
       }
@@ -216,7 +267,7 @@
         setMore(more);
         setPage(Math.min(cur.page, p));           // the row shrank: fewer pages now
       } catch (e) {
-        if (mine === seq.current) props.onError(e.message);
+        if (mine === seq.current) props.onError(e);
       } finally {
         if (mine === seq.current) setBusy(false);
       }
@@ -381,12 +432,14 @@
     const [pick, setPick] = useState(null);
     const [busy, setBusy] = useState("");
 
+    const rec = useRecovery(() => load());
     const load = useCallback(async () => {
       try {
         const x = await scout("/titles/" + encodeURIComponent(code));
         setD(x);
         setErr("");
-      } catch (e) { setErr(e.message); }
+        rec.ok();
+      } catch (e) { if (!rec.fail(e)) setErr(e.message); }
     }, [code]);
 
     useEffect(() => { load(); }, [load]);
@@ -422,7 +475,8 @@
 
     let body;
     if (!d) {
-      body = h("div", { className: "wt-pad" }, err ? h("div", { className: "alert alert-danger" }, err) : "Loading…");
+      body = h("div", { className: "wt-pad" }, rec.down ? h(DownBanner, { down: rec.down, onRetry: load })
+                                                : err ? h("div", { className: "alert alert-danger" }, err) : "Loading…");
     } else {
       const t = d.trial;
       // a trial's own source is the one marked (it can't change); otherwise the pick or the best
@@ -504,6 +558,7 @@
           h("h2", { className: "wt-dtitle" }, d.title || d.code),
           meta ? h("div", { className: "text-muted" }, meta) : null,
           d.cast && d.cast.length ? h("div", { className: "wt-cast" }, d.cast.join(", ")) : null,
+          h(DownBanner, { down: rec.down, onRetry: load }),
           err ? h("div", { className: "alert alert-danger" }, err) : null,
           trialBox,
           d.sources.length ? h("div", { className: "wt-sources" },
@@ -565,12 +620,19 @@
     foundRef.current = found;
     const inFlight = useRef(false);           // a search page loading: a timed refresh waits for the next turn
 
+    const rec = useRecovery(() => refreshRef.current());
+    // an error from the rows, a grid or the search: a connection failure is retried (the whole page,
+    // so the grids and the search catch up too), anything else is shown
+    const onError = useCallback((e) => {
+      if (!rec.fail(e)) setErr(e && e.message ? e.message : String(e));
+    }, []);
     const load = useCallback(async () => {
       try {
         const d = await scout("/rows?limit=30");
         setRows(d.rows);
         setErr("");
-      } catch (e) { setErr(e.message); }
+        rec.ok();
+      } catch (e) { onError(e); }
     }, []);
 
     const SEARCH_PER = 48;
@@ -609,7 +671,7 @@
         setFound(next);
         setErr("");
       } catch (e) {
-        if (mine === seq.current) setErr(e.message);
+        if (mine === seq.current) onError(e);
       } finally {
         if (mine === seq.current) { setSearching(false); inFlight.current = false; }
       }
@@ -630,6 +692,8 @@
       const cur = foundRef.current;
       if (cur && !cur.stale && !inFlight.current) runSearch(cur.q, cur.page, false);
     }, [load]);
+    const refreshRef = useRef(refresh);
+    refreshRef.current = refresh;
 
     useEffect(() => { load(); }, [load]);
     useEffect(() => () => { clearTimeout(timer.current); seq.current++; }, []);
@@ -654,14 +718,15 @@
                        "aria-label": "Poster size", onChange: (e) => sizeTo(+e.target.value) }),
           h("span", { "aria-hidden": true, className: "wt-zoom-big" }, "▢")),
         h("button", { className: "btn btn-secondary", onClick: refresh }, "Refresh")),
+      h(DownBanner, { down: rec.down, onRetry: refresh }),
       err ? h("div", { className: "alert alert-danger" }, err) : null,
-      !rows && !err ? h("div", { className: "wt-pad" }, "Loading…") : null,
+      !rows && !err && !rec.down ? h("div", { className: "wt-pad" }, "Loading…") : null,
       searching && (!found || found.stale) ? h("div", { className: "text-muted wt-pad" }, "Searching…") : null,
       found && !found.stale && !found.items.length ? h("div", { className: "text-muted wt-pad" },
         "Nothing with an LTX copy matches. jav-scout knows only what its feeds and lookups found.") : null,
       h("div", { className: found && found.stale ? "wt-stale" : "" },
         shown.map((r) => h(Row, { key: r.key, row: r, tick: r.key === "search" ? 0 : tick,
-                                  onOpen: setOpen, onError: setErr }))),
+                                  onOpen: setOpen, onError }))),
       found && !found.stale && found.more ? h("div", { className: "wt-more" },
         h("button", { className: "btn btn-secondary", disabled: searching,
                       onClick: () => runSearch(found.q, found.page + 1, true) },
@@ -714,12 +779,12 @@
       tags = d.findScene ? d.findScene.tags.map((t) => t.name) : [];
     } catch (e) { return { id, on: false, trial: null }; }
     if (!tags.includes(TAG)) return { id, on: false, trial: null };
-    let trial = null;
+    let trial = null, away = false;
     try {
       const d = await scout("/trials");
       trial = d.trials.find((t) => (t.scenes || []).includes(id)) || null;
-    } catch (e) { /* jav-scout unreachable: the strip says what it can */ }
-    return { id, on: true, trial };
+    } catch (e) { away = !!e.offline; /* the strip says what it can, and tries again (retryStrip) */ }
+    return { id, on: true, trial, away };
   }
 
   function putStrip(info) {
@@ -735,6 +800,7 @@
       ? ` · part ${trial.scenes.indexOf(String(info.id)) + 1} of ${trial.scenes.length}` : "";
     const from = trial && trial.where ? " · " + trial.where
                  : trial && trial.mode === "now" ? " · playing from " + (trial.via || "PikPak") : "";
+    if (info.away) text.appendChild(document.createTextNode(" · jav-scout unreachable, trying again…"));
     text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") + parts + from +
       (trial && trial.mode === "now" && (!trial.where || /^streaming/.test(trial.where)) ? ", no subtitles" : "") +
       (inLibrary(trial) ? " · this scene is in your library; Drop takes only the trial's copy off it"
@@ -792,7 +858,30 @@
       try { seen = await lookUp(id); } finally { looking = null; }
     }
     if (seen.on && seen.id === id && window.location.pathname.indexOf("/scenes/" + id) === 0) putStrip(seen);
+    if (seen.id === id && seen.away) retryStrip(id);
+    else if (seen.id === id) stripRetry.attempt = 0;
   }
+  // a trial's scene looked up while jav-scout was away: look again, backing off, or at once when the
+  // browser is back online or the tab is shown again; the strip is redrawn with its buttons
+  const stripRetry = { timer: null, attempt: 0 };
+  function retryStrip(id) {
+    clearTimeout(stripRetry.timer);
+    const ms = RETRY_MS[Math.min(stripRetry.attempt++, RETRY_MS.length - 1)];
+    stripRetry.timer = setTimeout(() => stripAgain(id), ms);
+  }
+  function stripAgain(id) {
+    clearTimeout(stripRetry.timer);
+    if (!seen || seen.id !== id || !seen.away) return;
+    seen = null;
+    const old = document.querySelector(".wt-scene-strip");
+    if (old) old.remove();
+    sceneStrip().catch(() => {});
+  }
+  function stripNow() {
+    if (seen && seen.away && document.visibilityState !== "hidden") stripAgain(seen.id);
+  }
+  window.addEventListener("online", stripNow);
+  document.addEventListener("visibilitychange", stripNow);
   let stripTimer = null;
   function scheduleStrip() {
     clearTimeout(stripTimer);

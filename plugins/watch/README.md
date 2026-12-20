@@ -77,6 +77,15 @@ Watch**, **Keep** and **Drop**; it also says where the trial plays from,
 which part of a multi-part trial the scene is, and when the scene is one of
 yours that the trial's copy joined.
 
+When jav-scout can't be reached (no connection, or a 502/503/504 or
+Cloudflare 52x/530 while it restarts), the page, the panel and a trial's
+scene strip say so and try again by themselves (0.9.0): after 2, 4, 8, 15 and
+30 s, then every minute, and at once when the browser is back online, the tab
+is shown again or the window gets focus. **Retry now** skips the wait. Once
+jav-scout answers, polling picks up where it was (rows, open grids, the
+search, a running trial). Other errors (a wrong token, a refusal) are shown and
+not retried, and an action (Prepare, Keep, Drop) is never repeated by itself.
+
 The page never scrapes. Covers and titles are what jav-scout already holds;
 a release without javinizer metadata says that a Lookup in jav-scout would
 fill it in.
