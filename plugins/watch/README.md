@@ -24,11 +24,13 @@ for you) and press **Prepare**. jav-scout fetches it to
 that folder, and the scene is tagged **Watch: trial**. The card follows the
 trial until it is ready, then shows **Play**.
 
-**Watch now** (needs jav-scout 0.145) is for a torrent source. It plays the
-release straight from PikPak in a minute or two, without subtitles: Stash
-scans it in `/mnt/pikpak/_watch`, which must be a Stash library. Each play
-is a metered PikPak read. **Prepare** on a Watch now trial copies it to the
-NAS for subtitles and deletes the PikPak copy, and the scene stays.
+**Watch now** (needs jav-scout 0.145) plays the release at once, without
+subtitles, streamed through jav-scout's Watch stream (`/srv/watch-stream`,
+a Stash library, since jav-scout 0.146): a torrent from PikPak (each play a
+metered PikPak read), or since 0.3.0 (jav-scout 0.148) an Easynews post of
+whole videos, with no download at all. **Prepare** on a Watch now trial puts
+a copy on the NAS for subtitles (PikPak: copied, then deleted there;
+Easynews: downloaded by SABnzbd while it keeps streaming), and the scene stays.
 
 - **Retry** picks up a failed trial, or one that waited for its Stash library.
 - **Drop** deletes the trial: its file on the NAS, its Stash scene and any

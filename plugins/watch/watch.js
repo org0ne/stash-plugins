@@ -3,7 +3,8 @@
 // with the release's metadata and LTX sources; Prepare fetches one to the NAS
 // and Stash scans it as a scene tagged "Watch: trial"; Play opens that scene.
 // Watch now (jav-scout 0.145) plays a torrent straight from PikPak, without
-// subtitles; Prepare on it later moves it to the NAS.
+// subtitles; Prepare on it later moves it to the NAS. Since 0.3.0 (jav-scout
+// 0.148) an Easynews post of whole videos plays at once too (source.now).
 //
 // The page is a plugin route (/plugin/watch). The menu link is added as plain
 // DOM next to Stash's own links: patching MainNavBar.MenuItems runs on every
@@ -94,10 +95,11 @@
                    fetched: "Waiting", failed: "Failed" };
   function statusWord(t) {
     if (!t) return "";
-    if (t.status === "ready" && t.mode === "now") return "Ready · PikPak";
+    if (t.status === "ready" && t.mode === "now") return "Ready · " + (t.via || "PikPak");
     return STATUS[t.status] || t.status;
   }
   function dropWhat(t) {
+    if (t && t.mode === "now" && t.via === "Easynews") return "Its Stash scene is deleted (nothing was downloaded).";
     return t && t.mode === "now" ? "Its PikPak download and its Stash scene are deleted."
                                  : "Its file on the NAS and its Stash scene are deleted.";
   }
@@ -228,14 +230,16 @@
 
       const enc = encodeURIComponent(code);
       const src = d.sources.find((s) => s.id === chosen);
-      const canNow = !!src && src.via === "PikPak";     // only a torrent plays from PikPak at once
+      // a torrent through PikPak, or (jav-scout 0.148) an Easynews post of whole videos; older jav-scout: via
+      const canNow = !!src && (src.now !== undefined ? !!src.now : src.via === "PikPak");
       let trialBox;
       if (!t) {
         trialBox = h("div", null,
           h("div", { className: "wt-actions" },
             d.sources.length
               ? [h("button", { key: "now", className: "btn btn-primary", disabled: !!busy || !canNow,
-                               title: canNow ? "" : "Only a torrent source plays from PikPak at once",
+                               title: canNow ? "Plays from " + (src.now || "PikPak") + ", without subtitles"
+                                             : "This source can't play at once (a torrent or an Easynews video can)",
                                onClick: () => act("now", `/titles/${enc}/now?link=${chosen}`) },
                    busy === "now" ? "Starting…" : "Watch now"),
                  h("button", { key: "prep", className: "btn btn-secondary", disabled: !!busy,
@@ -243,7 +247,7 @@
                    busy === "prepare" ? "Starting…" : "Prepare")]
               : h("span", { className: "text-muted" }, "No LTX source to prepare from.")),
           d.sources.length ? h("div", { className: "wt-hint" },
-            "Watch now plays it from PikPak in a minute or two, without subtitles. Prepare fetches it to the NAS " +
+            "Watch now plays it in a minute or two (from PikPak, or from Easynews), without subtitles. Prepare fetches it to the NAS " +
             "for subtitles. Both add it to Stash, tagged " + TAG + ".") : null);
       } else {
         const scene = t.scenes && t.scenes[0];
@@ -263,7 +267,9 @@
                   busy === "retry" ? "Retrying…" : "Retry") : null,
             nowReady
               ? h("button", { className: "btn btn-secondary", disabled: !!busy,
-                              title: "Copies it to the NAS (for subtitles) and deletes it from PikPak; the scene stays",
+                              title: t.via === "Easynews"
+                                ? "Downloads it to the NAS (for subtitles); it keeps playing meanwhile and the scene stays"
+                                : "Copies it to the NAS (for subtitles) and deletes it from PikPak; the scene stays",
                               onClick: () => act("prepare", `/titles/${enc}/prepare`) },
                   busy === "prepare" ? "Starting…" : "Prepare") : null,
             t.status === "ready" && !nowReady
@@ -413,7 +419,8 @@
     const text = document.createElement("span");
     text.innerHTML = "<strong>Watch trial</strong>";
     text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") +
-      (trial && trial.mode === "now" ? " · playing from PikPak, no subtitles" : "") + " · not in your library yet"));
+      (trial && trial.mode === "now" ? " · playing from " + (trial.via || "PikPak") + ", no subtitles" : "") +
+      " · not in your library yet"));
     strip.appendChild(text);
     const back = document.createElement("button");
     back.className = "btn btn-sm btn-secondary";
