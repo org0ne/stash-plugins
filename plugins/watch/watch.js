@@ -298,6 +298,75 @@
           busy ? "Loading…" : "More")) : null);
   }
 
+  // --- subtitles (jav-scout 0.151): what the release's scenes have, and the WhisperJAV fleet's work on them
+
+  const SUBS_POLL_MS = 30000;
+  function mins(sec) { return sec >= 3600 ? Math.floor(sec / 3600) + " h " + Math.round((sec % 3600) / 60) + " min"
+                                           : Math.max(1, Math.round(sec / 60)) + " min"; }
+  function busyWork(w) { return !!w && ["pending", "claimed", "running"].includes(w.state); }
+  // one WhisperJAV work item in words
+  function workWords(w) {
+    if (!w) return "";
+    const job = w.job_name ? ` (job “${w.job_name}”)` : "";
+    if (w.state === "running" || w.state === "claimed")
+      return `running on ${w.agent || "an agent"}${w.elapsed ? ", " + mins(w.elapsed) : ""}` +
+             (w.agent_paused ? ", agent paused" : "") + job;
+    if (w.state === "pending")
+      return "queued" + (w.ahead ? `, ${w.ahead} ahead` : ", next") + job +
+             (w.job_state === "paused" ? ", job paused" : "");
+    if (w.state === "failed") return "failed" + job + (w.error ? ": " + w.error : "");
+    if (w.state === "done") return "done" + job;
+    return w.state + job;
+  }
+  // a scene's subtitles as short words: "co, ja.pass1", from the files beside it or Stash's captions
+  function subsWords(sc) {
+    const langs = sc.listed ? sc.files.map((f) => f.lang) : sc.captions;
+    return [...new Set(langs)].join(", ");
+  }
+  function subsSummary(r) {
+    if (!r || !r.scenes) return "";
+    const sc = r.scenes.find((x) => x.role === "trial") || r.scenes[0];
+    if (!sc) return "";
+    const has = subsWords(sc);
+    const w = sc.whisperjav;
+    return "subtitles: " + (has || "none") +
+      (w ? " · WhisperJAV " + workWords(w) : sc.tagged ? " · WhisperJAV: tagged, not on the hub yet" : "");
+  }
+
+  function SubsBox(props) {
+    const r = props.subs;
+    if (!r || !r.scenes) return null;
+    const lines = r.scenes.map((sc) => {
+      const w = sc.whisperjav;
+      const files = sc.listed ? sc.files : sc.captions.map((c) => ({ name: c, lang: c, by: "" }));
+      const folder = sc.path.split("/").slice(-2, -1)[0] || "";
+      return h("div", { key: sc.id, className: "wt-subs-scene" },
+        h("div", { className: "wt-subs-head" },
+          h("strong", null, sc.role === "trial" ? "Trial copy" : "Your copy"),
+          h("span", { className: "wt-subs-where", title: sc.path }, " · scene " + sc.id + (folder ? " · " + folder : ""))),
+        h("div", { className: "wt-subs-langs" },
+          files.length
+            ? files.map((f) => h("span", { key: f.name, title: f.name + (sc.captions.includes(f.lang) ? " (Stash shows it)" : ""),
+                                           className: "wt-sub" + (f.by === "whisperjav" ? " wt-sub-wj" : "") }, f.lang))
+            : h("span", { className: "text-muted" }, sc.listed || sc.role === "library" ? "No subtitles" :
+                                                      "No subtitles (it streams; files come with Prepare)"),
+          sc.carried ? h("span", { className: "wt-sub wt-sub-carry", title: "subtitle-sync re-timed a replaced copy's subtitles onto it" },
+                         "carried") : null),
+        w ? h("div", { className: "wt-subs-work wt-w-" + w.state }, "WhisperJAV: " + workWords(w),
+              w.progress && busyWork(w) ? h("div", { className: "wt-subs-progress" }, w.progress) : null)
+          : sc.tagged ? h("div", { className: "wt-subs-work" }, "WhisperJAV: tagged, waiting to be handed to the hub") : null);
+    });
+    const elsewhere = (r.elsewhere || []).map((w, k) =>
+      h("div", { key: "e" + k, className: "wt-subs-work wt-w-" + w.state, title: w.path },
+        "Another copy of this ID (" + w.path.split("/").pop() + "), WhisperJAV: " + workWords(w)));
+    if (!lines.length && !elsewhere.length && !r.fleet) return null;
+    return h("div", { className: "wt-subs" },
+      h("h4", null, "Subtitles"),
+      lines.length ? lines : h("div", { className: "text-muted" }, "No scene of it in Stash yet."),
+      elsewhere,
+      r.fleet ? h("div", { className: "text-muted wt-small" }, "WhisperJAV hub: " + r.fleet) : null);
+  }
+
   // --- the photo viewer: the cover and screenshots full screen, as jav-scout's detail dialog has it.
   // Arrows, a click on the picture or a swipe step; Esc, a click beside it or a swipe down closes;
   // the wheel, a pinch or a double click/tap zooms, a drag pans the zoomed picture.
@@ -449,6 +518,26 @@
       return () => clearTimeout(t);
     }, [d, load]);
     const [shot, setShot] = useState(null);      // the viewer's first picture, or null when it is shut
+    // jav-scout 0.151's subtitle state: loaded with the panel, again when the trial moves on, and every
+    // 30 s while WhisperJAV has it queued or running; an older jav-scout (no such route) shows nothing
+    const [subs, setSubs] = useState(null);
+    const subsSeq = useRef(0);
+    const loadSubs = useCallback(async () => {
+      const mine = ++subsSeq.current;
+      try {
+        const r = await scout("/titles/" + encodeURIComponent(code) + "/subs");
+        if (mine === subsSeq.current) setSubs(r);
+      } catch (e) { /* no subtitle state: the section stays away */ }
+    }, [code]);
+    const trialKey = d && d.trial ? d.trial.status + "|" + (d.trial.scenes || []).join(",") : "none";
+    useEffect(() => { if (d) loadSubs(); }, [trialKey, !!d]);
+    useEffect(() => {
+      const waiting = subs && ((subs.scenes || []).some((sc) => busyWork(sc.whisperjav) || sc.tagged) ||
+                               (subs.elsewhere || []).some(busyWork));
+      if (!waiting) return undefined;
+      const t = setTimeout(loadSubs, SUBS_POLL_MS);
+      return () => clearTimeout(t);
+    }, [subs, loadSubs]);
     useEffect(() => {
       const onKey = (e) => { if (e.key === "Escape") props.onClose(); };
       window.addEventListener("keydown", onKey);
@@ -561,6 +650,7 @@
           h(DownBanner, { down: rec.down, onRetry: load }),
           err ? h("div", { className: "alert alert-danger" }, err) : null,
           trialBox,
+          h(SubsBox, { subs }),
           d.sources.length ? h("div", { className: "wt-sources" },
             h("h4", null, `LTX sources (${d.sources.length})`), sources) : null,
           d.genres && d.genres.length ? h("div", { className: "wt-genres" },
@@ -779,12 +869,15 @@
       tags = d.findScene ? d.findScene.tags.map((t) => t.name) : [];
     } catch (e) { return { id, on: false, trial: null }; }
     if (!tags.includes(TAG)) return { id, on: false, trial: null };
-    let trial = null, away = false;
+    let trial = null, away = false, subs = null;
     try {
       const d = await scout("/trials");
       trial = d.trials.find((t) => (t.scenes || []).includes(id)) || null;
     } catch (e) { away = !!e.offline; /* the strip says what it can, and tries again (retryStrip) */ }
-    return { id, on: true, trial, away };
+    if (trial) {
+      try { subs = await scout("/titles/" + encodeURIComponent(trial.code) + "/subs"); } catch (e) { /* older jav-scout */ }
+    }
+    return { id, on: true, trial, away, subs };
   }
 
   function putStrip(info) {
@@ -801,10 +894,12 @@
     const from = trial && trial.where ? " · " + trial.where
                  : trial && trial.mode === "now" ? " · playing from " + (trial.via || "PikPak") : "";
     if (info.away) text.appendChild(document.createTextNode(" · jav-scout unreachable, trying again…"));
+    const subsLine = subsSummary(info.subs && { ...info.subs,
+      scenes: (info.subs.scenes || []).filter((sc) => sc.id === String(info.id)) });
     text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") + parts + from +
       (trial && trial.mode === "now" && (!trial.where || /^streaming/.test(trial.where)) ? ", no subtitles" : "") +
       (inLibrary(trial) ? " · this scene is in your library; Drop takes only the trial's copy off it"
-                        : " · not in your library yet")));
+                        : " · not in your library yet") + (subsLine ? " · " + subsLine : "")));
     strip.appendChild(text);
     const back = document.createElement("button");
     back.className = "btn btn-sm btn-secondary";

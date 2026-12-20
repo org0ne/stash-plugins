@@ -82,6 +82,20 @@
 .wt-desc { margin-top: 10px; font-size: 0.9rem; opacity: 0.85; }
 .wt-small { font-size: 0.8rem; }
 
+/* subtitles (jav-scout 0.151) */
+.wt-subs { margin: 14px 0 6px; }
+.wt-subs h4 { font-size: 0.95rem; margin: 8px 0 6px; }
+.wt-subs-scene { padding: 6px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); margin-bottom: 6px; }
+.wt-subs-where { font-size: 0.75rem; opacity: 0.6; word-break: break-all; }
+.wt-subs-langs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; font-size: 0.85rem; }
+.wt-sub { font-size: 0.75rem; padding: 2px 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); }
+.wt-sub-wj { background: rgba(46, 125, 50, 0.45); }
+.wt-sub-carry { background: rgba(21, 101, 192, 0.45); }
+.wt-subs-work { font-size: 0.85rem; margin-top: 4px; }
+.wt-subs-work.wt-w-running, .wt-subs-work.wt-w-claimed { color: #81c784; }
+.wt-subs-work.wt-w-failed { color: #ef9a9a; }
+.wt-subs-progress { font-size: 0.75rem; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* a trial's scene page */
 .wt-scene-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px;
                   border-radius: 6px; background: rgba(21, 101, 192, 0.25); font-size: 0.9rem; }

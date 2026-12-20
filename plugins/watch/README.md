@@ -67,6 +67,17 @@ does: the arrow keys, a click on the picture or a swipe step through the cover
 and screenshots; the wheel, a pinch or a double click/tap zooms and a drag pans;
 Esc, a click beside the picture or a swipe down closes the viewer, and the panel stays.
 
+The panel has a **Subtitles** section (0.10.0, needs jav-scout 0.151): for the
+trial's scene and your own copy, the subtitles beside the video (WhisperJAV's
+in green, including the `ja.pass1` files Stash doesn't list), whether
+subtitle-sync carried them from a replaced copy, and the WhisperJAV fleet's
+work on it: queued (with how many are ahead in its job), running on which
+agent and for how long, or failed with the reason. Work on other files of the
+ID (the Translate staging folder) is listed too. It refreshes every 30 s
+while WhisperJAV has something queued or running. The scene strip adds a short
+line ("subtitles: co · WhisperJAV running on rtx3060"). It only shows: queuing
+is still the WhisperJAV: Queue tag.
+
 The panel shows where a trial plays from (streaming from PikPak or Easynews,
 or its copy on the NAS and which client fetched it) and marks the trial's own
 source in the list. A multi-part trial has a **Play part N** button for each
