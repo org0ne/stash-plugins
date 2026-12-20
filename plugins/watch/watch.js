@@ -345,8 +345,14 @@
     const [err, setErr] = useState("");
     const [open, setOpen] = useState(null);
     const [q, setQ] = useState("");
+    // the search: { q, items, page, more } for the query shown, or null; `searching` while a page loads
     const [found, setFound] = useState(null);
+    const [searching, setSearching] = useState(false);
     const timer = useRef(null);
+    const seq = useRef(0);                    // every search request's number: only the latest one's answer shows
+    const foundRef = useRef(null);
+    foundRef.current = found;
+    const inFlight = useRef(false);           // a search page loading: a timed refresh waits for the next turn
 
     const load = useCallback(async () => {
       try {
@@ -356,39 +362,94 @@
       } catch (e) { setErr(e.message); }
     }, []);
 
-    useEffect(() => { load(); }, [load]);
-    useEffect(() => {                         // refresh while a trial is on its way
-      const running = (rows || []).some((r) => r.items.some((i) => i.trial && RUNNING.includes(i.trial.status)));
-      if (!running) return undefined;
-      const t = setTimeout(load, POLL_MS);
-      return () => clearTimeout(t);
-    }, [rows, load]);
-
+    const SEARCH_PER = 48;
+    function searchPage(term, page) {
+      return scout(`/rows/available?q=${encodeURIComponent(term)}&per=${SEARCH_PER}&page=${page}&owned=all`);
+    }
+    // pages 1..`upto` of `term` again, as one list (a refresh keeps what has been paged in);
+    // a card that moved between pages meanwhile shows once
+    async function fetchPages(term, upto) {
+      let items = [], more = false;
+      for (let p = 1; p <= upto; p++) {
+        const d = await searchPage(term, p);
+        items = items.concat(d.items);
+        more = d.more;
+        if (!more) break;
+      }
+      const seen = new Set();
+      return { items: items.filter((i) => !seen.has(i.code) && seen.add(i.code)), more };
+    }
+    async function runSearch(term, upto, append) {
+      const mine = ++seq.current;
+      inFlight.current = true;
+      setSearching(true);
+      try {
+        const cur = foundRef.current;
+        let next;
+        if (append && cur && cur.q === term) {
+          const d = await searchPage(term, upto);
+          const have = new Set(cur.items.map((i) => i.code));
+          next = { q: term, page: upto, more: d.more, items: cur.items.concat(d.items.filter((i) => !have.has(i.code))) };
+        } else {
+          const d = await fetchPages(term, upto);
+          next = { q: term, page: upto, more: d.more, items: d.items };
+        }
+        if (mine !== seq.current) return;     // typed on, or cleared, while this was on its way: stale
+        setFound(next);
+        setErr("");
+      } catch (e) {
+        if (mine === seq.current) setErr(e.message);
+      } finally {
+        if (mine === seq.current) { setSearching(false); inFlight.current = false; }
+      }
+    }
     function search(v) {
       setQ(v);
       clearTimeout(timer.current);
-      if (!v.trim()) { setFound(null); return; }
-      timer.current = setTimeout(async () => {
-        try {
-          const d = await scout(`/rows/available?q=${encodeURIComponent(v.trim())}&per=48&owned=all`);
-          setFound({ key: "search", title: `Found for “${v.trim()}”`, items: d.items, more: false });
-        } catch (e) { setErr(e.message); }
-      }, 350);
+      const term = v.trim();
+      if (!term) { seq.current++; inFlight.current = false; setFound(null); setSearching(false); return; }
+      if (found && found.q !== term) setFound({ ...found, stale: true });   // dimmed until the new answer
+      timer.current = setTimeout(() => runSearch(term, 1, false), 350);
     }
+    // the rows and the search shown, both fresh (after an action, on Refresh, while a trial runs)
+    const refresh = useCallback(() => {
+      load();
+      const cur = foundRef.current;
+      if (cur && !cur.stale && !inFlight.current) runSearch(cur.q, cur.page, false);
+    }, [load]);
 
-    const shown = found ? [found] : (rows || []);
+    useEffect(() => { load(); }, [load]);
+    useEffect(() => () => { clearTimeout(timer.current); seq.current++; }, []);
+    useEffect(() => {                         // refresh while a trial is on its way, in the rows or the search
+      const busy = (items) => (items || []).some((i) => i.trial && RUNNING.includes(i.trial.status));
+      const running = (rows || []).some((r) => busy(r.items)) || (found && busy(found.items));
+      if (!running) return undefined;
+      const t = setTimeout(refresh, POLL_MS);
+      return () => clearTimeout(t);
+    }, [rows, found, refresh]);
+
+    const row = found ? { key: "search", title: `Found for “${found.q}”` +
+                          (found.items.length ? ` (${found.items.length}${found.more ? "+" : ""})` : ""),
+                          items: found.items, more: false } : null;
+    const shown = row ? [row] : (rows || []);
     return h("div", { className: "wt-page" },
       h("div", { className: "wt-top" },
         h("h1", null, "Watch"),
         h("input", { className: "form-control wt-search", type: "search", placeholder: "Search ID, title, cast…",
                      value: q, onChange: (e) => search(e.target.value) }),
-        h("button", { className: "btn btn-secondary", onClick: load }, "Refresh")),
+        h("button", { className: "btn btn-secondary", onClick: refresh }, "Refresh")),
       err ? h("div", { className: "alert alert-danger" }, err) : null,
       !rows && !err ? h("div", { className: "wt-pad" }, "Loading…") : null,
-      found && !found.items.length ? h("div", { className: "text-muted wt-pad" },
+      searching && (!found || found.stale) ? h("div", { className: "text-muted wt-pad" }, "Searching…") : null,
+      found && !found.stale && !found.items.length ? h("div", { className: "text-muted wt-pad" },
         "Nothing with an LTX copy matches. jav-scout knows only what its feeds and lookups found.") : null,
-      shown.map((r) => h(Row, { key: r.key, row: r, onOpen: setOpen, onError: setErr })),
-      open ? h(Detail, { code: open, onClose: () => setOpen(null), onChanged: load }) : null);
+      h("div", { className: found && found.stale ? "wt-stale" : "" },
+        shown.map((r) => h(Row, { key: r.key, row: r, onOpen: setOpen, onError: setErr }))),
+      found && !found.stale && found.more ? h("div", { className: "wt-more" },
+        h("button", { className: "btn btn-secondary", disabled: searching,
+                      onClick: () => runSearch(found.q, found.page + 1, true) },
+          searching ? "Loading…" : "More")) : null,
+      open ? h(Detail, { code: open, onClose: () => setOpen(null), onChanged: refresh }) : null);
   }
 
   api.register.route(ROUTE, WatchPage);

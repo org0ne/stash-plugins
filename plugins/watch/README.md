@@ -15,7 +15,13 @@ A Browse page in Stash for LTX releases you don't have yet, served from
 
 Each row scrolls sideways; **See all** turns it into a grid that loads in
 pages. The search box looks through every release jav-scout knows that has an
-LTX link (ID, title, cast, other metadata), in Stash or not.
+LTX link (ID, title, cast, other metadata), in Stash or not. Since 0.6.0 its
+results come 48 at a time with **More** for the next page, and the heading
+counts them ("48+"). Results of an older query never replace a newer one:
+while a new query is on its way the old results are dimmed, and an answer that
+arrives after you typed on is dropped. The results shown are refreshed after
+an action in the panel, on **Refresh**, and every few seconds while one of
+them has a trial on its way, keeping the pages already loaded.
 
 A card opens a panel with the cover, metadata and the release's LTX sources,
 best first, the way Want LTX ranks them. Pick a source (the best is chosen

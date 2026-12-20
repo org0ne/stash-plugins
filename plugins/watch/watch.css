@@ -20,6 +20,7 @@
 .wt-strip .wt-card { flex: 0 0 150px; scroll-snap-align: start; }
 .wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
 .wt-more { text-align: center; margin: 12px 0; }
+.wt-stale { opacity: 0.45; pointer-events: none; transition: opacity 0.15s; }
 
 .wt-card { background: none; border: 0; padding: 0; text-align: left; color: inherit; cursor: pointer; min-width: 0; }
 .wt-card:focus-visible { outline: 2px solid var(--primary, #137cbd); outline-offset: 3px; border-radius: 6px; }
