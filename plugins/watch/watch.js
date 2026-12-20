@@ -99,13 +99,34 @@
   function inLibrary(t) { return !!t && /^already in your library/.test(t.message || ""); }
   function statusWord(t) {
     if (!t) return "";
-    if (t.status === "ready" && t.mode === "now") return "Ready · " + (t.via || "PikPak");
+    if (t.status === "ready" && t.mode === "now") return t.where && /^streaming/.test(t.where) ? "Ready · streaming" : "Ready · " + (t.via || "PikPak");
     return STATUS[t.status] || t.status;
   }
   function dropWhat(t) {
     if (t && t.mode === "now" && t.via === "Easynews") return "Its Stash scene is deleted (nothing was downloaded).";
     return t && t.mode === "now" ? "Its PikPak download and its Stash scene are deleted."
                                  : "Its file on the NAS and its Stash scene are deleted.";
+  }
+  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
+  // jav-scout 0.150 works out what Drop deletes and keeps (library scenes, a client still downloading);
+  // an older jav-scout gets the old guess. False when the user says no or the trial can't be dropped now.
+  async function confirmDrop(t, code, here) {
+    let plan = null;
+    try { plan = await scout(`/trials/${encodeURIComponent(code)}/drop`); } catch (e) { /* older jav-scout */ }
+    if (!plan || !plan.deletes) return window.confirm(`Drop ${code}? ${dropWhat(t)}`);
+    if (plan.blocked) { window.alert(plan.blocked); return false; }
+    const mark = (x) => here && new RegExp("\\b" + here + "\\b").test(x) && /Stash scene/.test(x) ? x + " (this one)" : x;
+    const lines = [`Drop ${code}?`];
+    if (plan.deletes.length) lines.push("", "Deletes:", ...plan.deletes.map((x) => "• " + mark(x)));
+    if (plan.keeps.length) lines.push("", "Keeps:", ...plan.keeps.map((x) => "• " + x));
+    if (plan.notes.length) lines.push("", ...plan.notes.map(cap));
+    return window.confirm(lines.join("\n"));
+  }
+  function playLink(scene, label, primary, onClick) {
+    const cls = "btn " + (primary ? "btn-primary" : "btn-outline-primary");
+    return Router && Router.Link
+      ? h(Router.Link, { key: scene, className: cls, to: "/scenes/" + scene, onClick }, label)
+      : h("a", { key: scene, className: cls, href: "/scenes/" + scene }, label);
   }
   function percent(t) {
     const m = t && t.message && t.message.match(/(\d+)%/);
@@ -210,9 +231,11 @@
       setBusy("");
     }
 
-    function drop() {
-      if (!window.confirm(`Drop ${code}? ${dropWhat(d && d.trial)}`)) return;
-      act("drop", `/trials/${encodeURIComponent(code)}/drop`);
+    async function drop() {
+      setBusy("drop");
+      const yes = await confirmDrop(d && d.trial, code);
+      setBusy("");
+      if (yes) act("drop", `/trials/${encodeURIComponent(code)}/drop`);
     }
 
     let body;
@@ -220,7 +243,9 @@
       body = h("div", { className: "wt-pad" }, err ? h("div", { className: "alert alert-danger" }, err) : "Loading…");
     } else {
       const t = d.trial;
-      const chosen = pick || (d.sources[0] && d.sources[0].id);
+      // a trial's own source is the one marked (it can't change); otherwise the pick or the best
+      const chosen = t && t.link != null && d.sources.some((s) => s.id === t.link) ? t.link
+                     : pick || (d.sources[0] && d.sources[0].id);
       const meta = [d.release_date, d.runtime ? d.runtime + " min" : "", d.studio].filter(Boolean).join(" · ");
       const sources = d.sources.map((s) => h("label", { key: s.id, className: "wt-source" + (s.id === chosen ? " wt-on" : "") },
         h("input", { type: "radio", name: "wt-src", checked: s.id === chosen, disabled: !!t,
@@ -230,7 +255,8 @@
             .filter(Boolean).join(" · "),
           s.stream_rip ? h("span", { className: "wt-warn" }, " streaming rip") : null,
           s.no_seeders ? h("span", { className: "wt-warn" }, " no seeders") : null),
-        h("span", { className: "wt-src-label" }, s.label || s.source)));
+        h("span", { className: "wt-src-label" }, s.label || s.source,
+          t && s.id === t.link ? h("span", { className: "wt-owned-inline" }, "this trial") : null)));
 
       const enc = encodeURIComponent(code);
       const src = d.sources.find((s) => s.id === chosen);
@@ -254,16 +280,19 @@
             "Watch now plays it in a minute or two (from PikPak, or from Easynews), without subtitles. Prepare fetches it to the NAS " +
             "for subtitles. Both add it to Stash, tagged " + TAG + ".") : null);
       } else {
-        const scene = t.scenes && t.scenes[0];
+        const scenes = t.scenes || [];
+        const scene = scenes[0];
         const nowReady = t.mode === "now" && t.status === "ready";
         trialBox = h("div", null,
           h("div", { className: "wt-trial wt-" + t.status },
             h("strong", null, statusWord(t)), t.message ? " · " + t.message : ""),
+          t.where ? h("div", { className: "wt-hint" }, cap(t.where) +
+            (scenes.length > 1 ? ` · ${scenes.length} parts, each its own scene` : "")) : null,
           h("div", { className: "wt-actions" },
             t.status === "ready" && scene
-              ? (Router && Router.Link
-                  ? h(Router.Link, { className: "btn btn-primary", to: "/scenes/" + scene, onClick: props.onClose }, "Play")
-                  : h("a", { className: "btn btn-primary", href: "/scenes/" + scene }, "Play"))
+              ? (scenes.length > 1
+                  ? scenes.map((sc, i) => playLink(sc, "Play part " + (i + 1), i === 0, props.onClose))
+                  : playLink(scene, "Play", true, props.onClose))
               : null,
             t.status === "failed" || t.status === "fetched"
               ? h("button", { className: "btn btn-secondary", disabled: !!busy,
@@ -424,9 +453,14 @@
     strip.dataset.scene = info.id;
     const text = document.createElement("span");
     text.innerHTML = "<strong>Watch trial</strong>";
-    text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") +
-      (trial && trial.mode === "now" ? " · playing from " + (trial.via || "PikPak") + ", no subtitles" : "") +
-      " · not in your library yet"));
+    const parts = trial && (trial.scenes || []).length > 1
+      ? ` · part ${trial.scenes.indexOf(String(info.id)) + 1} of ${trial.scenes.length}` : "";
+    const from = trial && trial.where ? " · " + trial.where
+                 : trial && trial.mode === "now" ? " · playing from " + (trial.via || "PikPak") : "";
+    text.appendChild(document.createTextNode((trial ? " · " + trial.code : "") + parts + from +
+      (trial && trial.mode === "now" && (!trial.where || /^streaming/.test(trial.where)) ? ", no subtitles" : "") +
+      (inLibrary(trial) ? " · this scene is in your library; Drop takes only the trial's copy off it"
+                        : " · not in your library yet")));
     strip.appendChild(text);
     const back = document.createElement("button");
     back.className = "btn btn-sm btn-secondary";
@@ -453,8 +487,8 @@
       drop.className = "btn btn-sm btn-danger";
       drop.textContent = "Drop";
       drop.onclick = async () => {
-        if (!window.confirm(`Drop ${trial.code}? ${dropWhat(trial).replace("its Stash scene", "this scene")}`)) return;
         drop.disabled = true;
+        if (!(await confirmDrop(trial, trial.code, info.id))) { drop.disabled = false; return; }
         try {
           const r = await scout(`/trials/${encodeURIComponent(trial.code)}/drop`, "POST");
           if (r.note) window.alert(r.note);

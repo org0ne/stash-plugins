@@ -34,17 +34,31 @@ Easynews: downloaded by SABnzbd while it keeps streaming), and the scene stays.
 
 - **Retry** picks up a failed trial, or one that waited for its Stash library.
 - **Drop** deletes the trial: its file on the NAS, its Stash scene and any
-  PikPak download.
+  PikPak download. Since 0.5.0 (jav-scout 0.150) the confirm lists what jav-scout
+  will actually delete and keep: a scene that also holds a file in your library
+  stays (only the trial's copy leaves it), a Watch now trial from Easynews has
+  nothing downloaded, and a download still running in SABnzbd or JDownloader is
+  named, because Drop doesn't stop it.
 - **Keep** (0.4.0, needs jav-scout 0.149) files a trial into your library:
   javinizer scrapes it with the LTX profile and it lands in Jasna DL, the way
   a downloaded LTX copy does. Stash takes it as the same file moved, so the
   scene keeps its play history; the Watch tag and the trial go. On a Watch
   now trial, Keep prepares it on the NAS first and keeps it once that copy is
   in. A trial Stash matched to a scene you already own has no Keep (Drop it).
-  The scene page's strip has Keep too.
+  The scene page's strip has Keep too. Since 0.5.0 (jav-scout 0.150) Keep
+  files a multi-part trial as one movie, when the parts' names share a root (as
+  an Accept reads them): they are numbered `<ID>-pt1`, `-pt2`... for javinizer.
+  Separate copies of the movie in one download are still refused.
+
+The panel shows where a trial plays from (streaming from PikPak or Easynews,
+or its copy on the NAS and which client fetched it) and marks the trial's own
+source in the list. A multi-part trial has a **Play part N** button for each
+part, each its own scene.
 
 A trial's scene page has a strip saying it is a Watch trial, with **Back to
-Watch** and **Drop**.
+Watch**, **Keep** and **Drop**; it also says where the trial plays from,
+which part of a multi-part trial the scene is, and when the scene is one of
+yours that the trial's copy joined.
 
 The page never scrapes. Covers and titles are what jav-scout already holds;
 a release without javinizer metadata says that a Lookup in jav-scout would
