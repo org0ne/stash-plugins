@@ -39,6 +39,22 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(s.job_params()["skip_fps_above"], 50)
         self.assertEqual(core.Settings({"maxSizeRatio": "0.6"}).max_size_ratio, 0.6)
 
+    def test_verify_settings(self):
+        s = core.Settings({"verifyVmaf": "97", "verifyFloor": " 95.5 ", "reviewBandPct": "0"})
+        self.assertEqual(s.job_params(), {"target_vmaf": 97.5, "max_size_ratio": 0.75, "verify_vmaf": 97.0,
+                                          "verify_floor": 95.5, "review_band_pct": 0.0})
+        self.assertIn("misses are rejected", s.verify_summary())
+        self.assertIn("mean >= 97 (target - 0.5), every window >= 95 (target - 2.5); a miss up to 1%",
+                      core.Settings({}).verify_summary())
+        for raw in ({"verifyVmaf": "96", "verifyFloor": "97"}, {"reviewBandPct": "50"}, {"verifyFloor": "x"}):
+            with self.assertRaises(ValueError):
+                core.Settings(raw)
+
+    def test_review_job_line(self):
+        j = {"path": "/x/MEYD-156.mp4", "state": "review", "review": {"why": "mean VMAF 96.80 is under 97"}}
+        self.assertEqual(core.describe_job(j), "[review] MEYD-156.mp4: needs a decision: mean VMAF 96.80 is under 97")
+        self.assertIn("AV1 tag", core.eligibility(scene(1, DL + "/a.mp4", tags=[core.TAG_REVIEW]), [DL]))
+
     def test_bad_values(self):
         for raw in ({"targetVmaf": "high"}, {"targetVmaf": "30"}, {"targetVmaf": "101"}):
             with self.assertRaises(ValueError):

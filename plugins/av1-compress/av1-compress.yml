@@ -4,9 +4,9 @@ description: >-
   at a target VMAF, and swaps the file in place only when the result is clearly
   smaller. The scene keeps its id, path and metadata; the original goes to the
   worker's trash root until Purge. Tags under "AV1": compressed / skipped / failed
-  (set by the worker), queue / restore (triggers) and restored. Triggers need
-  trigger-tag-gate 0.2.0+.
-version: 0.2.0
+  / needs review (set by the worker), queue / restore (triggers) and restored.
+  Triggers need trigger-tag-gate 0.2.0+. Needs av1-worker 0.5.0+.
+version: 0.3.0
 url: https://github.com/org0ne/stash-plugins/tree/main/plugins/av1-compress
 exec:
   - python
@@ -15,7 +15,8 @@ interface: raw
 
 ui:
   javascript:
-    # a link to the worker's queue page under the Worker URL setting
+    # a link to the worker's queue page under the Worker URL setting, and an
+    # "AV1 review" notice in the navbar while scenes wait for a decision
     - av1-compress-ui.js
 
 # No hook here: trigger-tag-gate (in-process JS) runs "Queue tagged scenes" /
@@ -43,6 +44,31 @@ settings:
       and checked again on the finished file. Default 97.5 (blind tests: 95 was
       visible, 97.5 only when zoomed in, 98.5 transparent). Recorded with every
       job; changing it affects new jobs only.
+    type: STRING
+  verifyVmaf:
+    displayName: Verify VMAF
+    description: >-
+      After the full encode, the worker scores 12 fresh 6-second windows against
+      the original; their mean must reach this. Blank (default): Target VMAF - 0.5
+      (the search aims the mean of its samples at the target, and a film's scenes
+      vary by 1-2 points). Needs av1-worker 0.5.0.
+    type: STRING
+  verifyFloor:
+    displayName: Verify floor
+    description: >-
+      And no single verify window may score below this, which catches one
+      badly hurt scene. Blank (default): Target VMAF - 2.5.
+    type: STRING
+  reviewBandPct:
+    displayName: Review band (%)
+    description: >-
+      A verify miss of up to this percentage (of Verify VMAF or Verify floor)
+      does not fail the job: the encode is kept, the scene is tagged
+      "AV1: needs review", an "AV1 review" notice appears in the Stash navbar,
+      and you choose Keep AV1 or Keep original on the queue page (each verify
+      window links to that spot in the AV1 encode and in the original). A
+      bigger miss is rejected. Blank (default): 1. 0: never ask. Undecided
+      reviews are dropped after 14 days.
     type: STRING
   maxSizeRatio:
     displayName: Maximum size

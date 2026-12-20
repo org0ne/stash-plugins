@@ -7,9 +7,14 @@ Re-encodes scenes to AV1 on [av1-worker](https://github.com/org0ne/av1-worker), 
 - **The worker does the encoding.** For each file it:
   1. Searches for a quality setting on short samples.
   2. Encodes the whole file.
-  3. Verifies the result: streams, frame count, a full decode, and VMAF on fresh samples.
+  3. Verifies the result: streams, frame count, a full decode, and VMAF on 12 fresh 6 s windows. Their mean must reach **Verify VMAF** (default: the target − 0.5), and no window may fall below **Verify floor** (default: the target − 2.5).
   4. Swaps the new file in place, moving the original into its trash root (`z_trash/<library folder>/<same path>`).
   5. Rescans the scene in Stash and tags it `AV1: compressed`, `AV1: skipped` (with a reason in its log) or `AV1: failed`.
+- **A narrow verify miss asks you** (av1-worker 0.5.0+). If the mean or the floor misses by no more than **Review band** (1%), the encode is kept and the scene is tagged `AV1: needs review`. An orange **AV1 review N** notice appears in the Stash navbar; it opens the queue page. There, **Needs your decision** shows each verify window's score, with links to the AV1 encode and to the original in Stash at that spot, and two buttons:
+  - **Keep AV1** swaps the encode in.
+  - **Keep original** deletes the encode and tags the scene skipped.
+
+  Undecided reviews are dropped after 14 days, and the job fails. A bigger miss is rejected.
 - **The plugin** queues scenes, restores originals, purges the trash and reports the worker's status.
 - **Files that can't get small enough are skipped after about a minute.** A probe below the target that is already above the size limit ends the search. These are typically sources that are already compressed about as far as their content allows; many 60 fps files are like this.
 
@@ -29,6 +34,7 @@ Anyone on the LAN can view it. Pause, Resume, Cancel and Retry ask for the worke
 | `AV1: compressed` | worker | file replaced; original in the trash root until Purge |
 | `AV1: skipped` | worker | not worth it (can't reach the target below the size limit), or already AV1 |
 | `AV1: failed` | worker | error or failed verification; the original was never touched |
+| `AV1: needs review` | worker | verify missed narrowly; waiting for Keep AV1 / Keep original on the queue page |
 | `AV1: queue` | you | queue this scene (even one skipped, failed or compressed before) |
 | `AV1: restore` | you | put the original back |
 | `AV1: restored` | plugin | original back; the scene is left out of later runs |
@@ -49,6 +55,9 @@ These need [trigger-tag-gate](../trigger-tag-gate) 0.2.0+, which runs inside Sta
 | Worker URL | `http://192.168.11.92:8795` | |
 | Worker token | | the worker's `[server] token` |
 | Target VMAF | 97.5 | sent with each job and recorded in its result |
+| Verify VMAF | target − 0.5 | the verify windows' mean must reach this |
+| Verify floor | target − 2.5 | no verify window may score below this |
+| Review band (%) | 1 | a miss up to this asks for a decision; 0 = always reject |
 | Maximum size | 0.75 | `0.75` or `75%` of the original's video |
 | Skip above fps | off | |
 | Auto-queue new scenes | off | |

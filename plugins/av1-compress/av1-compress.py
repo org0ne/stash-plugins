@@ -301,9 +301,12 @@ class Tasks:
             f"; live: {self.cfg.worker_url}/queue")
         if st.get("current"):
             log("now: " + core.describe_job(st["current"]))
+        _, rv = self.worker.call("GET", "/jobs?state=review&order=run")
+        for j in rv.get("jobs") or []:
+            log(core.describe_job(j) + f" -> decide on {self.cfg.worker_url}/queue", "warning")
         _, jobs = self.worker.call("GET", "/jobs?limit=30")
         for j in jobs.get("jobs") or []:
-            if j["state"] != "running":
+            if j["state"] not in ("running", "review"):
                 log(core.describe_job(j))
 
     def pause(self, paused: bool):
@@ -317,8 +320,12 @@ class Tasks:
         log(f"worker {c.worker_url}; target VMAF {c.target_vmaf:g}; max size {c.max_size_ratio:.0%}; "
             f"fps cap {c.skip_fps_above or 'off'}; auto-queue {'ON' if c.auto_queue else 'off'}; "
             f"batch {c.batch_size}; purge minimum age {c.purge_min_age:g} days")
+        log(c.verify_summary())
         h = self.worker.health()
         log(f"worker {h.get('version')}: tools {h.get('tools')}; Stash configured: {h.get('stash')}")
+        if tuple(int(x) for x in str(h.get("version") or "0").split(".")[:2]) < (0, 5):
+            log(f"worker {h.get('version')} predates the review step and the Verify settings (needs 0.5.0): "
+                "jobs it gets with a Verify setting are refused", "warning")
         missing = [k for k, v in (h.get("tools") or {}).items() if v is False]
         if missing:
             log(f"the worker is missing: {', '.join(missing)}", "error")

@@ -10,7 +10,8 @@ TAG_RESTORED = "AV1: restored"
 TAG_COMPRESSED = "AV1: compressed"
 TAG_SKIPPED = "AV1: skipped"
 TAG_FAILED = "AV1: failed"
-ALL_TAGS = [TAG_COMPRESSED, TAG_SKIPPED, TAG_FAILED, TAG_QUEUE, TAG_RESTORE, TAG_RESTORED]
+TAG_REVIEW = "AV1: needs review"
+ALL_TAGS = [TAG_COMPRESSED, TAG_SKIPPED, TAG_FAILED, TAG_REVIEW, TAG_QUEUE, TAG_RESTORE, TAG_RESTORED]
 
 DEFAULT_WORKER = "http://192.168.11.92:8795"
 DEFAULT_TARGET = 97.5
@@ -47,12 +48,28 @@ class Settings:
         age = raw.get("purgeMinAgeDays")
         self.purge_min_age = DEFAULT_PURGE_AGE if age in (None, "") else _num(age, DEFAULT_PURGE_AGE, 0)
         self.roots = [r.strip().rstrip("/") for r in str(raw.get("roots") or "").split(",") if r.strip()]
+        # blank: the worker derives them from the target (mean: target - 0.5, floor: target - 2.5, band 1%)
+        self.verify_vmaf = _num(raw.get("verifyVmaf"), None, 50, 100)
+        self.verify_floor = _num(raw.get("verifyFloor"), None, 50, 100)
+        if self.verify_vmaf is not None and self.verify_floor is not None and self.verify_floor > self.verify_vmaf:
+            raise ValueError("Verify floor must not be above Verify VMAF")
+        self.review_band_pct = _num(raw.get("reviewBandPct"), None, 0, 20)
 
     def job_params(self) -> dict:
         p = {"target_vmaf": self.target_vmaf, "max_size_ratio": self.max_size_ratio}
         if self.skip_fps_above > 0:
             p["skip_fps_above"] = self.skip_fps_above
+        for key in ("verify_vmaf", "verify_floor", "review_band_pct"):    # worker 0.5.0+
+            if getattr(self, key) is not None:
+                p[key] = getattr(self, key)
         return p
+
+    def verify_summary(self) -> str:
+        vt = f"{self.verify_vmaf:g}" if self.verify_vmaf is not None else f"{self.target_vmaf - 0.5:g} (target - 0.5)"
+        fl = f"{self.verify_floor:g}" if self.verify_floor is not None else f"{self.target_vmaf - 2.5:g} (target - 2.5)"
+        band = self.review_band_pct if self.review_band_pct is not None else 1.0
+        return (f"verify mean >= {vt}, every window >= {fl}; "
+                + (f"a miss up to {band:g}% asks for a decision" if band else "misses are rejected (no review)"))
 
 
 def under(path: str, root: str) -> bool:
@@ -115,6 +132,8 @@ def describe_job(j: dict) -> str:
         extra = j.get("reason") or ""
     elif state == "failed":
         extra = j.get("error") or ""
+    elif state == "review":
+        extra = "needs a decision: " + ((j.get("review") or {}).get("why") or j.get("reason") or "")
     elif state == "running":
         extra = f"{j.get('stage')} {float(j.get('progress') or 0):.0%} {j.get('note') or ''}".strip()
     else:
