@@ -38,7 +38,7 @@ from stashapi.stashapp import StashInterface
 import jav_nfo_core as core
 
 PLUGIN_ID = "jav-nfo-refresh"
-PLUGIN_VERSION = "1.6.0"
+PLUGIN_VERSION = "1.6.1"
 
 DEFAULT_TRIGGER_TAG = "JAV NFO Refresh"
 DEFAULT_ORIGINAL_TITLE_FIELD = "Original Title"
@@ -1452,6 +1452,57 @@ KNOWN_SETTINGS = {
 }
 
 
+def catalog_text(stash, cfg: Config, args: dict) -> dict:
+    """Format one release for Nagare. No tag queue, scene mutations or sidecar I/O."""
+    code = args["code"]
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{2,64}", code):
+        raise ValueError("Invalid catalog code")
+    originals = dict(args.get("originals") or {})
+    cached = args.get("cached") or {}
+    if not originals.get("details") or not originals.get("title"):
+        try:
+            _, key = javstash_endpoint_and_key(stash, cfg)
+            clients = build_clients(cfg, key)
+            for source in cfg.sources:
+                try:
+                    hit, _ = core.FETCHERS[source](clients[source], code, cfg)
+                except RuntimeError:
+                    continue
+                if not hit or (hit.matched_code and
+                               core.code_match_key(hit.matched_code) != core.code_match_key(code)):
+                    continue
+                for field in ("title", "details"):
+                    value = getattr(hit, field)
+                    if value and core.JAPANESE_RE.search(value) and not originals.get(field):
+                        originals[field] = value
+                if originals.get("title") and originals.get("details"):
+                    break
+        except (Exception, SystemExit) as exc:
+            log.warning("Catalog source lookup unavailable (%s)", type(exc).__name__)
+    translator = None
+    english = {}
+    for field in ("title", "details"):
+        source = originals.get(field)
+        value = (args.get("english") or {}).get(field)
+        if source and cfg.translate:
+            if source == cached.get("originals", {}).get(field) and cached.get("translated", {}).get(field):
+                value = cached["translated"][field]
+            else:
+                translator = translator or build_translator(cfg)
+                translated = translator.translate_ja_to_en(source)
+                if translated and not core.JAPANESE_RE.search(translated):
+                    value = translated
+        if value and not core.JAPANESE_RE.search(value):
+            english[field] = value
+    result = dict(originals=originals, translated=english, details=english.get("details"))
+    if english.get("title"):
+        title = core.to_title_case(english["title"])
+        group = core.detect_group(Path(args.get("path") or ""), existing_title=args.get("existing"))
+        result["title"] = title if cfg.plain_title else core.build_new_title(
+            args.get("actors") or "", group, title, code)
+    return result
+
+
 def main() -> None:
     # Only our own logger (shared with jav_nfo_core) goes through the Stash
     # handler; stashapi writes its own lines directly, so a root handler
@@ -1466,6 +1517,9 @@ def main() -> None:
     settings = (stash.get_configuration() or {}).get("plugins", {}).get(PLUGIN_ID) or {}
     cfg = Config(settings, payload.get("args") or {})
     try:
+        if cfg.mode == "catalog_text":
+            slog.exit(catalog_text(stash, cfg, payload["args"]))
+            return
         cfg.validate()
         if cfg.mode == "check":
             check_settings(stash, cfg)

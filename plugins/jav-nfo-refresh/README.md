@@ -159,3 +159,7 @@ Gone: `--target` (the trigger tag selects scenes), `--skip-refreshed-by` /
 the result), the misses CSV (the failed tag and the Stash log cover it),
 and libredmm sign-in (it never changed the results). `--dry-run`,
 `--rescrape` and `--translate-only --retranslate` became tasks.
+
+### Nagare integration (1.6.1)
+
+The internal `catalog_text` operation formats a single release using the configured translator and library title conventions. It returns original and translated text to jav-scout, reusing supplied translations for unchanged originals. It can look up missing originals through the configured metadata sources. It does not process tagged scenes or write scenes or sidecars.
