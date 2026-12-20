@@ -11,6 +11,10 @@ wins). For each scene it:
 - turns the scraped genres into tags (created if missing, translated to
   English, existing tags never removed);
 - records the javstash scene UUID as a stash ID, and the source's URLs;
+- copies the NFO's series (`<set><name>X</name></set>` or `<set>X</set>`)
+  into the `Series` custom field, the same field nfoSceneParser fills; a
+  missing `<set>` never clears a Series typed in Stash. "Sync manual scenes
+  to NFO" writes `Series` back into `<set>`, keeping the form the file uses;
 - mirrors all of that into the `.nfo` sidecar sitting next to the video
   file, using the same element names Jellyfin and nfoSceneParser use
   (`originaltitle`, `original_plot`, `genre`, `stashid`, `URL`, ...).

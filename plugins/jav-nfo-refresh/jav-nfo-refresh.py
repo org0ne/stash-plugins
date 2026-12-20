@@ -38,7 +38,7 @@ from stashapi.stashapp import StashInterface
 import jav_nfo_core as core
 
 PLUGIN_ID = "jav-nfo-refresh"
-PLUGIN_VERSION = "1.5.0"
+PLUGIN_VERSION = "1.6.0"
 
 DEFAULT_TRIGGER_TAG = "JAV NFO Refresh"
 DEFAULT_ORIGINAL_TITLE_FIELD = "Original Title"
@@ -46,6 +46,9 @@ DEFAULT_ORIGINAL_DESCRIPTION_FIELD = "Original Description"
 # Custom field holding the ISO timestamp of the last title/details
 # translation -- the Stash-side twin of the NFO's <title_translated>.
 TRANSLATED_AT_FIELD = "Translated At"
+# Custom field holding the NFO's <set>, the same field nfoSceneParser fills.
+# Both <set><name>X</name></set> (Kodi) and <set>X</set> occur in the wild.
+SERIES_FIELD = "Series"
 # NFO writability probe: attempts and seconds between them (a NAS drive
 # spinning up takes 10-30 s).
 WRITE_PROBE_ATTEMPTS = 4
@@ -451,6 +454,22 @@ class SceneContext:
     def nfo_text(self, tag: str) -> Optional[str]:
         return core.existing_text(self.root, tag) if self.root is not None else None
 
+    def nfo_series(self) -> Optional[str]:
+        """The NFO's series: <set><name>X</name></set> or <set>X</set>."""
+        if self.root is None:
+            return None
+        el = self.root.find("set")
+        if el is None:
+            return None
+        return (el.findtext("name") or "").strip() or (el.text or "").strip() or None
+
+    def import_series(self) -> None:
+        """NFO -> Stash: copy <set> into the Series custom field. A missing
+        <set> never clears a Series typed in Stash."""
+        series = self.nfo_series()
+        if series:
+            self.set_custom(SERIES_FIELD, series)
+
     def existing_original_title(self) -> Optional[str]:
         return (self.custom.get(self.cfg.original_title_field) or "").strip() \
             or self.nfo_text("originaltitle")
@@ -613,6 +632,28 @@ class SceneContext:
         out what the file already has."""
         if self.root is not None and value and value.strip():
             core.set_text_insert_after(self.root, tag, value.strip(), after_tags=after_tags)
+
+    def set_nfo_series(self, series: Optional[str]) -> None:
+        """Stash -> NFO: write the series into <set>, keeping the form the
+        file already uses; a new <set> gets the Kodi form <set><name>."""
+        series = (series or "").strip()
+        if self.root is None or not series:
+            return
+        el = self.root.find("set")
+        if el is None:
+            el = ET.Element("set")
+            self.root.insert(core._insert_index(self.root, ["studio", "tagline", "originaltitle", "title"]), el)
+            ET.SubElement(el, "name").text = series
+            return
+        name = el.find("name")
+        if name is not None:
+            name.text = series
+        elif len(el):
+            # A <set> with other children but no <name>: add one, keep the rest.
+            el.text = None
+            ET.SubElement(el, "name").text = series
+        else:
+            el.text = series
 
     def add_nfo_actors(self, names: List[str]) -> List[str]:
         """Append <actor> entries for performers the NFO doesn't list yet."""
@@ -958,6 +999,7 @@ def sync_stash_to_nfo(ctx: SceneContext, run: "Run") -> Tuple[core.ProcessResult
     scalars = ("title", "plot", "originaltitle", "original_plot", "tagline", "premiered",
                "releasedate", "director", "studio", "stashid")
     before = {tag: ctx.nfo_text(tag) for tag in scalars}
+    before_series = ctx.nfo_series()
     before_urls = [el.text for el in ctx.root.findall("URL") if el.text]
     ctx.set_nfo_text("title", sc.get("title"), after_tags=[])
     ctx.set_nfo_text("plot", sc.get("details"), after_tags=["title"])
@@ -970,6 +1012,7 @@ def sync_stash_to_nfo(ctx: SceneContext, run: "Run") -> Tuple[core.ProcessResult
         ctx.set_nfo_text("releasedate", sc["date"], after_tags=["premiered"])
     ctx.set_nfo_text("director", sc.get("director"), after_tags=["releasedate", "premiered"])
     ctx.set_nfo_text("studio", (sc.get("studio") or {}).get("name"), after_tags=["genre", "URL", "tagline"])
+    ctx.set_nfo_series(custom.get(SERIES_FIELD))
     for sid in sc.get("stash_ids") or []:
         if sid.get("endpoint") == run.javstash_endpoint and sid.get("stash_id"):
             core.set_attributed_tag_insert_after(
@@ -995,6 +1038,8 @@ def sync_stash_to_nfo(ctx: SceneContext, run: "Run") -> Tuple[core.ProcessResult
     actors = ctx.add_nfo_actors([(p.get("name") or "").strip() for p in sc.get("performers") or []])
     core.remove_genre(ctx.root, core.FAILED_GENRE)
     changed = [tag for tag in scalars if ctx.nfo_text(tag) != before[tag]]
+    if ctx.nfo_series() != before_series:
+        changed.append("set")
     if [el.text for el in ctx.root.findall("URL") if el.text] != before_urls:
         changed.append("URL")
     if genres:
@@ -1099,8 +1144,10 @@ class Run:
                          ctx.label, MANUAL_TAG)
             result, what = sync_stash_to_nfo(ctx, self)
         elif self.cfg.mode == "translate_only":
+            ctx.import_series()
             result, what = process_scene_translate_only(ctx, self)
         else:
+            ctx.import_series()
             result, what = process_scene_scrape(ctx, self)
         self.reconcile_tags(ctx, result)
         ctx.commit(what or "tags only")

@@ -6,7 +6,7 @@ description: >
   genres as tags, and the same data mirrored into the .nfo sidecar next to
   the video file.
 url: https://github.com/org0ne/stash-plugins
-version: 1.5.0
+version: 1.6.0
 
 exec:
   - python
@@ -59,8 +59,8 @@ tasks:
     description: >
       For every scene tagged "Metadata Refreshed Manually": copy Stash's
       metadata into the .nfo sidecar (title, details, Original Title /
-      Description, code, date, director, studio, URLs, stash ID, performers,
-      tags as genres). Adds and overwrites, never removes. No lookups.
+      Description, Series as <set>, code, date, director, studio, URLs,
+      stash ID, performers, tags as genres). Adds and overwrites, never removes. No lookups.
     defaultArgs:
       mode: nfo_sync
   - name: Sync manual scenes to NFO (dry run)
