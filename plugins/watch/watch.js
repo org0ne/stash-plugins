@@ -571,7 +571,13 @@
       // a trial's own source is the one marked (it can't change); otherwise the pick or the best
       const chosen = t && t.link != null && d.sources.some((s) => s.id === t.link) ? t.link
                      : pick || (d.sources[0] && d.sources[0].id);
-      const meta = [d.release_date, d.runtime ? d.runtime + " min" : "", d.studio].filter(Boolean).join(" · ");
+      const meta = [d.release_date, d.runtime ? d.runtime + " min" : ""].filter(Boolean).join(" · ");
+      // jav-scout 0.152: a name browses Available LTX by it (with the page's Browse); plain text without it
+      const by = (kind, name, cls) => props.onBrowse
+        ? h("button", { key: kind + name, className: "wt-by " + (cls || ""), title: "Browse " + kind + ": " + name,
+                        onClick: () => props.onBrowse({ [kind]: name }) }, name)
+        : h("span", { key: kind + name, className: cls || "" }, name);
+      const join = (els) => els.reduce((acc, el, i) => (i ? acc.concat([", ", el]) : [el]), []);
       const sources = d.sources.map((s) => h("label", { key: s.id, className: "wt-source" + (s.id === chosen ? " wt-on" : "") },
         h("input", { type: "radio", name: "wt-src", checked: s.id === chosen, disabled: !!t,
                      onChange: () => setPick(s.id) }),
@@ -645,8 +651,10 @@
         h("div", { className: "wt-pad" },
           h("div", { className: "wt-dcode" }, d.code, d.owned ? h("span", { className: "wt-owned-inline" }, "In Stash") : null),
           h("h2", { className: "wt-dtitle" }, d.title || d.code),
-          meta ? h("div", { className: "text-muted" }, meta) : null,
-          d.cast && d.cast.length ? h("div", { className: "wt-cast" }, d.cast.join(", ")) : null,
+          meta || d.studio || d.series ? h("div", { className: "text-muted" }, meta,
+            d.studio ? [meta ? " · " : "", by("studio", d.studio)] : null,
+            d.series ? [" · series ", by("series", d.series)] : null) : null,
+          d.cast && d.cast.length ? h("div", { className: "wt-cast" }, join(d.cast.map((c) => by("cast", c)))) : null,
           h(DownBanner, { down: rec.down, onRetry: load }),
           err ? h("div", { className: "alert alert-danger" }, err) : null,
           trialBox,
@@ -654,7 +662,7 @@
           d.sources.length ? h("div", { className: "wt-sources" },
             h("h4", null, `LTX sources (${d.sources.length})`), sources) : null,
           d.genres && d.genres.length ? h("div", { className: "wt-genres" },
-            d.genres.map((g) => h("span", { key: g, className: "wt-genre" }, g))) : null,
+            d.genres.map((g) => by("genre", g, "wt-genre"))) : null,
           d.description ? h("p", { className: "wt-desc" }, d.description) : null,
           (d.screenshots || []).length ? h("div", { className: "wt-shots" },
             d.screenshots.map((u, k) => h("button", { key: u, className: "wt-shot", "aria-label": "Picture " + (k + 1),
@@ -674,12 +682,131 @@
 
   // --- the page
 
+  // --- Browse (jav-scout 0.152): a row filtered and sorted, in pages. The search is a browse too
+  // (Available LTX, yours shown). The state lives in the page's address (/watch?browse=available&cast=…),
+  // so Back and Forward step through it and a view can be bookmarked.
+
+  const ROW_NAMES = { available: "Available LTX", want: "Want LTX", ready: "Ready to watch", preparing: "Preparing" };
+  const SORT_NAMES = { posted: "Newest post", released: "Release date", rating: "Rating", title: "Title",
+                       size: "Size", height: "Resolution", runtime: "Runtime", code: "ID" };
+  const ASC_FIRST = ["title", "code"];                       // sorts that read best A to Z
+  const FACETS = [["cast", "Cast"], ["studio", "Studio"], ["genre", "Genre"], ["series", "Series"]];
+  const HEIGHTS = [[0, "Any picture"], [720, "720p and up"], [1080, "1080p and up"], [2160, "4K"]];
+  const OWNED_NAMES = { hide: "Not yours", all: "Yours too", only: "Only yours" };
+  const BROWSE_KEYS = ["sort", "dir", "owned", "cast", "studio", "genre", "series", "min_height", "no_rips"];
+
+  function defaultOwned(row) { return row === "available" ? "hide" : "all"; }
+  function browseFromUrl() {
+    const u = new URLSearchParams(window.location.search);
+    if (!u.get("browse") || !ROW_NAMES[u.get("browse")]) return null;
+    const b = { row: u.get("browse") };
+    for (const k of BROWSE_KEYS) if (u.get(k)) b[k] = u.get(k);
+    return b;
+  }
+  function browseToUrl(b, q) {
+    const u = new URLSearchParams();
+    if (b) {
+      u.set("browse", b.row);
+      for (const k of BROWSE_KEYS) if (b[k]) u.set(k, b[k]);
+    }
+    if (q && q.trim()) u.set("q", q.trim());
+    const s = u.toString();
+    return window.location.pathname + (s ? "?" + s : "");
+  }
+  // the row request for a browse and/or a search term: "<row>?<params>", or null for the plain rows
+  function queryKey(b, q) {
+    const term = (q || "").trim();
+    if (!b && !term) return null;
+    const row = b ? b.row : "available";
+    const u = new URLSearchParams();
+    u.set("owned", b ? (b.owned || defaultOwned(row)) : "all");
+    if (term) u.set("q", term);
+    if (b) for (const k of BROWSE_KEYS) if (k !== "owned" && b[k]) u.set(k, b[k]);
+    return row + "?" + u.toString();
+  }
+  function facetKey(b, q) {               // the filter lists depend on everything but sorting
+    const k = queryKey(b, q);
+    if (!k) return null;
+    const [row, qs] = k.split("?");
+    const u = new URLSearchParams(qs);
+    u.delete("sort"); u.delete("dir");
+    return row + "?" + u.toString();
+  }
+
+  // one filter list: a text box with the row's names (and counts) to pick from; Enter or a pick applies it
+  function FacetInput(props) {
+    const [v, setV] = useState("");
+    const id = "wt-f-" + props.name;
+    const opts = props.options || [];
+    function apply(val) {
+      const t = (val || "").trim();
+      if (!t) return;
+      const hit = opts.find((o) => o.name.toLowerCase() === t.toLowerCase());
+      props.onPick(hit ? hit.name : t);
+      setV("");
+    }
+    return h("span", { className: "wt-facet" },
+      h("input", { className: "form-control form-control-sm", list: id, value: v, placeholder: props.label + "…",
+                   "aria-label": props.label,
+                   onChange: (e) => {
+                     setV(e.target.value);
+                     // a pick from the list (not typing) applies at once
+                     if (opts.some((o) => o.name === e.target.value) && (e.nativeEvent.inputType === undefined ||
+                         e.nativeEvent.inputType === "insertReplacementText")) apply(e.target.value);
+                   },
+                   onKeyDown: (e) => { if (e.key === "Enter") apply(v); } }),
+      h("datalist", { id }, opts.map((o) => h("option", { key: o.name, value: o.name, label: `${o.count}` }))));
+  }
+
+  function BrowseBar(props) {
+    const b = props.browse;
+    const set = (patch) => props.onChange({ ...b, ...patch });
+    const chips = FACETS.filter(([k]) => b[k]).map(([k, label]) =>
+      h("span", { key: k, className: "wt-chip" }, label + ": " + b[k],
+        h("button", { className: "wt-chip-x", "aria-label": "Remove " + label, onClick: () => set({ [k]: "" }) }, "×")));
+    const sort = b.sort || "posted";
+    const dir = b.dir || (ASC_FIRST.includes(sort) ? "asc" : "desc");
+    return h("div", { className: "wt-browse" },
+      h("div", { className: "wt-browse-line" },
+        h("select", { className: "form-control form-control-sm", value: b.row, "aria-label": "Row",
+                      onChange: (e) => props.onChange({ ...b, row: e.target.value, owned: "" }) },
+          Object.entries(ROW_NAMES).map(([k, n]) => h("option", { key: k, value: k }, n))),
+        h("select", { className: "form-control form-control-sm", value: sort, "aria-label": "Sort by",
+                      onChange: (e) => set({ sort: e.target.value === "posted" ? "" : e.target.value, dir: "" }) },
+          Object.entries(SORT_NAMES).map(([k, n]) => h("option", { key: k, value: k }, n))),
+        h("button", { className: "btn btn-sm btn-secondary wt-dir", title: dir === "asc" ? "Ascending" : "Descending",
+                      "aria-label": dir === "asc" ? "Ascending, press for descending" : "Descending, press for ascending",
+                      onClick: () => set({ dir: dir === "asc" ? "desc" : "asc" }) }, dir === "asc" ? "↑" : "↓"),
+        h("select", { className: "form-control form-control-sm", value: String(b.min_height || 0), "aria-label": "Picture",
+                      onChange: (e) => set({ min_height: e.target.value === "0" ? "" : e.target.value }) },
+          HEIGHTS.map(([v, n]) => h("option", { key: v, value: String(v) }, n))),
+        h("select", { className: "form-control form-control-sm", value: b.owned || defaultOwned(b.row), "aria-label": "In Stash",
+                      onChange: (e) => set({ owned: e.target.value === defaultOwned(b.row) ? "" : e.target.value }) },
+          Object.entries(OWNED_NAMES).map(([k, n]) => h("option", { key: k, value: k }, n))),
+        h("label", { className: "wt-check" },
+          h("input", { type: "checkbox", checked: !!b.no_rips, onChange: (e) => set({ no_rips: e.target.checked ? "1" : "" }) }),
+          " No streaming rips"),
+        h("span", { className: "wt-browse-end" },
+          props.total != null ? h("span", { className: "text-muted wt-small" }, props.total + " found") : null,
+          h("button", { className: "btn btn-sm btn-link", onClick: () => props.onChange({ row: b.row }) }, "Clear"),
+          h("button", { className: "btn btn-sm btn-secondary", onClick: props.onClose }, "Close"))),
+      h("div", { className: "wt-browse-line" },
+        FACETS.map(([k, label]) => h(FacetInput, { key: k, name: k, label, options: (props.facets || {})[k],
+                                                    onPick: (v) => set({ [k]: v }) })),
+        chips));
+  }
+
   function WatchPage() {
     const [rows, setRows] = useState(null);
     const [err, setErr] = useState("");
     const [open, setOpen] = useState(null);
-    const [q, setQ] = useState("");
-    // the search: { q, items, page, more } for the query shown, or null; `searching` while a page loads
+    const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") || "");
+    const [browse, setBrowse] = useState(browseFromUrl);
+    const browseRef = useRef(browse);
+    browseRef.current = browse;
+    const [facets, setFacets] = useState(null);
+    // the search or browse shown: { key, q, items, page, more, total } for the query shown, or null;
+    // `searching` while a page loads
     const [found, setFound] = useState(null);
     const [searching, setSearching] = useState(false);
     // poster width, kept per browser (as jav-scout's thumbnail slider); a phone starts smaller
@@ -726,36 +853,38 @@
     }, []);
 
     const SEARCH_PER = 48;
-    function searchPage(term, page) {
-      return scout(`/rows/available?q=${encodeURIComponent(term)}&per=${SEARCH_PER}&page=${page}&owned=all`);
+    // `key` is queryKey()'s "<row>?<params>"
+    function searchPage(key, page) {
+      return scout(`/rows/${key}&per=${SEARCH_PER}&page=${page}`);
     }
-    // pages 1..`upto` of `term` again, as one list (a refresh keeps what has been paged in);
+    // pages 1..`upto` of `key` again, as one list (a refresh keeps what has been paged in);
     // a card that moved between pages meanwhile shows once
-    async function fetchPages(term, upto) {
-      let items = [], more = false;
+    async function fetchPages(key, upto) {
+      let items = [], more = false, total = null;
       for (let p = 1; p <= upto; p++) {
-        const d = await searchPage(term, p);
+        const d = await searchPage(key, p);
+        if (p === 1) total = d.total;
         items = items.concat(d.items);
         more = d.more;
         if (!more) break;
       }
       const seen = new Set();
-      return { items: items.filter((i) => !seen.has(i.code) && seen.add(i.code)), more };
+      return { items: items.filter((i) => !seen.has(i.code) && seen.add(i.code)), more, total };
     }
-    async function runSearch(term, upto, append) {
+    async function runSearch(key, upto, append) {
       const mine = ++seq.current;
       inFlight.current = true;
       setSearching(true);
       try {
         const cur = foundRef.current;
         let next;
-        if (append && cur && cur.q === term) {
-          const d = await searchPage(term, upto);
+        if (append && cur && cur.key === key) {
+          const d = await searchPage(key, upto);
           const have = new Set(cur.items.map((i) => i.code));
-          next = { q: term, page: upto, more: d.more, items: cur.items.concat(d.items.filter((i) => !have.has(i.code))) };
+          next = { ...cur, page: upto, more: d.more, items: cur.items.concat(d.items.filter((i) => !have.has(i.code))) };
         } else {
-          const d = await fetchPages(term, upto);
-          next = { q: term, page: upto, more: d.more, items: d.items };
+          const d = await fetchPages(key, upto);
+          next = { key, page: upto, more: d.more, items: d.items, total: d.total };
         }
         if (mine !== seq.current) return;     // typed on, or cleared, while this was on its way: stale
         setFound(next);
@@ -766,21 +895,63 @@
         if (mine === seq.current) { setSearching(false); inFlight.current = false; }
       }
     }
+    // show the query for `b` and `term`: at once (a filter picked), or after a pause (typing)
+    function show(b, term, wait) {
+      clearTimeout(timer.current);
+      const key = queryKey(b, term);
+      if (!key) { seq.current++; inFlight.current = false; setFound(null); setSearching(false); return; }
+      const cur = foundRef.current;
+      if (cur && cur.key !== key) setFound({ ...cur, stale: true });   // dimmed until the new answer
+      if (wait) timer.current = setTimeout(() => runSearch(key, 1, false), 350);
+      else runSearch(key, 1, false);
+    }
     function search(v) {
       setQ(v);
-      clearTimeout(timer.current);
-      const term = v.trim();
-      if (!term) { seq.current++; inFlight.current = false; setFound(null); setSearching(false); return; }
-      if (found && found.q !== term) setFound({ ...found, stale: true });   // dimmed until the new answer
-      timer.current = setTimeout(() => runSearch(term, 1, false), 350);
+      window.history.replaceState(window.history.state, "", browseToUrl(browseRef.current, v));
+      show(browseRef.current, v, true);
     }
+    // a new browse: a step in the page's history (Back returns to the last one)
+    function browseTo(b) {
+      const clean = b ? Object.fromEntries(Object.entries(b).filter(([, v]) => v)) : null;
+      setBrowse(clean);
+      window.history.pushState(window.history.state, "", browseToUrl(clean, q));
+      show(clean, q, false);
+    }
+    useEffect(() => {                         // Back / Forward: the browse and search in the address
+      const onPop = () => {
+        if (window.location.pathname !== ROUTE) return;
+        const b = browseFromUrl();
+        const term = new URLSearchParams(window.location.search).get("q") || "";
+        setBrowse(b); setQ(term);
+        browseRef.current = b;
+        show(b, term, false);
+      };
+      window.addEventListener("popstate", onPop);
+      return () => window.removeEventListener("popstate", onPop);
+    }, []);
+    useEffect(() => { if (queryKey(browse, q)) show(browse, q, false); }, []);   // a bookmarked view
+    // the filter lists for the browse shown (not for sorting); latest answer only
+    const facetSeq = useRef(0);
+    const fkey = browse ? facetKey(browse, q) : null;
+    useEffect(() => {
+      if (!fkey) { setFacets(null); return undefined; }
+      const mine = ++facetSeq.current;
+      const t = setTimeout(async () => {
+        try {
+          const [row, qs] = fkey.split("?");
+          const f = await scout(`/facets/${row}?${qs}`);
+          if (mine === facetSeq.current) setFacets(f);
+        } catch (e) { /* an older jav-scout, or away: no lists */ }
+      }, 250);
+      return () => clearTimeout(t);
+    }, [fkey]);
     // the rows and the search shown, both fresh (after an action, on Refresh, while a trial runs)
     const [tick, setTick] = useState(0);      // every refresh: open See all grids reload their pages too
     const refresh = useCallback(() => {
       load();
       setTick((k) => k + 1);
       const cur = foundRef.current;
-      if (cur && !cur.stale && !inFlight.current) runSearch(cur.q, cur.page, false);
+      if (cur && !cur.stale && !inFlight.current) runSearch(cur.key, cur.page, false);
     }, [load]);
     const refreshRef = useRef(refresh);
     refreshRef.current = refresh;
@@ -793,8 +964,13 @@
       return () => clearTimeout(t);
     }, [rows, found, refresh]);
 
-    const row = found ? { key: "search", title: `Found for “${found.q}”` +
-                          (found.items.length ? ` (${found.items.length}${found.more ? "+" : ""})` : ""),
+    const term = q.trim();
+    const count = found ? (found.total != null ? found.total : found.items.length + (found.more ? "+" : "")) : 0;
+    const title = !found ? "" : browse
+      ? ROW_NAMES[browse.row] + (term ? ` matching “${term}”` : "") +
+        FACETS.filter(([k]) => browse[k]).map(([k]) => " · " + browse[k]).join("")
+      : `Found for “${term}”`;
+    const row = found ? { key: "search", title: title + (found.items.length ? ` (${count})` : ""),
                           items: found.items, more: false } : null;
     const shown = row ? [row] : (rows || []);
     return h("div", { className: "wt-page", style: { "--wt-poster": poster + "px" } },
@@ -807,21 +983,27 @@
           h("input", { type: "range", min: POSTER_MIN, max: POSTER_MAX, step: 10, value: poster,
                        "aria-label": "Poster size", onChange: (e) => sizeTo(+e.target.value) }),
           h("span", { "aria-hidden": true, className: "wt-zoom-big" }, "▢")),
+        h("button", { className: "btn " + (browse ? "btn-primary" : "btn-secondary"), "aria-pressed": !!browse,
+                      onClick: () => browseTo(browse ? null : { row: "available" }) }, "Browse"),
         h("button", { className: "btn btn-secondary", onClick: refresh }, "Refresh")),
+      browse ? h(BrowseBar, { browse, facets, total: found && !found.stale ? found.total : null,
+                              onChange: browseTo, onClose: () => browseTo(null) }) : null,
       h(DownBanner, { down: rec.down, onRetry: refresh }),
       err ? h("div", { className: "alert alert-danger" }, err) : null,
       !rows && !err && !rec.down ? h("div", { className: "wt-pad" }, "Loading…") : null,
       searching && (!found || found.stale) ? h("div", { className: "text-muted wt-pad" }, "Searching…") : null,
       found && !found.stale && !found.items.length ? h("div", { className: "text-muted wt-pad" },
-        "Nothing with an LTX copy matches. jav-scout knows only what its feeds and lookups found.") : null,
+        browse ? "Nothing in " + ROW_NAMES[browse.row] + " matches these filters."
+               : "Nothing with an LTX copy matches. jav-scout knows only what its feeds and lookups found.") : null,
       h("div", { className: found && found.stale ? "wt-stale" : "" },
         shown.map((r) => h(Row, { key: r.key, row: r, tick: r.key === "search" ? 0 : tick,
                                   onOpen: setOpen, onError }))),
       found && !found.stale && found.more ? h("div", { className: "wt-more" },
         h("button", { className: "btn btn-secondary", disabled: searching,
-                      onClick: () => runSearch(found.q, found.page + 1, true) },
+                      onClick: () => runSearch(found.key, found.page + 1, true) },
           searching ? "Loading…" : "More")) : null,
-      open ? h(Detail, { code: open, onClose: () => setOpen(null), onChanged: refresh }) : null);
+      open ? h(Detail, { code: open, onClose: () => setOpen(null), onChanged: refresh,
+                         onBrowse: (f) => { setOpen(null); browseTo({ row: "available", owned: "all", ...f }); } }) : null);
   }
 
   api.register.route(ROUTE, WatchPage);

@@ -145,3 +145,28 @@
                 background: rgba(0, 0, 0, 0.5); border-radius: 50%; }
   .wt-v-count { bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
+
+/* Browse (0.11.0) */
+.wt-browse { padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+.wt-browse-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0; }
+.wt-browse select, .wt-browse .wt-facet input { width: auto; max-width: 190px; }
+.wt-page .wt-browse select, .wt-page .wt-browse input.form-control,
+.wt-page .wt-browse input.form-control:focus { background: rgba(255, 255, 255, 0.08); color: inherit;
+                                             border-color: rgba(255, 255, 255, 0.2); }
+.wt-page .wt-browse select option { color: #000; }
+.wt-browse .wt-facet input { width: 150px; }
+.wt-dir { min-width: 34px; }
+.wt-check { margin: 0 4px; font-size: 0.85rem; white-space: nowrap; }
+.wt-browse-end { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.wt-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; padding: 2px 4px 2px 9px;
+           border-radius: 12px; background: rgba(19, 124, 189, 0.5); }
+.wt-chip-x { border: 0; background: none; color: inherit; font-size: 1rem; line-height: 1; padding: 0 4px; }
+.wt-by { border: 0; background: none; padding: 0; color: inherit; text-decoration: underline dotted;
+         text-underline-offset: 3px; cursor: pointer; }
+.wt-by:hover { color: var(--primary, #48aff0); }
+button.wt-genre { text-decoration: none; border: 0; color: inherit; }
+button.wt-genre:hover { background: rgba(19, 124, 189, 0.5); }
+@media (max-width: 576px) {
+  .wt-browse-end { margin-left: 0; }
+  .wt-browse .wt-facet input { width: 120px; }
+}

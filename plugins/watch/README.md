@@ -97,6 +97,19 @@ jav-scout answers, polling picks up where it was (rows, open grids, the
 search, a running trial). Other errors (a wrong token, a refusal) are shown and
 not retried, and an action (Prepare, Keep, Drop) is never repeated by itself.
 
+**Browse** (0.11.0, needs jav-scout 0.152) opens a bar over the page: pick the
+row (Available LTX, Want LTX, Ready, Preparing), sort it (newest post,
+release date, rating, title, size, resolution, runtime, ID; the arrow flips the
+order), and filter it by picture (720p, 1080p and up, 4K), by whether you own
+it, without streaming rips, and by cast, studio, genre and series, each with a
+list of the row's names and counts to pick from (type and press Enter, or pick
+one). Filters show as chips, × removes one, **Clear** removes them all. The
+search box searches within the browse. The results come 48 at a time with a
+count, refresh like the other rows, and live in the page's address, so Back
+and Forward step through them and a filtered view can be bookmarked. In a
+card's panel the cast, studio, genres and series are links that browse
+Available LTX by them.
+
 The page never scrapes. Covers and titles are what jav-scout already holds;
 a release without javinizer metadata says that a Lookup in jav-scout would
 fill it in.

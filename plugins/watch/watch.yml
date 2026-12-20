@@ -8,7 +8,7 @@ description: >
   then Keep it (into Jasna DL) or Drop it. Watch now streams a torrent from
   PikPak or an Easynews post, without subtitles. Needs jav-scout 0.145 or
   later; Keep needs 0.149, the Drop preview and multi-part Keep 0.150.
-version: 0.10.0
+version: 0.11.0
 
 ui:
   javascript:
