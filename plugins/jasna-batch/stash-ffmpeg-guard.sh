@@ -27,7 +27,8 @@
 # Refusals are logged (one line each) to $GUARD_LOG.
 
 REAL_FFMPEG=${STASH_FFMPEG_REAL:-/usr/bin/ffmpeg}
-GUARD_ROOTS=${STASH_FFMPEG_GUARD_ROOTS:-/mnt/pikpak/}      # ':'-separated, each ending in /
+# /srv/watch-stream/: jav-scout 0.146's Watch stream (PikPak files over HTTP, an rclone mount)
+GUARD_ROOTS=${STASH_FFMPEG_GUARD_ROOTS:-/mnt/pikpak/:/srv/watch-stream/}   # ':'-separated, each ending in /
 STREAM_DIR=${STASH_FFMPEG_STREAM_DIR:-/srv/stash/cache/}  # Stash's cache path
 GEN_TMP=${STASH_FFMPEG_GEN_TMP:-/srv/stash/generated/tmp/} # Stash's generated path + tmp/
 GUARD_LOG=${STASH_FFMPEG_GUARD_LOG:-/srv/stash/ffmpeg-guard.log}

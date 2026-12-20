@@ -121,7 +121,8 @@ SMB. Every byte Stash reads there is downloaded, so:
 
 - **Stash's ffmpeg is `stash-ffmpeg-guard.sh`** (Settings > System >
   FFmpeg path). It refuses any ffmpeg run whose input is under
-  `/mnt/pikpak/` except a live stream for the player and the cover (one
+  `/mnt/pikpak/` (and, since 0.30.1, jav-scout's Watch stream at
+  `/srv/watch-stream/`) except a live stream for the player and the cover (one
   frame), so previews, image previews, sprites, phashes and marker previews
   for PikPak files fail at once and download nothing, whatever a Scan or
   Generate has switched on. PikPak bills every byte it sends (~4 TB a
