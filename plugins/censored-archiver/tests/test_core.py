@@ -168,3 +168,13 @@ class Trash(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_watch_trial_folders_count_as_staging():
+    """0.9: jav-scout 0.149's Keep places a trial from <staging root>/watch/<client>/<ID>/."""
+    t = "/storage/pool/Downloads/jav-scout/watch/SABnzbd/SNOS-558"
+    assert core.watch_trial(t) == t and core.watch_trial(t + "/organized/X (2026)") == t
+    assert core.in_staging(t + "/organized/X (2026)") and core.in_staging(t)
+    assert core.watch_trial("/storage/pool/Downloads/jav-scout/watch/SABnzbd") is None
+    assert core.watch_trial("/storage/pool/.pr0n/Sorted/watch/Other/X") is None
+    assert not core.in_staging("/storage/pool/Downloads/jav-scout/watch/SABnzbd")

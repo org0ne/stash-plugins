@@ -97,10 +97,27 @@ def nesting_problems(groups: Dict[str, List[str]]) -> List[str]:
 STAGING_DIRS = ("joins", "filehosts", "usenet", "_join")
 
 
+# 0.9: jav-scout's Watch trials, <staging root>/watch/<client>/<ID>/ (jav-scout 0.149's
+# Keep places one from there). The watch folder is a Stash library of its own, so
+# only a trial folder of exactly this shape counts, and nothing else in a library.
+_WATCH_TRIAL = re.compile(r"/watch/(?:PikPak|SABnzbd|JDownloader)/[^/]+$")
+
+
+def watch_trial(path: str) -> Optional[str]:
+    """The Watch trial folder `path` is in (or is), else None."""
+    p = path.rstrip("/")
+    while p and p != "/":
+        if _WATCH_TRIAL.search(p):
+            return p
+        p = os.path.dirname(p)
+    return None
+
+
 def in_staging(path: str) -> bool:
-    """`path` lies inside one of jav-scout's staging folders (not the folder itself)."""
+    """`path` lies inside one of jav-scout's staging folders (not the folder
+    itself), or (0.9) inside or at a Watch trial folder."""
     parent = os.path.dirname(path.rstrip("/")) + "/"
-    return any(f"/{d}/" in parent for d in STAGING_DIRS)
+    return any(f"/{d}/" in parent for d in STAGING_DIRS) or watch_trial(path) is not None
 
 
 def archive_destination(folder: str, censored_roots: Iterable[str],

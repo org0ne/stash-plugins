@@ -438,9 +438,11 @@ class Run:
         (core.STAGING_DIRS), outside every censored root, the trash and every
         Stash library."""
         if not core.in_staging(path):
-            raise SystemExit(f"{what} {path} is not in a staging folder ({', '.join(core.STAGING_DIRS)})")
+            raise SystemExit(f"{what} {path} is not in a staging folder ({', '.join(core.STAGING_DIRS)}, "
+                             f"or a Watch trial's)")
         roots = list(self.cfg.censored_roots) + ([self.cfg.trash_root] if self.cfg.trash_root else [])
-        if core.covering_root(path, roots) or core.covering_root(path, self.library_paths()):
+        watch = core.watch_trial(path) is not None      # 0.9: the watch folder is a library by design
+        if core.covering_root(path, roots) or (not watch and core.covering_root(path, self.library_paths())):
             raise SystemExit(f"{what} {path} is inside a Stash library or the trash")
 
     def place(self) -> str:
@@ -493,7 +495,8 @@ class Run:
         if not folder:
             raise SystemExit("unstage needs folder")
         self._staging(folder, "folder")
-        if os.path.basename(os.path.dirname(folder)) not in core.STAGING_DIRS:
+        if core.watch_trial(folder) != folder.rstrip("/") and \
+                os.path.basename(os.path.dirname(folder)) not in core.STAGING_DIRS:
             raise SystemExit(f"{folder} is not a folder directly in a staging folder ({', '.join(core.STAGING_DIRS)})")
         if os.path.isdir(folder) and not self.cfg.dry_run:
             shutil.rmtree(folder)
