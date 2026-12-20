@@ -5,6 +5,8 @@
 // Watch now (jav-scout 0.145) plays a torrent straight from PikPak, without
 // subtitles; Prepare on it later moves it to the NAS. Since 0.3.0 (jav-scout
 // 0.148) an Easynews post of whole videos plays at once too (source.now).
+// Keep (0.4.0, jav-scout 0.149) files a trial in the library (Jasna DL); its
+// scene and play history stay. On a Watch now trial it prepares it first.
 //
 // The page is a plugin route (/plugin/watch). The menu link is added as plain
 // DOM next to Stash's own links: patching MainNavBar.MenuItems runs on every
@@ -92,7 +94,9 @@
   }
   function res(s) { return s ? String(s).replace(/^(\d+)$/, "$1p") : ""; }
   const STATUS = { fetching: "Fetching", copying: "Copying", scanning: "Scanning", ready: "Ready",
-                   fetched: "Waiting", failed: "Failed" };
+                   fetched: "Waiting", failed: "Failed", keeping: "Keeping" };
+  const KEEP_HINT = "Files it in your library (Jasna DL, through javinizer); the scene and its play history stay";
+  function inLibrary(t) { return !!t && /^already in your library/.test(t.message || ""); }
   function statusWord(t) {
     if (!t) return "";
     if (t.status === "ready" && t.mode === "now") return "Ready · " + (t.via || "PikPak");
@@ -272,10 +276,12 @@
                                 : "Copies it to the NAS (for subtitles) and deletes it from PikPak; the scene stays",
                               onClick: () => act("prepare", `/titles/${enc}/prepare`) },
                   busy === "prepare" ? "Starting…" : "Prepare") : null,
-            t.status === "ready" && !nowReady
-              ? h("button", { className: "btn btn-secondary", disabled: true,
-                              title: "Keep comes with a later jav-scout version" }, "Keep") : null,
-            h("button", { className: "btn btn-danger", disabled: !!busy, onClick: drop },
+            t.status === "ready" && !inLibrary(t)
+              ? h("button", { className: "btn btn-success", disabled: !!busy,
+                              title: nowReady ? "Prepares it on the NAS first, then: " + KEEP_HINT.toLowerCase() : KEEP_HINT,
+                              onClick: () => act("keep", `/trials/${encodeURIComponent(code)}/keep`) },
+                  busy === "keep" ? "Keeping…" : "Keep") : null,
+            h("button", { className: "btn btn-danger", disabled: !!busy || t.status === "keeping", onClick: drop },
               busy === "drop" ? "Dropping…" : "Drop")));
       }
 
@@ -427,7 +433,22 @@
     back.textContent = "Back to Watch";
     back.onclick = () => go(ROUTE);
     strip.appendChild(back);
-    if (trial) {
+    if (trial && trial.status === "ready" && !inLibrary(trial)) {
+      const keep = document.createElement("button");
+      keep.className = "btn btn-sm btn-success";
+      keep.textContent = "Keep";
+      keep.title = KEEP_HINT;
+      keep.onclick = async () => {
+        keep.disabled = true;
+        try {
+          const r = await scout(`/trials/${encodeURIComponent(trial.code)}/keep`, "POST");
+          keep.textContent = r.mode === "now" ? "Preparing, then keeping…" : "Keeping…";
+          seen = null;
+        } catch (e) { window.alert(e.message); keep.disabled = false; }
+      };
+      strip.appendChild(keep);
+    }
+    if (trial && trial.status !== "keeping") {
       const drop = document.createElement("button");
       drop.className = "btn btn-sm btn-danger";
       drop.textContent = "Drop";

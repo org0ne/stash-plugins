@@ -35,8 +35,13 @@ Easynews: downloaded by SABnzbd while it keeps streaming), and the scene stays.
 - **Retry** picks up a failed trial, or one that waited for its Stash library.
 - **Drop** deletes the trial: its file on the NAS, its Stash scene and any
   PikPak download.
-- **Keep**, which files a trial into your library, comes with a later
-  jav-scout version. The button is shown but disabled until then.
+- **Keep** (0.4.0, needs jav-scout 0.149) files a trial into your library:
+  javinizer scrapes it with the LTX profile and it lands in Jasna DL, the way
+  a downloaded LTX copy does. Stash takes it as the same file moved, so the
+  scene keeps its play history; the Watch tag and the trial go. On a Watch
+  now trial, Keep prepares it on the NAS first and keeps it once that copy is
+  in. A trial Stash matched to a scene you already own has no Keep (Drop it).
+  The scene page's strip has Keep too.
 
 A trial's scene page has a strip saying it is a Watch trial, with **Back to
 Watch** and **Drop**.
