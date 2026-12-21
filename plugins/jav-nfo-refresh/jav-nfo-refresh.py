@@ -38,7 +38,7 @@ from stashapi.stashapp import StashInterface
 import jav_nfo_core as core
 
 PLUGIN_ID = "jav-nfo-refresh"
-PLUGIN_VERSION = "1.6.1"
+PLUGIN_VERSION = "1.6.2"
 
 DEFAULT_TRIGGER_TAG = "JAV NFO Refresh"
 DEFAULT_ORIGINAL_TITLE_FIELD = "Original Title"
@@ -1517,6 +1517,10 @@ def main() -> None:
     settings = (stash.get_configuration() or {}).get("plugins", {}).get(PLUGIN_ID) or {}
     cfg = Config(settings, payload.get("args") or {})
     try:
+        if cfg.mode == "nagare_keep":
+            import nagare_keep
+            slog.exit(nagare_keep.sync(sys.modules[__name__], stash, cfg, payload["args"]))
+            return
         if cfg.mode == "catalog_text":
             slog.exit(catalog_text(stash, cfg, payload["args"]))
             return
