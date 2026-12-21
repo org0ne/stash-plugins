@@ -1,3 +1,5 @@
+> **Retired** — Historical documentation for Watch 0.11.0. See the [migration note](../../README.md#retired-plugins) before switching to Nagare.
+
 # Watch
 
 A Browse page in Stash for LTX releases you don't have yet, served from
