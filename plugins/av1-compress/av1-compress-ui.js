@@ -66,7 +66,7 @@
       el.style.zIndex = "1050";
       document.body.appendChild(el);
     }
-    el.href = url + "/queue";
+    el.href = "https://av1.noisekitchen.net/queue";
     el.textContent = "AV1 review " + reviewCount;
   }
 
